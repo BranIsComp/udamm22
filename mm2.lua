@@ -1,6441 +1,7260 @@
-local function _0xCB0E(msg)
-pcall(function()
-print(tostring(msg))
-end)
+-- uda | uda 2.1.0 (MM2) - needs uda_lib.lua (uda-mobile-4) hosted on GitHub: set LIB_URL in the "uda 2.0 UI" section
+-- 2.1.0: Home page, library dropdowns, compact phone menu, TP-shot Bullet TP / Silent Aim / Auto Shoot, stronger Anti Fling
+
+local function safePrint(msg)
+	pcall(function()
+		print(tostring(msg))
+	end)
 end
-local function _0xDD01(msg)
-pcall(function()
-warn(tostring(msg))
-end)
+
+local function safeWarn(msg)
+	pcall(function()
+		warn(tostring(msg))
+	end)
 end
-_0xCB0E(string.char(91,117,100,97,93,32,83,116,97,114,116,105,110,103,32,117,100,97,32,50,46,49,46,48,46,46,46,32,98,117,105,108,100,32,50,46,49,46,48,45,97,105,109))
-local _0x41E6 = game:GetService(string.char(80,108,97,121,101,114,115))
-local _0x330D = game:GetService(string.char(82,117,110,83,101,114,118,105,99,101))
-local _0x2FD0 = game:GetService(string.char(84,119,101,101,110,83,101,114,118,105,99,101))
-local _0xD581 = game:GetService(string.char(85,115,101,114,73,110,112,117,116,83,101,114,118,105,99,101))
-local _0xCC33 = game:GetService(string.char(82,101,112,108,105,99,97,116,101,100,83,116,111,114,97,103,101))
-local _0x3105 = game:GetService(string.char(72,116,116,112,83,101,114,118,105,99,101))
-local _0x2F72 = game:GetService(string.char(76,105,103,104,116,105,110,103))
-local _0x9896 = game:GetService(string.char(86,105,114,116,117,97,108,85,115,101,114))
-local _0x70D7 = game:GetService(string.char(84,101,108,101,112,111,114,116,83,101,114,118,105,99,101))
-local function _0xA2CD()
-local _0x4B80, _0x156A = pcall(function()
-return (type(getgenv) ==string.char(102,117,110,99,116,105,111,110)) and getgenv() or nil
-end)
-if _0x4B80 and type(_0x156A) ==string.char(116,97,98,108,101)then
-return _0x156A
+
+safePrint("[uda] Starting uda 2.1.0... build 2.1.0-aim")
+
+local Players           = game:GetService("Players")
+local RunService        = game:GetService("RunService")
+local TweenService      = game:GetService("TweenService")
+local UserInputService  = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService       = game:GetService("HttpService")
+local Lighting          = game:GetService("Lighting")
+local VirtualUser       = game:GetService("VirtualUser")
+local TeleportService   = game:GetService("TeleportService")
+
+local function getEnv()
+	local ok, g = pcall(function()
+		return (type(getgenv) == "function") and getgenv() or nil
+	end)
+	if ok and type(g) == "table" then
+		return g
+	end
+	return _G
 end
-return _G
+
+local env = getEnv()
+if env._UDA_INSTANCE == true then
+	safeWarn("[uda] Already running: the second execution was ignored. Use Unload uda in Settings > Config first.")
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "uda", Text = "Already running", Duration = 3 })
+	end)
+	return
 end
-local _0x9F02 = _0xA2CD()
-if _0x9F02._UDA_INSTANCE == true then
-_0xDD01(string.char(91,117,100,97,93,32,65,108,114,101,97,100,121,32,114,117,110,110,105,110,103,58,32,116,104,101,32,115,101,99,111,110,100,32,101,120,101,99,117,116,105,111,110,32,119,97,115,32,105,103,110,111,114,101,100,46,32,85,115,101,32,85,110,108,111,97,100,32,117,100,97,32,105,110,32,83,101,116,116,105,110,103,115,32,62,32,67,111,110,102,105,103,32,102,105,114,115,116,46))
-pcall(function()
-game:GetService(string.char(83,116,97,114,116,101,114,71,117,105)):SetCore(string.char(83,101,110,100,78,111,116,105,102,105,99,97,116,105,111,110), { Title =string.char(117,100,97), Text =string.char(65,108,114,101,97,100,121,32,114,117,110,110,105,110,103), Duration = 3 })
-end)
-return
+env._UDA_INSTANCE = true
+env.udaProfiles = env.udaProfiles or { Profiles = {} }
+
+local RUN_TOKEN = {}
+env._UDA_RUN_TOKEN = RUN_TOKEN
+
+local function isCurrentRun()
+	return env._UDA_RUN_TOKEN == RUN_TOKEN
 end
-_0x9F02._UDA_INSTANCE = true
-_0x9F02.udaProfiles = _0x9F02.udaProfiles or { Profiles = {} }
-local _0x95BB = {}
-_0x9F02._UDA_RUN_TOKEN = _0x95BB
-local function _0x26CB()
-return _0x9F02._UDA_RUN_TOKEN == _0x95BB
+
+local function waitForLocalPlayer()
+	if Players.LocalPlayer then
+		return Players.LocalPlayer
+	end
+	local t0 = os.clock()
+	while not Players.LocalPlayer and (os.clock() - t0) < 12 do
+		task.wait(0.05)
+	end
+	return Players.LocalPlayer
 end
-local function _0x74AE()
-if _0x41E6.LocalPlayer then
-return _0x41E6.LocalPlayer
+
+local LocalPlayer = waitForLocalPlayer()
+
+local hook_meta     = (type(hookmetamethod) == "function") and hookmetamethod or nil
+local get_nc_method = (type(getnamecallmethod) == "function") and getnamecallmethod or function() return "" end
+local check_caller  = (type(checkcaller) == "function") and checkcaller or function() return false end
+local new_cclosure  = (type(newcclosure) == "function") and newcclosure or function(fn) return fn end
+local fire_touch    = (type(firetouchinterest) == "function") and firetouchinterest or nil
+local set_clipboard = (type(setclipboard) == "function") and setclipboard
+	or (type(toclipboard) == "function") and toclipboard
+	or nil
+
+if type(table.clear) ~= "function" then
+	function table.clear(t)
+		for k in pairs(t) do
+			t[k] = nil
+		end
+	end
 end
-local _0x5140 = os.clock()
-while not _0x41E6.LocalPlayer and (os.clock() - _0x5140) < 12 do
-task.wait(0.05)
+
+if type(table.find) ~= "function" then
+	function table.find(t, val)
+		for i, v in ipairs(t) do
+			if v == val then
+				return i
+			end
+		end
+		return nil
+	end
 end
-return _0x41E6.LocalPlayer
+
+local function canParentScreenGui(container)
+	if typeof(container) ~= "Instance" then
+		return false
+	end
+	local ok = pcall(function()
+		local probe = Instance.new("ScreenGui")
+		probe.Name = "_UdaProbe"
+		probe.Parent = container
+		probe:Destroy()
+	end)
+	return ok
 end
-local _0x14F3 = _0x74AE()
-local _0xF37D = (type(hookmetamethod) ==string.char(102,117,110,99,116,105,111,110)) and hookmetamethod or nil
-local _0x813E = (type(getnamecallmethod) ==string.char(102,117,110,99,116,105,111,110)) and getnamecallmethod or function() return""end
-local _0x7F97 = (type(checkcaller) ==string.char(102,117,110,99,116,105,111,110)) and checkcaller or function() return false end
-local _0x9491 = (type(newcclosure) ==string.char(102,117,110,99,116,105,111,110)) and newcclosure or function(_0xAEBD) return _0xAEBD end
-local _0x7B94 = (type(firetouchinterest) ==string.char(102,117,110,99,116,105,111,110)) and firetouchinterest or nil
-local _0x44A6 = (type(setclipboard) ==string.char(102,117,110,99,116,105,111,110)) and setclipboard
-or (type(toclipboard) ==string.char(102,117,110,99,116,105,111,110)) and toclipboard
-or nil
-if type(table.clear) ~=string.char(102,117,110,99,116,105,111,110)then
-function table.clear(_0xB409)
-for _0x2B60 in pairs(_0xB409) do
-_0xB409[_0x2B60] = nil
+
+local function getSafeGuiParent()
+	if LocalPlayer then
+		local okPg, pg = pcall(function()
+			return LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 6)
+		end)
+		if okPg and canParentScreenGui(pg) then
+			return pg
+		end
+	end
+
+	local okCore, core = pcall(function()
+		return game:GetService("CoreGui")
+	end)
+	if okCore and canParentScreenGui(core) then
+		return core
+	end
+
+	local g = getEnv()
+	local huiFn = (type(gethui) == "function" and gethui)
+		or (type(g.gethui) == "function" and g.gethui)
+		or nil
+	if huiFn then
+		local ok, hui = pcall(huiFn)
+		if ok and canParentScreenGui(hui) then
+			return hui
+		end
+	end
+
+	return workspace
 end
+
+local function collectGuiContainers()
+	local containers = {}
+	local function addContainer(c)
+		if typeof(c) == "Instance" and canParentScreenGui(c) and not table.find(containers, c) then
+			table.insert(containers, c)
+		end
+	end
+
+	addContainer(getSafeGuiParent())
+	pcall(function()
+		if type(gethui) == "function" then
+			addContainer(gethui())
+		end
+	end)
+	pcall(function()
+		addContainer(game:GetService("CoreGui"))
+	end)
+	if LocalPlayer then
+		pcall(function()
+			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then addContainer(pg) end
+		end)
+	end
+
+	return containers
 end
+
+local function cleanupStaleExtras()
+	local staleNames = {
+		"UdaToggle",
+		"UdaFallbackBanner",
+		"UdaFallbackWindowGui",
+		"UdaHostGui",
+		"_UdaMapVoteNotif",
+		"_RoleNotif",
+		"_UdaEspOverlay",
+		"_UdaAimOverlay",
+		"_UdaDropdownGui",
+		"_UdaAuraCircleFolder",
+		"_UdaStealthFloor",
+		"_UdaGroundFog",
+	}
+	for _, c in ipairs(collectGuiContainers()) do
+		for _, name in ipairs(staleNames) do
+			pcall(function()
+				local old = c:FindFirstChild(name)
+				if old then old:Destroy() end
+			end)
+		end
+	end
 end
-if type(table.find) ~=string.char(102,117,110,99,116,105,111,110)then
-function table.find(_0xB409, val)
-for i, _0x15D0 in ipairs(_0xB409) do
-if _0x15D0 == val then
-return i
+cleanupStaleExtras()
+
+local function safeHttpGet(url)
+	local candidates = {}
+	if type(request) == "function" then
+		table.insert(candidates, function()
+			local res = request({ Url = url, Method = "GET" })
+			if type(res) == "table" then
+				return res.Body or res.body or res.Content
+			elseif type(res) == "string" then
+				return res
+			end
+			return nil
+		end)
+	end
+	if type(http) == "table" and type(http.request) == "function" then
+		table.insert(candidates, function()
+			local res = http.request({ Url = url, Method = "GET" })
+			if type(res) == "table" then
+				return res.Body or res.body or res.Content
+			elseif type(res) == "string" then
+				return res
+			end
+			return nil
+		end)
+	end
+	if type(http_request) == "function" then
+		table.insert(candidates, function()
+			local res = http_request({ Url = url, Method = "GET" })
+			if type(res) == "table" then
+				return res.Body or res.body or res.Content
+			elseif type(res) == "string" then
+				return res
+			end
+			return nil
+		end)
+	end
+	pcall(function()
+		if type(game.HttpGet) == "function" then
+			table.insert(candidates, function() return game:HttpGet(url) end)
+		end
+	end)
+	pcall(function()
+		if type(game.HttpGetAsync) == "function" then
+			table.insert(candidates, function() return game:HttpGetAsync(url) end)
+		end
+	end)
+	for _, fn in ipairs(candidates) do
+		local ok, body = pcall(fn)
+		if ok and type(body) == "string" and #body > 0 then
+			return body
+		end
+	end
+	return nil
 end
-end
-return nil
-end
-end
-local function _0xAFCF(_0x357F)
-if typeof(_0x357F) ~=string.char(73,110,115,116,97,110,99,101)then
-return false
-end
-local _0x4B80 = pcall(function()
-local _0xBF75 = Instance.new(string.char(83,99,114,101,101,110,71,117,105))
-_0xBF75.Name =string.char(95,85,100,97,80,114,111,98,101)_0xBF75.Parent = _0x357F
-_0xBF75:Destroy()
-end)
-return _0x4B80
-end
-local function _0x4543()
-if _0x14F3 then
-local _0x5A52, _0x89B8 = pcall(function()
-return _0x14F3:FindFirstChildOfClass(string.char(80,108,97,121,101,114,71,117,105)) or _0x14F3:WaitForChild(string.char(80,108,97,121,101,114,71,117,105), 6)
-end)
-if _0x5A52 and _0xAFCF(_0x89B8) then
-return _0x89B8
-end
-end
-local _0x9C48, _0x594D = pcall(function()
-return game:GetService(string.char(67,111,114,101,71,117,105))
-end)
-if _0x9C48 and _0xAFCF(_0x594D) then
-return _0x594D
-end
-local _0x156A = _0xA2CD()
-local _0x5041 = (type(gethui) ==string.char(102,117,110,99,116,105,111,110)and gethui)
-or (type(_0x156A.gethui) ==string.char(102,117,110,99,116,105,111,110)and _0x156A.gethui)
-or nil
-if _0x5041 then
-local _0x4B80, _0xF63E = pcall(_0x5041)
-if _0x4B80 and _0xAFCF(_0xF63E) then
-return _0xF63E
-end
-end
-return workspace
-end
-local function _0x2CF7()
-local _0x68F8 = {}
-local function _0x7845(_0x7D41)
-if typeof(_0x7D41) ==string.char(73,110,115,116,97,110,99,101)and _0xAFCF(_0x7D41) and not table.find(_0x68F8, _0x7D41) then
-table.insert(_0x68F8, _0x7D41)
-end
-end
-_0x7845(_0x4543())
-pcall(function()
-if type(gethui) ==string.char(102,117,110,99,116,105,111,110)then
-_0x7845(gethui())
-end
-end)
-pcall(function()
-_0x7845(game:GetService(string.char(67,111,114,101,71,117,105)))
-end)
-if _0x14F3 then
-pcall(function()
-local _0x89B8 = _0x14F3:FindFirstChildOfClass(string.char(80,108,97,121,101,114,71,117,105))
-if _0x89B8 then _0x7845(_0x89B8) end
-end)
-end
-return _0x68F8
-end
-local function _0x3370()
-local _0x30E0 = {string.char(85,100,97,84,111,103,103,108,101),string.char(85,100,97,70,97,108,108,98,97,99,107,66,97,110,110,101,114),string.char(85,100,97,70,97,108,108,98,97,99,107,87,105,110,100,111,119,71,117,105),string.char(85,100,97,72,111,115,116,71,117,105),string.char(95,85,100,97,77,97,112,86,111,116,101,78,111,116,105,102),string.char(95,82,111,108,101,78,111,116,105,102),string.char(95,85,100,97,69,115,112,79,118,101,114,108,97,121),string.char(95,85,100,97,65,105,109,79,118,101,114,108,97,121),string.char(95,85,100,97,68,114,111,112,100,111,119,110,71,117,105),string.char(95,85,100,97,65,117,114,97,67,105,114,99,108,101,70,111,108,100,101,114),string.char(95,85,100,97,83,116,101,97,108,116,104,70,108,111,111,114),string.char(95,85,100,97,71,114,111,117,110,100,70,111,103),
+
+-- MM2 & Suite State
+local Murderer, Sheriff = nil, nil
+local Fetch
+local roles = {}
+local highlightedPlayers = {}
+local currentTween = nil
+local invis_on = false
+local coinCooldowns = setmetatable({}, { __mode = "k" })
+local selectedTarget = nil
+
+local config = {
+	-- Farm & Combat
+	farmMode            = "Nearest + XP Farm",
+	farmSpeed           = 26,
+	murdererSafeRadius  = 35,
+	stealthAutoFarm     = false,
+	auraDistance        = 20,
+	knifeLead           = 0.04,
+	knifeWallCheck      = true,
+	knifeMobileAuto     = false,
+	knifeFovOnly        = true,
+	knifeOriginAlign    = true,
+	knifeSpeed          = 0,
+	espRoleStep         = 6,
+	voteWindow          = 16,
+	silentAimFovOnly    = true,
+	silentAimWallCheck  = false,
+	silentAimLead       = 0.14,
+	silentAimPingComp   = true,
+	silentAimWallbang   = true,
+	silentAimHitChance  = 100,
+	silentAimBlockOthers = false,
+	silentAimTapShoot   = true,
+	silentAimHitHalfWidth = 1.5, -- studs; uncalibrated guess of the torso hit tolerance used by the lateral hedge
+	silentAimSweep      = true,  -- close/moving/jumping targets: shot is laid along his path when the line of sight is clear
+	silentAimMode       = "Guaranteed", -- Guaranteed = shot built like the Blatant shooter | Hybrid | Gun Origin
+	autoShootMode       = "Guaranteed", -- Guaranteed | Gun Origin
+	autoShootWallCheck  = true,         -- Auto Shoot only fires with a clear line of sight
+	silentAimBehind     = true,         -- murderer within 30 studs counts even when he is behind you
+	tpShotMaxLead       = 8,            -- studs; sanity cap on how far ahead of his torso a TP shot may aim (uncalibrated)
+	silentAimSweepDist  = 15,    -- studs; farther targets use the plain gun-origin shot (the shot start is only moved near him for close targets)
+	fovEnabled          = false,
+	fovRadius           = 150,
+	fovStyle            = "Pulse Ring",
+	fovMaterial         = "Solid",
+	fovThickness        = 1.8,
+	fovSpinSpeed        = 2.6,
+	fovCenterLock       = true,
+	cursorEnabled       = false,
+	cursorStyle         = "Israel Star",
+	cursorSpinSpeed     = 3.4,
+	cursorSize          = 38,
+
+	-- Troll & Movement
+	walkSpeedVal        = 16,
+	jumpPowerVal        = 50,
+	orbitRadius         = 10,
+	orbitSpeed          = 4.5,
+	flingPower          = 950,
+	selectedEmote       = "dab",
+	selectedToy         = "PrankBomb",
+	autoSaveEnabled     = false,
+
+	-- Visuals & Role ESP
+	espBox              = false,
+	espSkeleton         = false,
+	espSkeletonThickness= 4.0,
+	espSkeletonCurve    = 4,
+	espSkeletonTransp   = 0.0,
+	espTracers          = false,
+	espTracerOrigin     = "From On Top",
+	espGun              = false,
+	espXray             = false,
+	espName             = true,
+	espDistance         = true,
+	espRole             = true,
+	playerChams         = false,
+	coinESP             = false,
+	coinEspClosest      = true,
+	coinEspVisible      = true,
+	coinEspCount        = 8,
+	coinEspDistance     = 150,
+	trailEnabled        = false,
+	bloomEnabled        = false,
+	bloomIntensity      = 1.1,
+	bloomSize           = 24,
+	bloomThreshold      = 0.9,
+	atmoEnabled         = false,
+	atmoDensity         = 0.35,
+	atmoOffset          = 0.25,
+	sunRaysEnabled      = false,
+	sunRaysIntensity    = 0.25,
+	sunRaysSpread       = 0.5,
+	blurEnabled         = false,
+	blurSize            = 10,
+	dofEnabled          = false,
+	dofFocusDistance    = 25,
+	dofInFocusRadius    = 15,
+	dofFarIntensity     = 0.6,
+	groundFogEnabled    = false,
+	groundFogDensity    = 0.45,
+	groundFogHeight     = 8,
+
+	-- Lighting Presets & Sliders
+	lightingPreset      = "Clear Atmosphere",
+	lightBrightness     = 2.2,
+	lightExposure       = 0.1,
+	lightClockTime      = 14.0,
+	lightFogEnd         = 1200,
+	lightSaturation     = 0.05,
+	lightContrast       = 0.05,
+	lightAtmoDensity    = 0.25,
+
+	-- Optimizer & Server
+	optTextures         = false,
+	optParticles        = false,
+	optShadows          = false,
+	optLowQuality       = false,
+	optFpsTarget        = 9999,
+	optFpsCapEnabled    = false,
 }
-for _0xB7B4, _0x7D41 in ipairs(_0x2CF7()) do
-for _0xB7B4, _0x26C2 in ipairs(_0x30E0) do
-pcall(function()
-local _0xD689 = _0x7D41:FindFirstChild(_0x26C2)
-if _0xD689 then _0xD689:Destroy() end
-end)
+
+local SETTINGS_FILE = "uda_mm2_settings_v109.json"
+local settingsSnapshotProvider = nil
+local startupFlags = nil
+local applyingConfig = false
+
+local function saveSettings()
+	pcall(function()
+		local writeFile = writefile
+			or (syn and syn.write_file)
+			or (filesystem and filesystem.writefile)
+		if type(writeFile) ~= "function" then return end
+		local data = {}
+		for k, v in pairs(config) do
+			data[k] = v
+		end
+		if settingsSnapshotProvider then
+			local okSnap, snap = pcall(settingsSnapshotProvider)
+			if okSnap and type(snap) == "table" then
+				data.__flags = snap
+			end
+		end
+		writeFile(SETTINGS_FILE, HttpService:JSONEncode(data))
+	end)
 end
+
+local autoSaveToken = 0
+local function autoSave()
+	if not config.autoSaveEnabled or applyingConfig then return end
+	autoSaveToken = autoSaveToken + 1
+	local myToken = autoSaveToken
+	task.delay(0.6, function()
+		if myToken == autoSaveToken and config.autoSaveEnabled and not applyingConfig and isCurrentRun() then
+			saveSettings()
+		end
+	end)
 end
+
+local function loadSettings()
+	pcall(function()
+		local readFile = readfile
+			or (syn and syn.read_file)
+			or (filesystem and filesystem.readfile)
+		if type(readFile) ~= "function" then return end
+		local ok, raw = pcall(readFile, SETTINGS_FILE)
+		if not ok or type(raw) ~= "string" or raw == "" then return end
+		local ok2, data = pcall(function()
+			return HttpService:JSONDecode(raw)
+		end)
+		if not ok2 or type(data) ~= "table" then return end
+		for k, v in pairs(data) do
+			if config[k] ~= nil and type(config[k]) == type(v) then
+				config[k] = v
+			end
+		end
+		if data.autoSaveEnabled == true and type(data.__flags) == "table" then
+			startupFlags = data.__flags
+		end
+	end)
 end
-_0x3370()
-local function _0x282B(url)
-local _0x50FA = {}
-if type(request) ==string.char(102,117,110,99,116,105,111,110)then
-table.insert(_0x50FA, function()
-local _0xA58E = request({ Url = url, Method =string.char(71,69,84)})
-if type(_0xA58E) ==string.char(116,97,98,108,101)then
-return _0xA58E.Body or _0xA58E.body or _0xA58E.Content
-elseif type(_0xA58E) ==string.char(115,116,114,105,110,103)then
-return _0xA58E
-end
-return nil
-end)
-end
-if type(http) ==string.char(116,97,98,108,101)and type(http.request) ==string.char(102,117,110,99,116,105,111,110)then
-table.insert(_0x50FA, function()
-local _0xA58E = http.request({ Url = url, Method =string.char(71,69,84)})
-if type(_0xA58E) ==string.char(116,97,98,108,101)then
-return _0xA58E.Body or _0xA58E.body or _0xA58E.Content
-elseif type(_0xA58E) ==string.char(115,116,114,105,110,103)then
-return _0xA58E
-end
-return nil
-end)
-end
-if type(http_request) ==string.char(102,117,110,99,116,105,111,110)then
-table.insert(_0x50FA, function()
-local _0xA58E = http_request({ Url = url, Method =string.char(71,69,84)})
-if type(_0xA58E) ==string.char(116,97,98,108,101)then
-return _0xA58E.Body or _0xA58E.body or _0xA58E.Content
-elseif type(_0xA58E) ==string.char(115,116,114,105,110,103)then
-return _0xA58E
-end
-return nil
-end)
-end
-pcall(function()
-if type(game.HttpGet) ==string.char(102,117,110,99,116,105,111,110)then
-table.insert(_0x50FA, function() return game:HttpGet(url) end)
-end
-end)
-pcall(function()
-if type(game.HttpGetAsync) ==string.char(102,117,110,99,116,105,111,110)then
-table.insert(_0x50FA, function() return game:HttpGetAsync(url) end)
-end
-end)
-for _0xB7B4, _0xAEBD in ipairs(_0x50FA) do
-local _0x4B80, _0x06B2 = pcall(_0xAEBD)
-if _0x4B80 and type(_0x06B2) ==string.char(115,116,114,105,110,103)and #_0x06B2 > 0 then
-return _0x06B2
-end
-end
-return nil
-endlocal _0xFA98, _0x732B = nil, nil
-local _0x50C4
-local _0x8FDE = {}
-local _0x80BF = {}
-local _0x8EF4 = nil
-local _0x953F = false
-local _0x951E = setmetatable({}, { __mode =string.char(107)})
-local _0xFEFF = nil
-local _0x5B41 = {farmMode =string.char(78,101,97,114,101,115,116,32,43,32,88,80,32,70,97,114,109),
-farmSpeed = 26,
-murdererSafeRadius = 35,
-stealthAutoFarm = false,
-auraDistance = 20,
-knifeLead = 0.04,
-knifeWallCheck = true,
-knifeMobileAuto = false,
-knifeFovOnly = true,
-knifeOriginAlign = true,
-knifeSpeed = 0,
-espRoleStep = 6,
-voteWindow = 16,
-silentAimFovOnly = true,
-silentAimWallCheck = false,
-silentAimLead = 0.14,
-silentAimPingComp = true,
-silentAimWallbang = true,
-silentAimHitChance = 100,
-silentAimBlockOthers = false,
-silentAimTapShoot = true,
-silentAimHitHalfWidth = 1.5,silentAimSweep = true,silentAimMode =string.char(71,117,97,114,97,110,116,101,101,100),autoShootMode =string.char(71,117,97,114,97,110,116,101,101,100),autoShootWallCheck = true,silentAimBehind = true,tpShotMaxLead = 8,silentAimSweepDist = 15,fovEnabled = false,
-fovRadius = 150,
-fovStyle =string.char(80,117,108,115,101,32,82,105,110,103),
-fovMaterial =string.char(83,111,108,105,100),
-fovThickness = 1.8,
-fovSpinSpeed = 2.6,
-fovCenterLock = true,
-cursorEnabled = false,
-cursorStyle =string.char(73,115,114,97,101,108,32,83,116,97,114),
-cursorSpinSpeed = 3.4,
-cursorSize = 38,walkSpeedVal = 16,
-jumpPowerVal = 50,
-orbitRadius = 10,
-orbitSpeed = 4.5,
-flingPower = 950,
-selectedEmote =string.char(100,97,98),
-selectedToy =string.char(80,114,97,110,107,66,111,109,98),
-autoSaveEnabled = false,espBox = false,
-espSkeleton = false,
-espSkeletonThickness= 4.0,
-espSkeletonCurve = 4,
-espSkeletonTransp = 0.0,
-espTracers = false,
-espTracerOrigin =string.char(70,114,111,109,32,79,110,32,84,111,112),
-espGun = false,
-espXray = false,
-espName = true,
-espDistance = true,
-espRole = true,
-playerChams = false,
-coinESP = false,
-coinEspClosest = true,
-coinEspVisible = true,
-coinEspCount = 8,
-coinEspDistance = 150,
-trailEnabled = false,
-bloomEnabled = false,
-bloomIntensity = 1.1,
-bloomSize = 24,
-bloomThreshold = 0.9,
-atmoEnabled = false,
-atmoDensity = 0.35,
-atmoOffset = 0.25,
-sunRaysEnabled = false,
-sunRaysIntensity = 0.25,
-sunRaysSpread = 0.5,
-blurEnabled = false,
-blurSize = 10,
-dofEnabled = false,
-dofFocusDistance = 25,
-dofInFocusRadius = 15,
-dofFarIntensity = 0.6,
-groundFogEnabled = false,
-groundFogDensity = 0.45,
-groundFogHeight = 8,lightingPreset =string.char(67,108,101,97,114,32,65,116,109,111,115,112,104,101,114,101),
-lightBrightness = 2.2,
-lightExposure = 0.1,
-lightClockTime = 14.0,
-lightFogEnd = 1200,
-lightSaturation = 0.05,
-lightContrast = 0.05,
-lightAtmoDensity = 0.25,optTextures = false,
-optParticles = false,
-optShadows = false,
-optLowQuality = false,
-optFpsTarget = 9999,
-optFpsCapEnabled = false,
+loadSettings()
+if config.cursorStyle == "Hakenkreuz" then config.cursorStyle = "Spin Cross" end
+
+local state = {
+	autoFarm         = false,
+	autoGrabGun      = false,
+	dodgeKnife       = false,
+	autoEndRound     = false,
+	killAura         = false,
+	killAuraCircle   = false,
+	autoKillAll      = false,
+	silentAim        = false,
+	bulletTp         = false,
+	knifeAimbot      = false,
+	knifeTp          = false,
+	killMurderer     = false,
+	autoShootMurd    = false,
+	faceThreat       = false,
+	resolverEnabled  = false,
+	flingTarget      = false,
+	touchFling       = false,
+	clickFling       = false,
+	orbitTarget      = false,
+	bombTarget       = false,
+	spectateTarget   = false,
+	loopGoToTarget   = false,
+	fakeKorblox      = false,
+	fakeHeadless     = false,
+	roleNotif        = false,
+	mapVoteNotif     = false,
+	autoVotePad      = false,
+	renderOffFocus   = false,
+	autoEmote        = false,
+	autoToy          = false,
+	walkSpeed        = false,
+	jumpPower        = false,
+	noclip           = false,
+	infiniteJump     = false,
+	rcActive         = false,
+	antiFling        = false,
+	antiAfk          = false,
+	antiScam         = false,
 }
-local _0xA211 =string.char(117,100,97,95,109,109,50,95,115,101,116,116,105,110,103,115,95,118,49,48,57,46,106,115,111,110)local _0xA69C = nil
-local _0x798D = nil
-local _0x8C6F = false
-local function _0xEF71()
-pcall(function()
-local _0xEE9C = writefile
-or (syn and syn.write_file)
-or (filesystem and filesystem.writefile)
-if type(_0xEE9C) ~=string.char(102,117,110,99,116,105,111,110)then return end
-local _0x07FC = {}
-for _0x2B60, _0x15D0 in pairs(_0x5B41) do
-_0x07FC[_0x2B60] = _0x15D0
+
+local ijConnection         = nil
+local focusLostConn        = nil
+local focusGainedConn      = nil
+local silentAimHooked      = false
+local antiAfkIdledConn     = nil
+local clickFlingConn       = nil
+local lastNotifiedRole     = nil
+local mapVoteNotifGui      = nil
+local mapVoteNotifLabel    = nil
+local mapVoteHideTask      = nil
+
+local function safeChar()
+	return LocalPlayer and LocalPlayer.Character
 end
-if _0xA69C then
-local _0x724F, _0xF2C9 = pcall(_0xA69C)
-if _0x724F and type(_0xF2C9) ==string.char(116,97,98,108,101)then
-_0x07FC.__flags = _0xF2C9
+
+local function safeHRP()
+	local c = safeChar()
+	return c and c:FindFirstChild("HumanoidRootPart")
 end
+
+local function safeHum()
+	local c = safeChar()
+	return c and c:FindFirstChildOfClass("Humanoid")
 end
-_0xEE9C(_0xA211, _0x3105:JSONEncode(_0x07FC))
-end)
+
+local function getSelectedPlayer()
+	if not selectedTarget or selectedTarget == "None" then return nil end
+	local plr = Players:FindFirstChild(selectedTarget)
+	if plr and plr ~= LocalPlayer then
+		return plr
+	end
+	return nil
 end
-local _0x83F8 = 0
-local function _0xAEF5()
-if not _0x5B41.autoSaveEnabled or _0x8C6F then return end
-_0x83F8 = _0x83F8 + 1
-local _0x01ED = _0x83F8
-task.delay(0.6, function()
-if _0x01ED == _0x83F8 and _0x5B41.autoSaveEnabled and not _0x8C6F and _0x26CB() then
-_0xEF71()
+
+local function IsAlive(Player, rolesTable)
+	if not Player then return false end
+	local char = Player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 then return false end
+	local role = rolesTable and rolesTable[Player.Name]
+	if not role then
+		return char:FindFirstChild("HumanoidRootPart") ~= nil
+	end
+	if not role.Killed and not role.Dead then return true end
+	if char:FindFirstChild("HumanoidCloned") then return true end
+	return false
 end
-end)
+
+local function isAutoFarmLoopActive()
+	return state.autoFarm or config.stealthAutoFarm
 end
-local function _0x6DC4()
-pcall(function()
-local _0x6C7B = readfile
-or (syn and syn.read_file)
-or (filesystem and filesystem.readfile)
-if type(_0x6C7B) ~=string.char(102,117,110,99,116,105,111,110)then return end
-local _0x4B80, _0x7C96 = pcall(_0x6C7B, _0xA211)
-if not _0x4B80 or type(_0x7C96) ~=string.char(115,116,114,105,110,103)or _0x7C96 ==""then return end
-local _0x847C, _0x07FC = pcall(function()
-return _0x3105:JSONDecode(_0x7C96)
-end)
-if not _0x847C or type(_0x07FC) ~=string.char(116,97,98,108,101)then return end
-for _0x2B60, _0x15D0 in pairs(_0x07FC) do
-if _0x5B41[_0x2B60] ~= nil and type(_0x5B41[_0x2B60]) == type(_0x15D0) then
-_0x5B41[_0x2B60] = _0x15D0
+
+-- Pre-round & live role resolver: checks GetPlayerData, player attributes/values, Murderer/Sheriff vars, and tools
+local function resolveLiveOrPreRoundRole(plr)
+	if not plr then return nil end
+
+	-- 1. Check GetPlayerData table (even if Killed/Dead flags are unset before round start)
+	local rData = roles and roles[plr.Name]
+	if type(rData) == "table" and type(rData.Role) == "string" and rData.Role ~= "" then
+		local rl = string.lower(rData.Role)
+		if rl == "murderer" or rl == "murd" then
+			return "Murderer"
+		elseif rl == "sheriff" or rl == "hero" then
+			return rData.Role
+		elseif rl == "innocent" then
+			return "Innocent"
+		end
+	end
+
+	-- 2. Check Player attributes or StringValues (MM2 sets Role attributes/values before weapons spawn)
+	local attrRole = plr:GetAttribute("Role") or plr:GetAttribute("Team") or plr:GetAttribute("GameRole")
+	if type(attrRole) == "string" and attrRole ~= "" then
+		local rl = string.lower(attrRole)
+		if rl:find("murd", 1, true) then return "Murderer" end
+		if rl:find("sheriff", 1, true) or rl:find("hero", 1, true) then return "Sheriff" end
+		if rl:find("inno", 1, true) then return "Innocent" end
+	end
+	for _, child in ipairs(plr:GetChildren()) do
+		if child:IsA("StringValue") then
+			local n = string.lower(child.Name)
+			local v = string.lower(child.Value)
+			if n == "role" or n == "gamerole" or n == "team" then
+				if v:find("murd", 1, true) then return "Murderer" end
+				if v:find("sheriff", 1, true) or v:find("hero", 1, true) then return "Sheriff" end
+				if v:find("inno", 1, true) then return "Innocent" end
+			end
+		end
+	end
+
+	-- 3. Check global Murderer / Sheriff variables
+	if plr.Name == Murderer then
+		return "Murderer"
+	elseif plr.Name == Sheriff then
+		return "Sheriff"
+	end
+
+	-- 4. Check tools in Character or Backpack
+	local char = plr.Character
+	local bp = plr:FindFirstChildOfClass("Backpack")
+	local function hasToolNamed(substr)
+		substr = string.lower(substr)
+		if char then
+			for _, item in ipairs(char:GetChildren()) do
+				if item:IsA("Tool") and string.find(string.lower(item.Name), substr, 1, true) then
+					return true
+				end
+			end
+		end
+		if bp then
+			for _, item in ipairs(bp:GetChildren()) do
+				if item:IsA("Tool") and string.find(string.lower(item.Name), substr, 1, true) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	if hasToolNamed("knife") then
+		return "Murderer"
+	elseif hasToolNamed("gun") or hasToolNamed("revolver") or hasToolNamed("pistol") then
+		return "Sheriff"
+	end
+
+	return nil
 end
+
+local function getPlayerRoleLabel(plr)
+	local resolved = resolveLiveOrPreRoundRole(plr)
+	if resolved == "Murderer" then
+		return "Murderer", Color3.fromRGB(255, 65, 65)
+	elseif resolved == "Sheriff" or resolved == "Hero" then
+		return resolved, Color3.fromRGB(80, 165, 255)
+	end
+	return "Innocent", Color3.fromRGB(76, 225, 134)
 end
-if _0x07FC.autoSaveEnabled == true and type(_0x07FC.__flags) ==string.char(116,97,98,108,101)then
-_0x798D = _0x07FC.__flags
+
+-- Reusable RaycastParams to prevent per-frame table/instance GC stutters
+local sharedLosParams = RaycastParams.new()
+sharedLosParams.FilterType = Enum.RaycastFilterType.Exclude
+local sharedLosIgnore = {}
+
+local function hasLineOfSight(originPos, targetPos, ignoreCharacter)
+	if not originPos or not targetPos then return true end
+	table.clear(sharedLosIgnore)
+	if LocalPlayer and LocalPlayer.Character then
+		table.insert(sharedLosIgnore, LocalPlayer.Character)
+	end
+	if ignoreCharacter then
+		table.insert(sharedLosIgnore, ignoreCharacter)
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		table.insert(sharedLosIgnore, cam)
+	end
+	sharedLosParams.FilterDescendantsInstances = sharedLosIgnore
+
+	local dir = targetPos - originPos
+	if dir.Magnitude <= 0.1 then return true end
+
+	for _ = 1, 6 do
+		local hit = workspace:Raycast(originPos, dir, sharedLosParams)
+		if not hit then return true end
+		local inst = hit.Instance
+		if inst and inst:IsA("BasePart") and inst.CanCollide and inst.Transparency < 0.95 then
+			return false
+		end
+		table.insert(sharedLosIgnore, inst)
+		sharedLosParams.FilterDescendantsInstances = sharedLosIgnore
+	end
+	return true
 end
-end)
+
+local Ux = { roleCache = {}, skelToken = 0, espDrawn = false, ROLE_STEP = 6, ROLE_MAX = 12, dropdownGui = nil }
+
+local udaConns = {}
+for _, c in ipairs(env._UDA_CONNS or {}) do pcall(function() c:Disconnect() end) end
+env._UDA_CONNS = udaConns
+function Ux.track(c)
+	table.insert(udaConns, c)
+	return c
 end
-_0x6DC4()
-if _0x5B41.cursorStyle ==string.char(72,97,107,101,110,107,114,101,117,122)then _0x5B41.cursorStyle =string.char(83,112,105,110,32,67,114,111,115,115)end
-local _0xC217 = {
-autoFarm = false,
-autoGrabGun = false,
-dodgeKnife = false,
-autoEndRound = false,
-killAura = false,
-killAuraCircle = false,
-autoKillAll = false,
-silentAim = false,
-bulletTp = false,
-knifeAimbot = false,
-knifeTp = false,
-killMurderer = false,
-autoShootMurd = false,
-faceThreat = false,
-resolverEnabled = false,
-flingTarget = false,
-touchFling = false,
-clickFling = false,
-orbitTarget = false,
-bombTarget = false,
-spectateTarget = false,
-loopGoToTarget = false,
-fakeKorblox = false,
-fakeHeadless = false,
-roleNotif = false,
-mapVoteNotif = false,
-autoVotePad = false,
-renderOffFocus = false,
-autoEmote = false,
-autoToy = false,
-walkSpeed = false,
-jumpPower = false,
-noclip = false,
-infiniteJump = false,
-rcActive = false,
-antiFling = false,
-antiAfk = false,
-antiScam = false,
+Ux.origCollide = setmetatable({}, { __mode = "k" })
+function Ux.getRole(plr)
+	local now = os.clock()
+	local c = Ux.roleCache[plr]
+	if c and (now - c.t) < 0.2 then
+		return c.text, c.color
+	end
+	local text, color = getPlayerRoleLabel(plr)
+	Ux.roleCache[plr] = { t = now, text = text, color = color }
+	return text, color
+end
+
+function Ux.getGunDrop()
+	local gd = Ux.gunDropCache
+	if gd and gd.Parent then return gd end
+	local now = os.clock()
+	if now - (Ux.gunDropCheckAt or 0) < 0.8 then return nil end
+	Ux.gunDropCheckAt = now
+	local found = workspace:FindFirstChild("GunDrop", true)
+	if found and found:IsA("BasePart") then
+		Ux.gunDropCache = found
+		return found
+	end
+	Ux.gunDropCache = nil
+	return nil
+end
+
+-- Ping-compensated Resolver & Prediction Target Helper
+local function getNetworkRttSeconds()
+	local pingSec = 0.08
+	pcall(function()
+		if LocalPlayer and type(LocalPlayer.GetNetworkPing) == "function" then
+			local p = LocalPlayer:GetNetworkPing()
+			if type(p) == "number" and p > 0 and p < 2 then
+				pingSec = p * 2.0
+			end
+		end
+	end)
+	return pingSec
+end
+
+local function resolveTargetPosition(plr, leadSeconds, includePingComp)
+	if not plr or not plr.Character then return nil, nil end
+	local char = plr.Character
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return nil, nil end
+	local upper = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or hrp
+	local hum = char:FindFirstChildOfClass("Humanoid")
+
+	local basePos = upper.Position + Vector3.new(0, 0.25, 0)
+	local userLead = tonumber(leadSeconds) or 0.14
+	local pingLead = (includePingComp ~= false and config.silentAimPingComp) and math.clamp(getNetworkRttSeconds() * 0.55, 0, 0.45) or 0
+	local totalLead = userLead + pingLead
+
+	local vel = Ux.targetVelocity(hrp)
+	local flatVel = Vector3.new(vel.X, 0, vel.Z)
+	if flatVel.Magnitude < 1.2 and hum and hum.MoveDirection.Magnitude > 0.05 then
+		local ws = (hum.WalkSpeed > 0) and hum.WalkSpeed or 16
+		flatVel = hum.MoveDirection.Unit * ws
+	end
+
+	local vertOffset
+	if hum and hum.FloorMaterial == Enum.Material.Air then
+		-- Airborne: ballistic arc under the world's gravity.
+		vertOffset = math.clamp(vel.Y * totalLead - 0.5 * workspace.Gravity * totalLead * totalLead, -7, 7)
+	else
+		vertOffset = math.clamp(vel.Y, -28, 28) * 0.35 * math.min(totalLead, 0.18)
+	end
+	local predOffset = Vector3.new(flatVel.X * totalLead, vertOffset, flatVel.Z * totalLead)
+
+	if not state.resolverEnabled and not config.silentAimPingComp then
+		local moveVec = (hum and hum.MoveDirection or Vector3.zero) * 16 * userLead
+		return basePos + moveVec, hrp
+	end
+
+	return basePos + predOffset, hrp
+end
+
+-- Unified Physics / Collision Coordinator
+local physStepConn = nil
+local charBaseParts = {}
+local lastPhysChar = nil
+local respawnSitGuardUntil = 0
+local lastRestoreSweepAt = 0
+
+local CORE_COLLIDE_PARTS = {
+	UpperTorso = true,
+	LowerTorso = true,
+	Torso = true,
+	HumanoidRootPart = true,
+	Head = true,
 }
-local _0xA2C5 = nil
-local _0xA12E = nil
-local _0xAB30 = nil
-local _0x1442 = false
-local _0x1E44 = nil
-local _0x8307 = nil
-local _0xBE2D = nil
-local _0x3D5E = nil
-local _0xC10B = nil
-local _0xA716 = nil
-local function _0x526D()
-return _0x14F3 and _0x14F3.Character
+
+local function clearRespawnSitState(hum)
+	if not hum or not hum.Parent then return end
+	if state.rcActive then return end
+	pcall(function()
+		if hum.Sit then hum.Sit = false end
+		if hum.PlatformStand then hum.PlatformStand = false end
+		if hum:GetState() == Enum.HumanoidStateType.Seated then
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end)
 end
-local function _0x1DA7()
-local _0x7D41 = _0x526D()
-return _0x7D41 and _0x7D41:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
+
+local function refreshCharBaseParts(char)
+	table.clear(charBaseParts)
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			table.insert(charBaseParts, part)
+			if Ux.origCollide[part] == nil and not Ux.wasForced then
+				Ux.origCollide[part] = CORE_COLLIDE_PARTS[part.Name] and true or part.CanCollide
+			end
+		end
+	end
 end
-local function _0x5DFE()
-local _0x7D41 = _0x526D()
-return _0x7D41 and _0x7D41:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
+
+local function restoreNormalCharacterCollision(char)
+	char = char or safeChar()
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if CORE_COLLIDE_PARTS[part.Name] then
+				part.CanCollide = true
+			elseif Ux.origCollide[part] ~= nil then
+				part.CanCollide = Ux.origCollide[part]
+			end
+		end
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 and not state.rcActive and not Ux.flyPlatformStood then
+		pcall(function()
+			hum.PlatformStand = false
+			if hum:GetState() == Enum.HumanoidStateType.StrafingNoPhysics then
+				hum:ChangeState(Enum.HumanoidStateType.Running)
+			end
+		end)
+	end
 end
-local function _0xB6C0()
-if not _0xFEFF or _0xFEFF ==string.char(78,111,110,101)then return nil end
-local _0x8F16 = _0x41E6:FindFirstChild(_0xFEFF)
-if _0x8F16 and _0x8F16 ~= _0x14F3 then
-return _0x8F16
+
+local function ensurePhysicsCoordinator()
+	if physStepConn then return end
+	physStepConn = RunService.Stepped:Connect(function()
+		if not isCurrentRun() then
+			if physStepConn then physStepConn:Disconnect() physStepConn = nil end
+			return
+		end
+		pcall(function()
+			local char = LocalPlayer and LocalPlayer.Character
+			if not char then
+				lastPhysChar = nil
+				table.clear(charBaseParts)
+				return
+			end
+			local nowC = os.clock()
+			if char ~= lastPhysChar then
+				lastPhysChar = char
+				Ux.wasForced = false
+				Ux.partsRefreshAt = nowC
+				refreshCharBaseParts(char)
+				if not state.noclip then
+					restoreNormalCharacterCollision(char)
+				end
+			elseif nowC - (Ux.partsRefreshAt or 0) > 6.0 then
+				Ux.partsRefreshAt = nowC
+				refreshCharBaseParts(char)
+			end
+
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 and not state.rcActive then
+				if os.clock() < respawnSitGuardUntil or hum.Sit or hum:GetState() == Enum.HumanoidStateType.Seated then
+					clearRespawnSitState(hum)
+				end
+			end
+
+			local alive = IsAlive(LocalPlayer, roles)
+			local forceNoCollide = (state.noclip == true)
+				or (Ux.flingActive == true)
+				or (state.rcActive == true)
+				or (isAutoFarmLoopActive() and alive and nowC < (Ux.farmActiveUntil or 0))
+
+			if forceNoCollide then
+				for i = #charBaseParts, 1, -1 do
+					local part = charBaseParts[i]
+					if not part or not part.Parent then
+						table.remove(charBaseParts, i)
+					elseif part.CanCollide then
+						part.CanCollide = false
+					end
+				end
+			else
+				if Ux.wasForced then
+					restoreNormalCharacterCollision(char)
+				elseif nowC - lastRestoreSweepAt > 0.2 then
+					lastRestoreSweepAt = nowC
+					for i = #charBaseParts, 1, -1 do
+						local part = charBaseParts[i]
+						if not part or not part.Parent then
+							table.remove(charBaseParts, i)
+						elseif CORE_COLLIDE_PARTS[part.Name] and not part.CanCollide then
+							part.CanCollide = true
+						end
+					end
+				end
+			end
+			Ux.wasForced = forceNoCollide
+
+		end)
+	end)
 end
-return nil
+ensurePhysicsCoordinator()
+
+-- ===== Anti Fling =====
+-- 1) every physics step, every part of every other player stops colliding with you (the Vertex / Infinite Yield
+--    method, but cached per character instead of GetDescendants each frame)
+-- 2) velocity guard: if you suddenly get a huge velocity, it is zeroed and you are put back where you stood
+-- Both pause while one of your own fling / fly / spin / noclip / farm features is running on purpose.
+Ux.af = { parts = setmetatable({}, { __mode = "k" }), stepConn = nil, beatConn = nil, lastSafe = nil }
+
+function Ux.afTrack(char)
+	local entry = Ux.af.parts[char]
+	if entry then return entry.list end
+	entry = { list = {} }
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(entry.list, d) end
+	end
+	entry.conn = char.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") then table.insert(entry.list, d) end
+	end)
+	Ux.af.parts[char] = entry
+	return entry.list
 end
-local function _0x949C(Player, rolesTable)
-if not Player then return false end
-local _0xA41B = Player.Character
-local _0xDCDD = _0xA41B and _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if not _0xA41B or not _0xDCDD or _0xDCDD.Health <= 0 then return false end
-local _0xB576 = rolesTable and rolesTable[Player.Name]
-if not _0xB576 then
-return _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116)) ~= nil
+
+function Ux.afOwnMotion()
+	return Ux.flingActive == true or state.touchFling or state.flingTarget or state.clickFling
+		or state.noclip or state.rcActive or state.autoFarm or config.stealthAutoFarm
+		or Ux.flyOn == true or Ux.spinOn == true
 end
-if not _0xB576.Killed and not _0xB576.Dead then return true end
-if _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,67,108,111,110,101,100)) then return true end
-return false
+
+function Ux.afStep()
+	if Ux.flingActive == true or state.touchFling or state.flingTarget or state.clickFling then return end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr ~= LocalPlayer and plr.Character
+		if char then
+			local list = Ux.afTrack(char)
+			for i = #list, 1, -1 do
+				local part = list[i]
+				if part.Parent then
+					if part.CanCollide then part.CanCollide = false end
+				else
+					table.remove(list, i)
+				end
+			end
+			local root = char:FindFirstChild("HumanoidRootPart")
+			if root and root.AssemblyAngularVelocity.Magnitude > 60 then
+				root.AssemblyAngularVelocity = Vector3.zero
+			end
+		end
+	end
 end
-local function _0xB798()
-return _0xC217.autoFarm or _0x5B41.stealthAutoFarm
-endlocal function _0x2DF7(_0x8F16)
-if not _0x8F16 then return nil endlocal _0x488B = _0x8FDE and _0x8FDE[_0x8F16.Name]
-if type(_0x488B) ==string.char(116,97,98,108,101)and type(_0x488B.Role) ==string.char(115,116,114,105,110,103)and _0x488B.Role ~=""then
-local _0x5FE4 = string.lower(_0x488B.Role)
-if _0x5FE4 ==string.char(109,117,114,100,101,114,101,114)or _0x5FE4 ==string.char(109,117,114,100)then
-returnstring.char(77,117,114,100,101,114,101,114)elseif _0x5FE4 ==string.char(115,104,101,114,105,102,102)or _0x5FE4 ==string.char(104,101,114,111)then
-return _0x488B.Role
-elseif _0x5FE4 ==string.char(105,110,110,111,99,101,110,116)then
-returnstring.char(73,110,110,111,99,101,110,116)end
-endlocal _0xBAF5 = _0x8F16:GetAttribute(string.char(82,111,108,101)) or _0x8F16:GetAttribute(string.char(84,101,97,109)) or _0x8F16:GetAttribute(string.char(71,97,109,101,82,111,108,101))
-if type(_0xBAF5) ==string.char(115,116,114,105,110,103)and _0xBAF5 ~=""then
-local _0x5FE4 = string.lower(_0xBAF5)
-if _0x5FE4:find(string.char(109,117,114,100), 1, true) then returnstring.char(77,117,114,100,101,114,101,114)end
-if _0x5FE4:find(string.char(115,104,101,114,105,102,102), 1, true) or _0x5FE4:find(string.char(104,101,114,111), 1, true) then returnstring.char(83,104,101,114,105,102,102)end
-if _0x5FE4:find(string.char(105,110,110,111), 1, true) then returnstring.char(73,110,110,111,99,101,110,116)end
+
+function Ux.afGuard()
+	local hrp, hum = safeHRP(), safeHum()
+	if not hrp or not hum or hum.Health <= 0 then
+		Ux.af.lastSafe = nil
+		return
+	end
+	if Ux.afOwnMotion() then
+		Ux.af.lastSafe = hrp.CFrame
+		return
+	end
+	local lv, av = hrp.AssemblyLinearVelocity, hrp.AssemblyAngularVelocity
+	local horizontal = Vector3.new(lv.X, 0, lv.Z).Magnitude
+	local hLimit = math.max(120, (hum.WalkSpeed or 16) * 3)
+	local upLimit = math.max(120, (hum.JumpPower or 50) * 1.6)
+	if horizontal > hLimit or lv.Y > upLimit or av.Magnitude > 45 then
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+		local safe = Ux.af.lastSafe
+		if safe and (hrp.Position - safe.Position).Magnitude > 8 then
+			hrp.CFrame = safe
+		end
+		return
+	end
+	Ux.af.lastSafe = hrp.CFrame
 end
-for _0xB7B4, child in ipairs(_0x8F16:GetChildren()) do
-if child:IsA(string.char(83,116,114,105,110,103,86,97,108,117,101)) then
-local _0x096E = string.lower(child.Name)
-local _0x15D0 = string.lower(child.Value)
-if _0x096E ==string.char(114,111,108,101)or _0x096E ==string.char(103,97,109,101,114,111,108,101)or _0x096E ==string.char(116,101,97,109)then
-if _0x15D0:find(string.char(109,117,114,100), 1, true) then returnstring.char(77,117,114,100,101,114,101,114)end
-if _0x15D0:find(string.char(115,104,101,114,105,102,102), 1, true) or _0x15D0:find(string.char(104,101,114,111), 1, true) then returnstring.char(83,104,101,114,105,102,102)end
-if _0x15D0:find(string.char(105,110,110,111), 1, true) then returnstring.char(73,110,110,111,99,101,110,116)end
+
+function Ux.setAntiFling(on)
+	local af = Ux.af
+	if af.stepConn then af.stepConn:Disconnect() af.stepConn = nil end
+	if af.beatConn then af.beatConn:Disconnect() af.beatConn = nil end
+	af.lastSafe = nil
+	if on then
+		af.stepConn = Ux.track(RunService.Stepped:Connect(function()
+			if isCurrentRun() then pcall(Ux.afStep) end
+		end))
+		af.beatConn = Ux.track(RunService.Heartbeat:Connect(function()
+			if isCurrentRun() then pcall(Ux.afGuard) end
+		end))
+	end
 end
+
+-- WalkFling
+Ux.flingActive = false
+Ux.flingToken = 0
+local walkFlingActive = false
+
+local function stopWalkFling()
+	local wasActive = walkFlingActive
+	walkFlingActive = false
+	Ux.flingActive = false
+	Ux.flingToken = Ux.flingToken + 1
+	if wasActive then
+		pcall(function()
+			local hrp = safeHRP()
+			if hrp then
+				hrp.AssemblyLinearVelocity = Vector3.zero
+				hrp.AssemblyAngularVelocity = Vector3.zero
+			end
+			restoreNormalCharacterCollision()
+		end)
+	end
 end
-endif _0x8F16.Name == _0xFA98 then
-returnstring.char(77,117,114,100,101,114,101,114)elseif _0x8F16.Name == _0x732B then
-returnstring.char(83,104,101,114,105,102,102)endlocal _0xA41B = _0x8F16.Character
-local _0x04BC = _0x8F16:FindFirstChildOfClass(string.char(66,97,99,107,112,97,99,107))
-local function _0x9082(substr)
-substr = string.lower(substr)
-if _0xA41B then
-for _0xB7B4, item in ipairs(_0xA41B:GetChildren()) do
-if item:IsA(string.char(84,111,111,108)) and string.find(string.lower(item.Name), substr, 1, true) then
-return true
+
+local function startWalkFling()
+	stopWalkFling()
+	walkFlingActive = true
+	Ux.flingActive = true
+	local myToken = Ux.flingToken
+	task.spawn(function()
+		local movel = 0.1
+		while walkFlingActive and Ux.flingToken == myToken and isCurrentRun() do
+			RunService.Heartbeat:Wait()
+			local root = safeHRP()
+			if root and root.Parent then
+				local vel = root.AssemblyLinearVelocity
+				root.AssemblyLinearVelocity = vel * 10000 + Vector3.new(0, 10000, 0)
+				RunService.RenderStepped:Wait()
+				if root.Parent then root.AssemblyLinearVelocity = vel end
+				RunService.Stepped:Wait()
+				if root.Parent then
+					root.AssemblyLinearVelocity = vel + Vector3.new(0, movel, 0)
+					movel = movel * -1
+				end
+			end
+		end
+	end)
 end
+
+local function cancelActiveTween()
+	pcall(function()
+		if currentTween then
+			currentTween:Cancel()
+			currentTween = nil
+		end
+	end)
 end
+
+local _undergroundFloorPart = nil
+
+local function destroyUndergroundFloor()
+	if _undergroundFloorPart then
+		pcall(function() _undergroundFloorPart:Destroy() end)
+		_undergroundFloorPart = nil
+	end
 end
-if _0x04BC then
-for _0xB7B4, item in ipairs(_0x04BC:GetChildren()) do
-if item:IsA(string.char(84,111,111,108)) and string.find(string.lower(item.Name), substr, 1, true) then
-return true
+
+local function clearBodyVelocity()
+	pcall(function()
+		local hrp = safeHRP()
+		if hrp then
+			for _, child in ipairs(hrp:GetChildren()) do
+				if child:IsA("BodyVelocity") or child:IsA("LinearVelocity") or child:IsA("BodyPosition") or child:IsA("BodyGyro") or child:IsA("BodyAngularVelocity") then
+					child:Destroy()
+				end
+			end
+		end
+	end)
+	destroyUndergroundFloor()
 end
+
+local function ghostChar(enable)
+	pcall(function()
+		local char = safeChar()
+		if not char then return end
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+				part.LocalTransparencyModifier = enable and 0.75 or 0
+				if enable then
+					part.CanCollide = false
+				else
+					if CORE_COLLIDE_PARTS[part.Name] then
+						part.CanCollide = true
+					elseif Ux.origCollide[part] ~= nil then
+						part.CanCollide = Ux.origCollide[part]
+					end
+				end
+			end
+		end
+	end)
 end
+
+local function unfreezeChar()
+	pcall(function()
+		local hrp = safeHRP()
+		local hum = safeHum()
+		if hrp then
+			hrp.Anchored = false
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+		end
+		if hum then hum.PlatformStand = false end
+	end)
+	destroyUndergroundFloor()
 end
-return false
+
+local function setCharacterAttributes(walkSpeed, jumpPower)
+	pcall(function()
+		local hum = safeHum()
+		if not hum then return end
+		if walkSpeed ~= nil then hum.WalkSpeed = walkSpeed end
+		if jumpPower ~= nil then
+			hum.UseJumpPower = true
+			hum.JumpPower = jumpPower
+		end
+	end)
 end
-if _0x9082(string.char(107,110,105,102,101)) then
-returnstring.char(77,117,114,100,101,114,101,114)elseif _0x9082(string.char(103,117,110)) or _0x9082(string.char(114,101,118,111,108,118,101,114)) or _0x9082(string.char(112,105,115,116,111,108)) then
-returnstring.char(83,104,101,114,105,102,102)end
-return nil
+
+function Fetch(itemName)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr.Character
+		local bp = plr:FindFirstChildOfClass("Backpack")
+		if (char and char:FindFirstChild(itemName)) or (bp and bp:FindFirstChild(itemName)) then
+			return plr.Name
+		end
+	end
+	return nil
 end
-local function _0xB216(_0x8F16)
-local _0xCDDE = _0x2DF7(_0x8F16)
-if _0xCDDE ==string.char(77,117,114,100,101,114,101,114)then
-returnstring.char(77,117,114,100,101,114,101,114), Color3.fromRGB(255, 65, 65)
-elseif _0xCDDE ==string.char(83,104,101,114,105,102,102)or _0xCDDE ==string.char(72,101,114,111)then
-return _0xCDDE, Color3.fromRGB(80, 165, 255)
+
+local function Equip(toolName)
+	local char = safeChar()
+	local bp = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+	local hum = safeHum()
+	if not char or not hum then return nil end
+	local equipped = char:FindFirstChild(toolName)
+	if equipped and equipped:IsA("Tool") then
+		return equipped
+	end
+	if bp then
+		local tool = bp:FindFirstChild(toolName)
+		if tool and tool:IsA("Tool") then
+			pcall(function() hum:EquipTool(tool) end)
+			return tool
+		end
+	end
+	return nil
 end
-returnstring.char(73,110,110,111,99,101,110,116), Color3.fromRGB(76, 225, 134)
-endlocal _0x0368 = RaycastParams.new()
-_0x0368.FilterType = Enum.RaycastFilterType.Exclude
-local _0x6D89 = {}
-local function _0xEA7E(_0xFF2D, _0x4DEF, ignoreCharacter)
-if not _0xFF2D or not _0x4DEF then return true end
-table.clear(_0x6D89)
-if _0x14F3 and _0x14F3.Character then
-table.insert(_0x6D89, _0x14F3.Character)
+
+-- Map / Coin / Lobby Helpers
+local _cachedMapModel = nil
+local _cachedCoinContainer = nil
+local _cachedSpawns = nil
+local _lastMapCacheCheck = 0
+
+local function isLobbyContainer(inst)
+	if not inst then return false end
+	local lower = string.lower(tostring(inst.Name))
+	return string.find(lower, "lobby", 1, true) ~= nil
 end
-if ignoreCharacter then
-table.insert(_0x6D89, ignoreCharacter)
+
+local function isExcludedTopLevel(inst)
+	if not inst or not inst:IsA("Model") then return true end
+	if Players:GetPlayerFromCharacter(inst) then return true end
+	if isLobbyContainer(inst) then return true end
+	local n = string.lower(tostring(inst.Name))
+	if n == "petcontainer" or n == "debris" or n == "effects" then
+		return true
+	end
+	return false
 end
-local _0x8C8A = workspace.CurrentCamera
-if _0x8C8A then
-table.insert(_0x6D89, _0x8C8A)
+
+local function refreshMapContainers()
+	local now = os.clock()
+	if (now - _lastMapCacheCheck) < 2.2 then
+		return
+	end
+	_lastMapCacheCheck = now
+	if _cachedMapModel and _cachedMapModel.Parent == workspace
+		and _cachedCoinContainer and _cachedCoinContainer.Parent then
+		return
+	end
+	_cachedMapModel = nil
+	_cachedCoinContainer = nil
+	_cachedSpawns = nil
+
+	local fallbackModel, fallbackSpawns = nil, nil
+	for _, model in ipairs(workspace:GetChildren()) do
+		if not isExcludedTopLevel(model) then
+			local cc = model:FindFirstChild("CoinContainer") or model:FindFirstChild("CoinContainer", true)
+			local sp = model:FindFirstChild("Spawns") or model:FindFirstChild("Spawns", true)
+			if cc then
+				_cachedMapModel = model
+				_cachedCoinContainer = cc
+				_cachedSpawns = sp
+				return
+			elseif sp and not fallbackModel then
+				fallbackModel, fallbackSpawns = model, sp
+			end
+		end
+	end
+	if fallbackModel then
+		_cachedMapModel = fallbackModel
+		_cachedSpawns = fallbackSpawns
+		return
+	end
+
+	for _, container in ipairs(workspace:GetChildren()) do
+		if (container:IsA("Model") or container:IsA("Folder"))
+			and not Players:GetPlayerFromCharacter(container)
+			and not isLobbyContainer(container) then
+			if not _cachedCoinContainer then _cachedCoinContainer = container:FindFirstChild("CoinContainer") end
+			if not _cachedSpawns then _cachedSpawns = container:FindFirstChild("Spawns") end
+			if _cachedCoinContainer or _cachedSpawns then
+				_cachedMapModel = container
+				return
+			end
+		end
+	end
 end
-_0x0368.FilterDescendantsInstances = _0x6D89
-local _0x6B3F = _0x4DEF - _0xFF2D
-if _0x6B3F.Magnitude <= 0.1 then return true end
-for _0xB7B4 = 1, 6 do
-local _0xB49C = workspace:Raycast(_0xFF2D, _0x6B3F, _0x0368)
-if not _0xB49C then return true end
-local _0x2069 = _0xB49C.Instance
-if _0x2069 and _0x2069:IsA(string.char(66,97,115,101,80,97,114,116)) and _0x2069.CanCollide and _0x2069.Transparency < 0.95 then
-return false
+
+local function TargetModel(target)
+	refreshMapContainers()
+	if target == "CoinContainer" then return (_cachedCoinContainer and _cachedCoinContainer.Parent) and _cachedCoinContainer or nil end
+	if target == "Spawns" then return (_cachedSpawns and _cachedSpawns.Parent) and _cachedSpawns or nil end
+	if target == "Map" then return (_cachedMapModel and _cachedMapModel.Parent) and _cachedMapModel or nil end
+	return nil
 end
-table.insert(_0x6D89, _0x2069)
-_0x0368.FilterDescendantsInstances = _0x6D89
+
+local function getPartOrModelCFrame(obj)
+	if not obj or not obj.Parent then return nil end
+	if obj:IsA("BasePart") then return obj.CFrame end
+	if obj:IsA("Model") then
+		if obj.PrimaryPart then return obj.PrimaryPart.CFrame end
+		local part = obj:FindFirstChildWhichIsA("BasePart", true)
+		if part then return part.CFrame end
+	elseif obj:IsA("Attachment") then
+		return obj.WorldCFrame
+	end
+	return nil
 end
-return true
+
+local function resolveLobbyDestination()
+	for _, folder in ipairs(workspace:GetChildren()) do
+		if (folder:IsA("Model") or folder:IsA("Folder")) and isLobbyContainer(folder) then
+			for _, obj in ipairs(folder:GetDescendants()) do
+				if obj:IsA("SpawnLocation") then
+					return CFrame.new(obj.Position + Vector3.new(0, 4.5, 0))
+				end
+			end
+			local fallbackPart = folder:FindFirstChild("Spawn", true)
+				or folder:FindFirstChild("LobbySpawn", true)
+				or folder:FindFirstChildWhichIsA("BasePart", true)
+			if fallbackPart then
+				local cf = getPartOrModelCFrame(fallbackPart)
+				if cf then return cf * CFrame.new(0, 4.5, 0) end
+			end
+		end
+	end
+	for _, name in ipairs({ "Lobby", "LobbySpawn", "SpawnLocation" }) do
+		local obj = workspace:FindFirstChild(name, true)
+		if obj and obj:IsA("BasePart") then return obj.CFrame + Vector3.new(0, 3, 0) end
+		if obj and obj:IsA("Model") then
+			local prim = obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+			if prim then return prim.CFrame + Vector3.new(0, 3, 0) end
+		end
+	end
+	return CFrame.new(0, 10, 0)
 end
-local _0x44B5 = { roleCache = {}, skelToken = 0, espDrawn = false, ROLE_STEP = 6, ROLE_MAX = 12, dropdownGui = nil }
-local _0xBDB9 = {}
-for _0xB7B4, _0x7D41 in ipairs(_0x9F02._UDA_CONNS or {}) do pcall(function() _0x7D41:Disconnect() end) end
-_0x9F02._UDA_CONNS = _0xBDB9
-function _0x44B5.track(_0x7D41)
-table.insert(_0xBDB9, _0x7D41)
-return _0x7D41
+
+local function resolveMapDestination()
+	local spawns = TargetModel("Spawns")
+	if spawns then
+		local validSpawns = {}
+		for _, sp in ipairs(spawns:GetDescendants()) do
+			local cf = getPartOrModelCFrame(sp)
+			if cf and cf.Position.Y > (workspace.FallenPartsDestroyHeight + 10) then
+				table.insert(validSpawns, cf)
+			end
+		end
+		if #validSpawns > 0 then
+			return validSpawns[math.random(1, #validSpawns)] * CFrame.new(0, 4.5, 0)
+		end
+	end
+	local mapModel = TargetModel("Map")
+	if mapModel then
+		local part = mapModel:FindFirstChildWhichIsA("BasePart", true)
+		local cf = getPartOrModelCFrame(part)
+		if cf then return cf * CFrame.new(0, 5, 0) end
+	end
+	return nil
 end
-_0x44B5.origCollide = setmetatable({}, { __mode =string.char(107)})
-function _0x44B5.getRole(_0x8F16)
-local _0xF782 = os.clock()
-local _0x7D41 = _0x44B5.roleCache[_0x8F16]
-if _0x7D41 and (_0xF782 - _0x7D41.t) < 0.2 then
-return _0x7D41.text, _0x7D41.color
+
+local function directTeleport(cf)
+	pcall(function()
+		local char = safeChar()
+		local hrp = safeHRP()
+		local hum = safeHum()
+		if hrp and typeof(cf) == "CFrame" then
+			cancelActiveTween()
+			if hum and hum.Sit then hum.Sit = false end
+			if char and char.PrimaryPart then
+				pcall(function() char:PivotTo(cf + Vector3.new(0, 2.5, 0)) end)
+			end
+			hrp.CFrame = cf + Vector3.new(0, 2.5, 0)
+			hrp.AssemblyLinearVelocity = Vector3.zero
+		end
+	end)
 end
-local _0x9776, _0x89DC = _0xB216(_0x8F16)
-_0x44B5.roleCache[_0x8F16] = { _0xB409 = _0xF782, _0x9776 = _0x9776, _0x89DC = _0x89DC }
-return _0x9776, _0x89DC
+
+local function isMurdererNear(pos, safeRadius)
+	if not Murderer or Murderer == (LocalPlayer and LocalPlayer.Name) then
+		return false
+	end
+	local murd = Players:FindFirstChild(Murderer)
+	local mHRP = murd and murd.Character and murd.Character:FindFirstChild("HumanoidRootPart")
+	if not mHRP then return false end
+	return (mHRP.Position - pos).Magnitude < (safeRadius or config.murdererSafeRadius or 35)
 end
-function _0x44B5.getGunDrop()
-local _0x040B = _0x44B5.gunDropCache
-if _0x040B and _0x040B.Parent then return _0x040B end
-local _0xF782 = os.clock()
-if _0xF782 - (_0x44B5.gunDropCheckAt or 0) < 0.8 then return nil end
-_0x44B5.gunDropCheckAt = _0xF782
-local _0x2D33 = workspace:FindFirstChild(string.char(71,117,110,68,114,111,112), true)
-if _0x2D33 and _0x2D33:IsA(string.char(66,97,115,101,80,97,114,116)) then
-_0x44B5.gunDropCache = _0x2D33
-return _0x2D33
+
+local function collectCoinCandidates()
+	local list = {}
+	local container = TargetModel("CoinContainer")
+	if not container then return list end
+	for _, obj in ipairs(container:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			local n = string.lower(obj.Name)
+			if n:find("coin") or n:find("gem") or n:find("candy") or n:find("token") or n:find("beachball") or obj.Name == "Coin_Server" then
+				if not coinCooldowns[obj] or (os.clock() - coinCooldowns[obj]) > 2.5 then
+					table.insert(list, obj)
+				end
+			end
+		end
+	end
+	return list
 end
-_0x44B5.gunDropCache = nil
-return nil
-endlocal function _0x421E()
-local _0xAE95 = 0.08
-pcall(function()
-if _0x14F3 and type(_0x14F3.GetNetworkPing) ==string.char(102,117,110,99,116,105,111,110)then
-local _0xF69A = _0x14F3:GetNetworkPing()
-if type(_0xF69A) ==string.char(110,117,109,98,101,114)and _0xF69A > 0 and _0xF69A < 2 then
-_0xAE95 = _0xF69A * 2.0
+
+local autoFarmRunnerActive = false
+Ux.STEALTH_UNDER = 4.5
+Ux.STEALTH_TOUCH = 1.4
+
+function Ux.pickFarmCoin(candidates, hrp)
+	local safe = {}
+	for _, c in ipairs(candidates) do
+		if c.Parent and not isMurdererNear(c.Position, config.murdererSafeRadius) then
+			table.insert(safe, c)
+		end
+	end
+	if #safe == 0 then return nil end
+	if config.farmMode == "Randomize" then
+		return safe[math.random(1, #safe)]
+	end
+	local best, bestDist = nil, math.huge
+	for _, c in ipairs(safe) do
+		local d = (c.Position - hrp.Position).Magnitude
+		if d < bestDist then best, bestDist = c, d end
+	end
+	return best
 end
+
+function Ux.touchCoin(coin, hrp)
+	if fire_touch then
+		pcall(function()
+			fire_touch(coin, hrp, 0)
+			fire_touch(coin, hrp, 1)
+		end)
+	end
 end
-end)
-return _0xAE95
+
+local function ensureAutoFarmRunner()
+	if autoFarmRunnerActive then return end
+	autoFarmRunnerActive = true
+	task.spawn(function()
+		local wasStealth = false
+		local lastSurface = nil
+		while isCurrentRun() and isAutoFarmLoopActive() do
+			local stealth = config.stealthAutoFarm == true
+			local waitFor = 0.05
+			pcall(function()
+				local hrp, hum = safeHRP(), safeHum()
+				if not hrp or not hum or hum.Health <= 0 then
+					wasStealth = false
+					waitFor = 0.5
+					return
+				end
+				if wasStealth and not stealth then
+					cancelActiveTween()
+					hrp.Anchored = false
+					if lastSurface then hrp.CFrame = CFrame.new(lastSurface + Vector3.new(0, 4, 0)) end
+					ghostChar(false)
+					destroyUndergroundFloor()
+					wasStealth = false
+				end
+				local candidates = collectCoinCandidates()
+				local chosen = (#candidates > 0) and Ux.pickFarmCoin(candidates, hrp) or nil
+				if not chosen then
+					waitFor = 0.4
+					if wasStealth and os.clock() > (Ux.farmActiveUntil or 0) then
+						cancelActiveTween()
+						hrp.Anchored = false
+						hrp.AssemblyLinearVelocity = Vector3.zero
+						if lastSurface then hrp.CFrame = CFrame.new(lastSurface + Vector3.new(0, 4, 0)) end
+						ghostChar(false)
+						wasStealth = false
+					end
+					return
+				end
+				coinCooldowns[chosen] = os.clock()
+				Ux.farmActiveUntil = os.clock() + 0.8
+				local cpos = chosen.Position
+
+				if stealth then
+					wasStealth = true
+					lastSurface = cpos
+					cancelActiveTween()
+					ghostChar(true)
+					hrp.Anchored = true
+					hrp.AssemblyLinearVelocity = Vector3.zero
+					hrp.CFrame = CFrame.new(cpos - Vector3.new(0, Ux.STEALTH_UNDER, 0))
+					task.wait(0.05)
+					if not chosen.Parent then return end
+					hrp.CFrame = CFrame.new(cpos - Vector3.new(0, Ux.STEALTH_TOUCH, 0))
+					Ux.touchCoin(chosen, hrp)
+					task.wait(0.07)
+					hrp.CFrame = CFrame.new(cpos - Vector3.new(0, Ux.STEALTH_UNDER, 0))
+					waitFor = 0.06
+				else
+					local targetCF = CFrame.new(cpos + Vector3.new(0, 1.5, 0))
+					local dist = (targetCF.Position - hrp.Position).Magnitude
+					local speed = math.max(12, tonumber(config.farmSpeed) or 26)
+					local duration = math.clamp(dist / speed, 0.04, 2.5)
+					cancelActiveTween()
+					currentTween = TweenService:Create(hrp, TweenInfo.new(duration, Enum.EasingStyle.Linear), { CFrame = targetCF })
+					currentTween:Play()
+					currentTween.Completed:Wait()
+					if chosen.Parent and (chosen.Position - hrp.Position).Magnitude <= 14 then
+						Ux.touchCoin(chosen, hrp)
+					end
+				end
+			end)
+			task.wait(waitFor)
+		end
+		autoFarmRunnerActive = false
+		cancelActiveTween()
+		pcall(function()
+			local hrp = safeHRP()
+			if hrp and lastSurface and wasStealth then
+				hrp.Anchored = false
+				hrp.CFrame = CFrame.new(lastSurface + Vector3.new(0, 4, 0))
+			end
+		end)
+		ghostChar(false)
+		unfreezeChar()
+		clearBodyVelocity()
+		restoreNormalCharacterCollision()
+	end)
 end
-local function _0xB301(_0x8F16, leadSeconds, includePingComp)
-if not _0x8F16 or not _0x8F16.Character then return nil, nil end
-local _0xA41B = _0x8F16.Character
-local _0xDC97 = _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if not _0xDC97 then return nil, nil end
-local _0xAD43 = _0xA41B:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) or _0xA41B:FindFirstChild(string.char(84,111,114,115,111)) or _0xDC97
-local _0xDCDD = _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-local _0x4EBF = _0xAD43.Position + Vector3.new(0, 0.25, 0)
-local _0x2C85 = tonumber(leadSeconds) or 0.14
-local _0x99E6 = (includePingComp ~= false and _0x5B41.silentAimPingComp) and math.clamp(_0x421E() * 0.55, 0, 0.45) or 0
-local _0x6E3F = _0x2C85 + _0x99E6
-local _0xAB08 = _0x44B5.targetVelocity(_0xDC97)
-local _0xC051 = Vector3.new(_0xAB08.X, 0, _0xAB08.Z)
-if _0xC051.Magnitude < 1.2 and _0xDCDD and _0xDCDD.MoveDirection.Magnitude > 0.05 then
-local _0x9885 = (_0xDCDD.WalkSpeed > 0) and _0xDCDD.WalkSpeed or 16
-_0xC051 = _0xDCDD.MoveDirection.Unit * _0x9885
+
+-- Kill Aura Red Circle on Player's Feet
+local auraCircleFolder = nil
+local auraCircleParts = {}
+local auraCircleConn = nil
+
+local function clearAuraCircle()
+	if auraCircleConn then auraCircleConn:Disconnect() auraCircleConn = nil end
+	table.clear(auraCircleParts)
+	if auraCircleFolder then
+		pcall(function() auraCircleFolder:Destroy() end)
+		auraCircleFolder = nil
+	end
 end
-local _0x3ED0
-if _0xDCDD and _0xDCDD.FloorMaterial == Enum.Material.Air then_0x3ED0 = math.clamp(_0xAB08.Y * _0x6E3F - 0.5 * workspace.Gravity * _0x6E3F * _0x6E3F, -7, 7)
-else
-_0x3ED0 = math.clamp(_0xAB08.Y, -28, 28) * 0.35 * math.min(_0x6E3F, 0.18)
+
+local function ensureAuraCircle()
+	if auraCircleFolder and auraCircleFolder.Parent and #auraCircleParts > 0 then return end
+	clearAuraCircle()
+	auraCircleFolder = Instance.new("Folder")
+	auraCircleFolder.Name = "_UdaAuraCircleFolder"
+	Ux.auraLastPos = nil
+	auraCircleFolder.Parent = workspace
+
+	local segCount = 32
+	for _ = 1, segCount do
+		local seg = Instance.new("Part")
+		seg.Name = "AuraRedArc"
+		seg.Anchored = true
+		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
+		seg.Material = Enum.Material.Neon
+		seg.Color = Color3.fromRGB(255, 40, 40)
+		seg.Transparency = 0.15
+		seg.Size = Vector3.new(0.28, 0.12, 1)
+		seg.Parent = auraCircleFolder
+		table.insert(auraCircleParts, seg)
+	end
+
+	auraCircleConn = RunService.Heartbeat:Connect(function()
+		if not isCurrentRun() or not state.killAuraCircle then
+			clearAuraCircle()
+			return
+		end
+		pcall(function()
+			local char = safeChar()
+			local hrp = safeHRP()
+			if not char or not hrp then
+				for _, p in ipairs(auraCircleParts) do p.Transparency = 1 end
+				return
+			end
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			local hip = (hum and hum.HipHeight > 0 and hum.HipHeight) or 2.2
+			local feetPos = Vector3.new(hrp.Position.X, hrp.Position.Y - hip - 0.85, hrp.Position.Z)
+			local r = math.max(2, tonumber(config.auraDistance) or 20)
+			local n = #auraCircleParts
+			if Ux.auraLastPos and Ux.auraLastR == r and Ux.auraLastN == n and (feetPos - Ux.auraLastPos).Magnitude < 0.05 then return end
+			Ux.auraLastPos, Ux.auraLastR, Ux.auraLastN = feetPos, r, n
+			for i = 1, n do
+				local a1 = ((i - 1) / n) * math.pi * 2
+				local a2 = (i / n) * math.pi * 2
+				local p1 = feetPos + Vector3.new(math.cos(a1) * r, 0, math.sin(a1) * r)
+				local p2 = feetPos + Vector3.new(math.cos(a2) * r, 0, math.sin(a2) * r)
+				local mid = (p1 + p2) * 0.5
+				local len = math.max(0.2, (p2 - p1).Magnitude + 0.12)
+				local seg = auraCircleParts[i]
+				seg.Size = Vector3.new(0.28, 0.12, len)
+				seg.CFrame = CFrame.lookAt(mid, p2)
+				seg.Transparency = 0.15
+			end
+		end)
+	end)
 end
-local _0xA445 = Vector3.new(_0xC051.X * _0x6E3F, _0x3ED0, _0xC051.Z * _0x6E3F)
-if not _0xC217.resolverEnabled and not _0x5B41.silentAimPingComp then
-local _0x59FA = (_0xDCDD and _0xDCDD.MoveDirection or Vector3.zero) * 16 * _0x2C85
-return _0x4EBF + _0x59FA, _0xDC97
+
+-- Role ESP
+local espGui = Instance.new("ScreenGui")
+espGui.Name = "_UdaEspOverlay"
+espGui.ResetOnSpawn = false
+espGui.IgnoreGuiInset = true
+espGui.DisplayOrder = 95
+espGui.Enabled = true
+local _espGuiParent = (LocalPlayer and (LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 8))) or getSafeGuiParent()
+espGui.Parent = _espGuiParent
+
+local espPlayerEntries = {}
+local espGunBillboard = nil
+local xraySavedProps = {}
+
+function Ux.setRoleLetters(entry, text, color)
+	local letters = entry.roleLetters
+	local step = math.clamp(tonumber(config.espRoleStep) or Ux.ROLE_STEP, 3, 12)
+	if entry.roleTextCache ~= text or entry.roleStepCache ~= step then
+		entry.roleTextCache = text
+		entry.roleStepCache = step
+		local chars = {}
+		for _, code in utf8.codes(tostring(text or "")) do
+			table.insert(chars, utf8.char(code))
+		end
+		local n = math.min(#chars, Ux.ROLE_MAX)
+		for i = 1, Ux.ROLE_MAX do
+			local lbl = letters[i]
+			if i <= n then
+				lbl.Text = chars[i]
+				lbl.Position = UDim2.new(0.5, 0, 0.5, ((n + 1) / 2 - i) * step)
+				lbl.Visible = true
+			else
+				lbl.Visible = false
+			end
+		end
+	end
+	if entry.roleColorCache ~= color then
+		entry.roleColorCache = color
+		for i = 1, Ux.ROLE_MAX do
+			letters[i].TextColor3 = color
+		end
+	end
 end
-return _0x4EBF + _0xA445, _0xDC97
-endlocal _0xCD09 = nil
-local _0x1310 = {}
-local _0xCB13 = nil
-local _0x1645 = 0
-local _0x7A99 = 0
-local _0xE434 = {
-UpperTorso = true,
-LowerTorso = true,
-Torso = true,
-HumanoidRootPart = true,
-Head = true,
+
+local function getOrCreateEspEntry(plr)
+	if espPlayerEntries[plr] then return espPlayerEntries[plr] end
+	local holder = Instance.new("Frame")
+	holder.Name = "EspEntry_" .. plr.Name
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(0, 0)
+	holder.Visible = false
+	holder.Parent = espGui
+
+	local boxFrame = Instance.new("Frame")
+	boxFrame.Name = "Box"
+	boxFrame.BackgroundTransparency = 1
+	boxFrame.Size = UDim2.fromScale(1, 1)
+	boxFrame.Parent = holder
+
+	local boxStroke = Instance.new("UIStroke")
+	boxStroke.Thickness = 1.6
+	boxStroke.Transparency = 0.1
+	boxStroke.Parent = boxFrame
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "NameLabel"
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.BorderSizePixel = 0
+	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
+	nameLabel.Position = UDim2.new(0.5, 0, 0, -2)
+	nameLabel.Size = UDim2.fromOffset(180, 13)
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextSize = 11
+	nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	nameLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	nameLabel.TextStrokeTransparency = 0.2
+	nameLabel.Parent = holder
+
+	local distLabel = Instance.new("TextLabel")
+	distLabel.Name = "DistanceLabel"
+	distLabel.BackgroundTransparency = 1
+	distLabel.BorderSizePixel = 0
+	distLabel.AnchorPoint = Vector2.new(0.5, 0)
+	distLabel.Position = UDim2.new(0.5, 0, 1, 1)
+	distLabel.Size = UDim2.fromOffset(130, 12)
+	distLabel.Font = Enum.Font.GothamMedium
+	distLabel.TextSize = 10
+	distLabel.TextColor3 = Color3.fromRGB(205, 215, 230)
+	distLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	distLabel.TextStrokeTransparency = 0.25
+	distLabel.Parent = holder
+
+	local roleLabel = Instance.new("Frame")
+	roleLabel.Name = "RoleLabel"
+	roleLabel.BackgroundTransparency = 1
+	roleLabel.BorderSizePixel = 0
+	roleLabel.AnchorPoint = Vector2.new(1, 0.5)
+	roleLabel.Position = UDim2.new(0, -2, 0.5, 0)
+	roleLabel.Size = UDim2.fromOffset(12, 10)
+	roleLabel.Parent = holder
+
+	local roleLetters = {}
+	for i = 1, Ux.ROLE_MAX do
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "Letter" .. i
+		lbl.BackgroundTransparency = 1
+		lbl.BorderSizePixel = 0
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Size = UDim2.fromOffset(12, 10)
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 8
+		lbl.TextXAlignment = Enum.TextXAlignment.Center
+		lbl.TextYAlignment = Enum.TextYAlignment.Center
+		lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+		lbl.TextStrokeTransparency = 0.15
+		lbl.Visible = false
+		lbl.Parent = roleLabel
+		roleLetters[i] = lbl
+	end
+
+	local tracer = Instance.new("Frame")
+	tracer.Name = "Tracer"
+	tracer.BorderSizePixel = 0
+	tracer.AnchorPoint = Vector2.new(0.5, 0.5)
+	tracer.Visible = false
+	tracer.Parent = espGui
+
+	local entry = {
+		holder = holder,
+		boxFrame = boxFrame,
+		boxStroke = boxStroke,
+		nameLabel = nameLabel,
+		distLabel = distLabel,
+		roleLabel = roleLabel,
+		roleLetters = roleLetters,
+		roleTextCache = nil,
+		roleColorCache = nil,
+		tracer = tracer,
+	}
+	espPlayerEntries[plr] = entry
+	return entry
+end
+
+local function removeEspEntry(plr)
+	local e = espPlayerEntries[plr]
+	if e then
+		pcall(function()
+			if e.holder then e.holder:Destroy() end
+			if e.tracer then e.tracer:Destroy() end
+		end)
+		espPlayerEntries[plr] = nil
+	end
+end
+
+-- Curved Skeleton ESP
+local activeSkeletonCurves = {}
+local skeletonHeartbeatConn = nil
+
+local R15_CURVE_SPECS = {
+	{ a = "Head",          b = "UpperTorso",    bend = Vector3.new(0, 0, 0.08) },
+	{ a = "UpperTorso",    b = "LowerTorso",    bend = Vector3.new(0, 0, -0.07) },
+	{ a = "LowerTorso",    b = "LeftUpperLeg",  bend = Vector3.new(-0.08, -0.03, 0.06) },
+	{ a = "LowerTorso",    b = "RightUpperLeg", bend = Vector3.new(0.08, -0.03, 0.06) },
+	{ a = "LeftUpperLeg",  b = "LeftLowerLeg",  bend = Vector3.new(0, 0, -0.11) },
+	{ a = "RightUpperLeg", b = "RightLowerLeg", bend = Vector3.new(0, 0, -0.11) },
+	{ a = "LeftLowerLeg",  b = "LeftFoot",      bend = Vector3.new(0, -0.02, 0.08) },
+	{ a = "RightLowerLeg", b = "RightFoot",     bend = Vector3.new(0, -0.02, 0.08) },
+	{ a = "UpperTorso",    b = "LeftUpperArm",  bend = Vector3.new(-0.10, 0.05, 0.05) },
+	{ a = "UpperTorso",    b = "RightUpperArm", bend = Vector3.new(0.10, 0.05, 0.05) },
+	{ a = "LeftUpperArm",  b = "LeftLowerArm",  bend = Vector3.new(-0.04, 0, 0.12) },
+	{ a = "RightUpperArm", b = "RightLowerArm", bend = Vector3.new(0.04, 0, 0.12) },
+	{ a = "LeftLowerArm",  b = "LeftHand",      bend = Vector3.new(0, 0, 0.06) },
+	{ a = "RightLowerArm", b = "RightHand",     bend = Vector3.new(0, 0, 0.06) },
 }
-local function _0xF7F1(_0xDCDD)
-if not _0xDCDD or not _0xDCDD.Parent then return end
-if _0xC217.rcActive then return end
-pcall(function()
-if _0xDCDD.Sit then _0xDCDD.Sit = false end
-if _0xDCDD.PlatformStand then _0xDCDD.PlatformStand = false end
-if _0xDCDD:GetState() == Enum.HumanoidStateType.Seated then
-_0xDCDD:ChangeState(Enum.HumanoidStateType.GettingUp)
+
+local R6_CURVE_SPECS = {
+	{ a = "Head",  b = "Torso",     bend = Vector3.new(0, 0, 0.09) },
+	{ a = "Torso", b = "Left Arm",  bend = Vector3.new(-0.14, 0.05, 0.10) },
+	{ a = "Torso", b = "Right Arm", bend = Vector3.new(0.14, 0.05, 0.10) },
+	{ a = "Torso", b = "Left Leg",  bend = Vector3.new(-0.09, -0.04, -0.08) },
+	{ a = "Torso", b = "Right Leg", bend = Vector3.new(0.09, -0.04, -0.08) },
+}
+
+local function evalQuadraticBezier(p0, p1, p2, t)
+	local inv = 1 - t
+	return (inv * inv) * p0 + (2 * inv * t) * p1 + (t * t) * p2
 end
-end)
+
+local function clearAllSkeletons()
+	if skeletonHeartbeatConn then
+		skeletonHeartbeatConn._active = false
+		skeletonHeartbeatConn = nil
+	end
+	table.clear(activeSkeletonCurves)
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			local f = player.Character:FindFirstChild("_SkeletonESP")
+			if f then pcall(function() f:Destroy() end) end
+		end
+	end
 end
-local function _0x1A50(_0xA41B)
-table.clear(_0x1310)
-if not _0xA41B then return end
-for _0xB7B4, _0x9A43 in ipairs(_0xA41B:GetDescendants()) do
-if _0x9A43:IsA(string.char(66,97,115,101,80,97,114,116)) then
-table.insert(_0x1310, _0x9A43)
-if _0x44B5.origCollide[_0x9A43] == nil and not _0x44B5.wasForced then
-_0x44B5.origCollide[_0x9A43] = _0xE434[_0x9A43.Name] and true or _0x9A43.CanCollide
+
+local function rebuildSkeletons()
+	clearAllSkeletons()
+	if not config.espSkeleton then return end
+	local segCount = math.clamp(math.floor(tonumber(config.espSkeletonCurve) or 4), 2, 10)
+	local thickVal = math.clamp(tonumber(config.espSkeletonThickness) or 4.0, 0.5, 14)
+	local transpVal = math.clamp(tonumber(config.espSkeletonTransp) or 0.0, 0, 0.95)
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and player.Character then
+			local char = player.Character
+			local root = char:FindFirstChild("HumanoidRootPart")
+			local _, roleCol = Ux.getRole(player)
+			local folder = Instance.new("Folder")
+			folder.Name = "_SkeletonESP"
+			folder.Parent = char
+
+			local isR15 = (char:FindFirstChild("UpperTorso") ~= nil and char:FindFirstChild("LowerTorso") ~= nil)
+			local specs = isR15 and R15_CURVE_SPECS or R6_CURVE_SPECS
+			for _, spec in ipairs(specs) do
+				local a = char:FindFirstChild(spec.a)
+				local b = char:FindFirstChild(spec.b)
+				if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+					local segments = {}
+					for _ = 1, segCount do
+						local line = Instance.new("LineHandleAdornment")
+						line.Name = "CurvedBoneSeg"
+						line.Adornee = a
+						line.Color3 = roleCol
+						line.Thickness = thickVal
+						line.Transparency = transpVal
+						line.AlwaysOnTop = true
+						line.ZIndex = 6
+						line.Visible = false
+						line.Parent = folder
+						table.insert(segments, line)
+					end
+					table.insert(activeSkeletonCurves, {
+						segments = segments,
+						a = a,
+						b = b,
+						root = root,
+						bend = spec.bend,
+						player = player,
+						lastCol = roleCol,
+						lastThick = thickVal,
+						lastTransp = transpVal,
+					})
+				end
+			end
+		end
+	end
+
+	local myLoop = { _active = true }
+	skeletonHeartbeatConn = myLoop
+	task.spawn(function()
+		while myLoop._active and isCurrentRun() and config.espSkeleton do
+			pcall(function()
+				local cam = workspace.CurrentCamera
+				local camPos = cam and cam.CFrame.Position or Vector3.zero
+				local curThick = math.clamp(tonumber(config.espSkeletonThickness) or 4.0, 0.5, 14)
+				local curTransp = math.clamp(tonumber(config.espSkeletonTransp) or 0.0, 0, 0.95)
+
+				for i = #activeSkeletonCurves, 1, -1 do
+					local curve = activeSkeletonCurves[i]
+					local a, b, segments = curve.a, curve.b, curve.segments
+					local segTotal = #segments
+					if not a or not a.Parent or not b or not b.Parent or segTotal == 0 or not segments[1] or not segments[1].Parent then
+						table.remove(activeSkeletonCurves, i)
+					else
+						local _, col = Ux.getRole(curve.player)
+						local aCF = a.CFrame
+						local p0 = aCF.Position
+						local camDist = (p0 - camPos).Magnitude
+						if camDist > 200 then
+							if not curve.hidden then
+								curve.hidden = true
+								for s = 1, segTotal do segments[s].Visible = false end
+							end
+						else
+							local styleChanged = curve.lastCol ~= col or curve.lastThick ~= curThick or curve.lastTransp ~= curTransp
+							local use = (camDist > 75) and math.min(segTotal, 2) or segTotal
+							local bCF = b.CFrame
+							local refCF = (curve.root and curve.root.Parent) and curve.root.CFrame or aCF
+							local relB = aCF:ToObjectSpace(bCF)
+							local relR = aCF:ToObjectSpace(refCF)
+							if curve.hidden or styleChanged or curve.lastUse ~= use or curve.lastRelB ~= relB or curve.lastRelR ~= relR then
+								curve.hidden = false
+								curve.lastCol, curve.lastThick, curve.lastTransp = col, curThick, curTransp
+								curve.lastUse, curve.lastRelB, curve.lastRelR = use, relB, relR
+								local p2 = bCF.Position
+								local spanLen = (p2 - p0).Magnitude
+								if spanLen >= 0.01 then
+									local bendOffset = refCF:VectorToWorldSpace(curve.bend * (spanLen * 2.4))
+									local p1 = (p0 + p2) * 0.5 + bendOffset
+									local invACF = aCF:Inverse()
+									local prevPt = p0
+									for s = 1, use do
+										local t = s / use
+										local nextPt = (s == use) and p2 or evalQuadraticBezier(p0, p1, p2, t)
+										local segVec = nextPt - prevPt
+										local segLen = segVec.Magnitude
+										local line = segments[s]
+										if styleChanged then
+											line.Color3 = col
+											line.Thickness = curThick
+											line.Transparency = curTransp
+										end
+										if segLen >= 0.005 then
+											local cf = CFrame.new(prevPt, nextPt) * CFrame.new(0, 0, -segLen / 2)
+											line.CFrame = invACF * cf
+											line.Length = segLen
+											line.Visible = true
+										else
+											line.Visible = false
+										end
+										prevPt = nextPt
+									end
+									for s = use + 1, segTotal do
+										if segments[s].Visible then segments[s].Visible = false end
+									end
+								end
+							end
+						end
+					end
+				end
+			end)
+			task.wait(0.065)
+		end
+		if not config.espSkeleton and skeletonHeartbeatConn == myLoop then clearAllSkeletons() end
+	end)
 end
+
+function Ux.requestSkeletonRebuild(delaySec)
+	Ux.skelToken = Ux.skelToken + 1
+	local myToken = Ux.skelToken
+	task.delay(delaySec or 0.3, function()
+		if myToken == Ux.skelToken and isCurrentRun() and config.espSkeleton then
+			pcall(rebuildSkeletons)
+		end
+	end)
 end
+
+Ux.skelPlayerToken = setmetatable({}, { __mode = "k" })
+
+function Ux.skelDestroyPlayer(player)
+	Ux.skelPlayerToken[player] = (Ux.skelPlayerToken[player] or 0) + 1
+	for i = #activeSkeletonCurves, 1, -1 do
+		if activeSkeletonCurves[i].player == player then table.remove(activeSkeletonCurves, i) end
+	end
+	local char = player.Character
+	local f = char and char:FindFirstChild("_SkeletonESP")
+	if f then pcall(function() f:Destroy() end) end
 end
+
+function Ux.skelBuildPlayer(player)
+	if not config.espSkeleton or player == LocalPlayer then return 0, 0 end
+	Ux.skelDestroyPlayer(player)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum then return 0, 1 end
+	local segCount = math.clamp(math.floor(tonumber(config.espSkeletonCurve) or 4), 2, 10)
+	local thickVal = math.clamp(tonumber(config.espSkeletonThickness) or 4.0, 0.5, 14)
+	local transpVal = math.clamp(tonumber(config.espSkeletonTransp) or 0.0, 0, 0.95)
+	local root = char:FindFirstChild("HumanoidRootPart")
+	local _, roleCol = Ux.getRole(player)
+	local folder = Instance.new("Folder")
+	folder.Name = "_SkeletonESP"
+	folder.Parent = char
+	local specs = (hum.RigType == Enum.HumanoidRigType.R15) and R15_CURVE_SPECS or R6_CURVE_SPECS
+	local built = 0
+	for _, spec in ipairs(specs) do
+		local a = char:FindFirstChild(spec.a)
+		local b = char:FindFirstChild(spec.b)
+		if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+			local segments = {}
+			for _ = 1, segCount do
+				local line = Instance.new("LineHandleAdornment")
+				line.Name = "CurvedBoneSeg"
+				line.Adornee = a
+				line.Color3 = roleCol
+				line.Thickness = thickVal
+				line.Transparency = transpVal
+				line.AlwaysOnTop = true
+				line.ZIndex = 6
+				line.Visible = false
+				line.Parent = folder
+				table.insert(segments, line)
+			end
+			table.insert(activeSkeletonCurves, {
+				segments = segments, a = a, b = b, root = root, bend = spec.bend, player = player,
+				lastCol = roleCol, lastThick = thickVal, lastTransp = transpVal,
+			})
+			built = built + 1
+		end
+	end
+	return built, #specs
 end
-local function _0x0BD7(_0xA41B)
-_0xA41B = _0xA41B or _0x526D()
-if not _0xA41B then return end
-for _0xB7B4, _0x9A43 in ipairs(_0xA41B:GetDescendants()) do
-if _0x9A43:IsA(string.char(66,97,115,101,80,97,114,116)) then
-if _0xE434[_0x9A43.Name] then
-_0x9A43.CanCollide = true
-elseif _0x44B5.origCollide[_0x9A43] ~= nil then
-_0x9A43.CanCollide = _0x44B5.origCollide[_0x9A43]
+
+function Ux.requestSkeletonFor(player, delaySec, attempt)
+	attempt = attempt or 1
+	local tok = (Ux.skelPlayerToken[player] or 0) + 1
+	Ux.skelPlayerToken[player] = tok
+	task.delay(delaySec or 0.5, function()
+		if Ux.skelPlayerToken[player] ~= tok or not isCurrentRun() or not config.espSkeleton or not player.Parent then return end
+		local built, expected = 0, 0
+		pcall(function() built, expected = Ux.skelBuildPlayer(player) end)
+		if built < expected and attempt < 5 then
+			Ux.requestSkeletonFor(player, 0.6, attempt + 1)
+		end
+	end)
 end
+
+-- X-Ray Helper
+local xrayToken = 0
+local function applyXray(enable)
+	xrayToken = xrayToken + 1
+	local myToken = xrayToken
+	if enable then
+		task.spawn(function()
+			local n = 0
+			for _, obj in ipairs(workspace:GetDescendants()) do
+				if myToken ~= xrayToken or not isCurrentRun() then return end
+				if obj:IsA("BasePart") and not Players:GetPlayerFromCharacter(obj.Parent) and not Players:GetPlayerFromCharacter(obj.Parent and obj.Parent.Parent) then
+					if obj.Name ~= "_UdaStealthFloor" and obj.Name ~= "AuraRedArc" and obj.Name ~= "_UdaGroundFog" and not xraySavedProps[obj] then
+						local sz = obj.Size
+						if math.max(sz.X, sz.Y, sz.Z) >= 8 and obj.Transparency < 0.75 then
+							local lower = string.lower(obj.Name)
+							if lower:find("wall") or lower:find("floor") or lower:find("ceiling") or lower:find("roof") or lower:find("building") or lower:find("map") or lower:find("part") then
+								xraySavedProps[obj] = obj.Transparency
+								obj.LocalTransparencyModifier = 0.72
+							end
+						end
+					end
+				end
+				n = n + 1
+				if n % 400 == 0 then task.wait() end
+			end
+		end)
+	else
+		for part, _ in pairs(xraySavedProps) do
+			if part and part.Parent then
+				pcall(function() part.LocalTransparencyModifier = 0 end)
+			end
+		end
+		table.clear(xraySavedProps)
+	end
 end
+
+-- Gun ESP Highlight
+local function updateGunEsp()
+	local gd = Ux.getGunDrop()
+	if not config.espGun or not gd then
+		if espGunBillboard then
+			pcall(function() espGunBillboard:Destroy() end)
+			espGunBillboard = nil
+		end
+		return
+	end
+	if not espGunBillboard or not espGunBillboard.Parent or espGunBillboard.Parent ~= gd then
+		if espGunBillboard then pcall(function() espGunBillboard:Destroy() end) end
+		local old = gd:FindFirstChild("GunESP")
+		if old then pcall(function() old:Destroy() end) end
+		local hl = Instance.new("Highlight")
+		hl.Name = "GunESP"
+		hl.FillTransparency = 0.5
+		hl.FillColor = Color3.new(128 / 255, 225 / 255, 0)
+		hl.OutlineColor = Color3.new(0, 163 / 255, 0)
+		hl.OutlineTransparency = 0
+		hl.Parent = gd
+		espGunBillboard = hl
+	end
 end
-local _0xDCDD = _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if _0xDCDD and _0xDCDD.Health > 0 and not _0xC217.rcActive and not _0x44B5.flyPlatformStood then
-pcall(function()
-_0xDCDD.PlatformStand = false
-if _0xDCDD:GetState() == Enum.HumanoidStateType.StrafingNoPhysics then
-_0xDCDD:ChangeState(Enum.HumanoidStateType.Running)
+
+local function espSetHolderVisible(entry, v)
+	if entry.holderVis ~= v then
+		entry.holderVis = v
+		entry.holder.Visible = v
+	end
 end
-end)
+
+local function espSetTracerVisible(entry, v)
+	if entry.tracerVis ~= v then
+		entry.tracerVis = v
+		entry.tracer.Visible = v
+	end
 end
-end
-local function _0x2F24()
-if _0xCD09 then return end
-_0xCD09 = _0x330D.Stepped:Connect(function()
-if not _0x26CB() then
-if _0xCD09 then _0xCD09:Disconnect() _0xCD09 = nil end
-return
-end
-pcall(function()
-local _0xA41B = _0x14F3 and _0x14F3.Character
-if not _0xA41B then
-_0xCB13 = nil
-table.clear(_0x1310)
-return
-end
-local _0xE6C0 = os.clock()
-if _0xA41B ~= _0xCB13 then
-_0xCB13 = _0xA41B
-_0x44B5.wasForced = false
-_0x44B5.partsRefreshAt = _0xE6C0
-_0x1A50(_0xA41B)
-if not _0xC217.noclip then
-_0x0BD7(_0xA41B)
-end
-elseif _0xE6C0 - (_0x44B5.partsRefreshAt or 0) > 6.0 then
-_0x44B5.partsRefreshAt = _0xE6C0
-_0x1A50(_0xA41B)
-end
-local _0xDCDD = _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if _0xDCDD and _0xDCDD.Health > 0 and not _0xC217.rcActive then
-if os.clock() < _0x1645 or _0xDCDD.Sit or _0xDCDD:GetState() == Enum.HumanoidStateType.Seated then
-_0xF7F1(_0xDCDD)
-end
-end
-local _0x7347 = _0x949C(_0x14F3, _0x8FDE)
-local _0x3D2D = (_0xC217.noclip == true)
-or (_0x44B5.flingActive == true)
-or (_0xC217.rcActive == true)
-or (_0xB798() and _0x7347 and _0xE6C0 < (_0x44B5.farmActiveUntil or 0))
-if _0x3D2D then
-for i = #_0x1310, 1, -1 do
-local _0x9A43 = _0x1310[i]
-if not _0x9A43 or not _0x9A43.Parent then
-table.remove(_0x1310, i)
-elseif _0x9A43.CanCollide then
-_0x9A43.CanCollide = false
-end
-end
-else
-if _0x44B5.wasForced then
-_0x0BD7(_0xA41B)
-elseif _0xE6C0 - _0x7A99 > 0.2 then
-_0x7A99 = _0xE6C0
-for i = #_0x1310, 1, -1 do
-local _0x9A43 = _0x1310[i]
-if not _0x9A43 or not _0x9A43.Parent then
-table.remove(_0x1310, i)
-elseif _0xE434[_0x9A43.Name] and not _0x9A43.CanCollide then
-_0x9A43.CanCollide = true
-end
-end
-end
-end
-_0x44B5.wasForced = _0x3D2D
-end)
-end)
-end
-_0x2F24()_0x44B5.af = { _0xE220 = setmetatable({}, { __mode =string.char(107)}), stepConn = nil, beatConn = nil, lastSafe = nil }
-function _0x44B5.afTrack(_0xA41B)
-local _0x73EF = _0x44B5.af.parts[_0xA41B]
-if _0x73EF then return _0x73EF.list end
-_0x73EF = { _0x318A = {} }
-for _0xB7B4, _0x7B1B in ipairs(_0xA41B:GetDescendants()) do
-if _0x7B1B:IsA(string.char(66,97,115,101,80,97,114,116)) then table.insert(_0x73EF.list, _0x7B1B) end
-end
-_0x73EF.conn = _0xA41B.DescendantAdded:Connect(function(_0x7B1B)
-if _0x7B1B:IsA(string.char(66,97,115,101,80,97,114,116)) then table.insert(_0x73EF.list, _0x7B1B) end
-end)
-_0x44B5.af.parts[_0xA41B] = _0x73EF
-return _0x73EF.list
-end
-function _0x44B5.afOwnMotion()
-return _0x44B5.flingActive == true or _0xC217.touchFling or _0xC217.flingTarget or _0xC217.clickFling
-or _0xC217.noclip or _0xC217.rcActive or _0xC217.autoFarm or _0x5B41.stealthAutoFarm
-or _0x44B5.flyOn == true or _0x44B5.spinOn == true
-end
-function _0x44B5.afStep()
-if _0x44B5.flingActive == true or _0xC217.touchFling or _0xC217.flingTarget or _0xC217.clickFling then return end
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-local _0xA41B = _0x8F16 ~= _0x14F3 and _0x8F16.Character
-if _0xA41B then
-local _0x318A = _0x44B5.afTrack(_0xA41B)
-for i = #_0x318A, 1, -1 do
-local _0x9A43 = _0x318A[i]
-if _0x9A43.Parent then
-if _0x9A43.CanCollide then _0x9A43.CanCollide = false end
-else
-table.remove(_0x318A, i)
-end
-end
-local _0xEBFC = _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0xEBFC and _0xEBFC.AssemblyAngularVelocity.Magnitude > 60 then
-_0xEBFC.AssemblyAngularVelocity = Vector3.zero
-end
-end
-end
-end
-function _0x44B5.afGuard()
-local _0xDC97, _0xDCDD = _0x1DA7(), _0x5DFE()
-if not _0xDC97 or not _0xDCDD or _0xDCDD.Health <= 0 then
-_0x44B5.af.lastSafe = nil
-return
-end
-if _0x44B5.afOwnMotion() then
-_0x44B5.af.lastSafe = _0xDC97.CFrame
-return
-end
-local _0x6499, _0x7594 = _0xDC97.AssemblyLinearVelocity, _0xDC97.AssemblyAngularVelocity
-local _0xCF1B = Vector3.new(_0x6499.X, 0, _0x6499.Z).Magnitude
-local _0x7C4A = math.max(120, (_0xDCDD.WalkSpeed or 16) * 3)
-local _0xA0BA = math.max(120, (_0xDCDD.JumpPower or 50) * 1.6)
-if _0xCF1B > _0x7C4A or _0x6499.Y > _0xA0BA or _0x7594.Magnitude > 45 then
-_0xDC97.AssemblyLinearVelocity = Vector3.zero
-_0xDC97.AssemblyAngularVelocity = Vector3.zero
-local _0xA37A = _0x44B5.af.lastSafe
-if _0xA37A and (_0xDC97.Position - _0xA37A.Position).Magnitude > 8 then
-_0xDC97.CFrame = _0xA37A
-end
-return
-end
-_0x44B5.af.lastSafe = _0xDC97.CFrame
-end
-function _0x44B5.setAntiFling(_0xF0D7)
-local _0x5C20 = _0x44B5.af
-if _0x5C20.stepConn then _0x5C20.stepConn:Disconnect() _0x5C20.stepConn = nil end
-if _0x5C20.beatConn then _0x5C20.beatConn:Disconnect() _0x5C20.beatConn = nil end
-_0x5C20.lastSafe = nil
-if _0xF0D7 then
-_0x5C20.stepConn = _0x44B5.track(_0x330D.Stepped:Connect(function()
-if _0x26CB() then pcall(_0x44B5.afStep) end
+
+Ux.track(RunService.RenderStepped:Connect(function()
+	if not isCurrentRun() then return end
+	local wantAny2d = config.espBox or config.espTracers or config.espName or config.espDistance or config.espRole
+	if not wantAny2d and not config.espGun then
+		if Ux.espDrawn then
+			Ux.espDrawn = false
+			for _, e in pairs(espPlayerEntries) do
+				espSetHolderVisible(e, false)
+				espSetTracerVisible(e, false)
+			end
+			if espGunBillboard then
+				pcall(function() espGunBillboard:Destroy() end)
+				espGunBillboard = nil
+			end
+		end
+		return
+	end
+	Ux.espDrawn = true
+
+	local cam = workspace.CurrentCamera
+	local myHRP = safeHRP()
+	local myPos = myHRP and myHRP.Position
+
+	for plr, entry in pairs(espPlayerEntries) do
+		if not plr or not plr.Parent then
+			pcall(function() if entry.holder then entry.holder:Destroy() end end)
+			pcall(function() if entry.tracer then entry.tracer:Destroy() end end)
+			espPlayerEntries[plr] = nil
+		elseif plr == LocalPlayer or not wantAny2d then
+			espSetHolderVisible(entry, false)
+			espSetTracerVisible(entry, false)
+		else
+			local char = plr.Character
+			local hrp, head, hum = entry.hrp, entry.head, entry.hum
+			if entry.char ~= char or not hrp or not hrp.Parent or not hum or not hum.Parent or (head and not head.Parent) then
+				entry.char = char
+				hrp = char and char:FindFirstChild("HumanoidRootPart")
+				head = char and char:FindFirstChild("Head")
+				hum = char and char:FindFirstChildOfClass("Humanoid")
+				entry.hrp, entry.head, entry.hum = hrp, head, hum
+			end
+
+			if not cam or not hrp or (hum and hum.Health <= 0) then
+				espSetHolderVisible(entry, false)
+				espSetTracerVisible(entry, false)
+			else
+				local hrpPos = hrp.Position
+				local topWorld = (head and head.Position or hrpPos) + Vector3.new(0, 1.4, 0)
+				local botWorld = hrpPos - Vector3.new(0, 3.0, 0)
+				local topScreen, topVis = cam:WorldToViewportPoint(topWorld)
+				local botScreen, botVis = cam:WorldToViewportPoint(botWorld)
+				local centerScreen, centerVis = cam:WorldToViewportPoint(hrpPos)
+
+				local roleText, roleColor = Ux.getRole(plr)
+				local distStuds = myPos and math.floor((hrpPos - myPos).Magnitude) or 0
+
+				local wantBox = config.espBox and true or false
+				local wantName = config.espName and true or false
+				local wantDist = config.espDistance and true or false
+				local wantRole = config.espRole and true or false
+
+				if wantBox or wantName or wantDist or wantRole then
+					if (topVis or botVis) and centerScreen.Z > 0 then
+						local h = math.max(18, math.abs(botScreen.Y - topScreen.Y))
+						local w = math.max(14, h * 0.58)
+						local px = math.floor(centerScreen.X - w * 0.5 + 0.5)
+						local py = math.floor(math.min(topScreen.Y, botScreen.Y) + 0.5)
+						w = math.floor(w + 0.5)
+						h = math.floor(h + 0.5)
+						if entry.lw ~= w or entry.lh ~= h then
+							entry.lw, entry.lh = w, h
+							entry.holder.Size = UDim2.fromOffset(w, h)
+						end
+						if entry.lx ~= px or entry.ly ~= py then
+							entry.lx, entry.ly = px, py
+							entry.holder.Position = UDim2.fromOffset(px, py)
+						end
+						espSetHolderVisible(entry, true)
+
+						if entry.boxOn ~= wantBox then
+							entry.boxOn = wantBox
+							entry.boxFrame.Visible = wantBox
+						end
+						if entry.boxColor ~= roleColor then
+							entry.boxColor = roleColor
+							entry.boxStroke.Color = roleColor
+						end
+
+						if entry.nameOn ~= wantName then
+							entry.nameOn = wantName
+							entry.nameLabel.Visible = wantName
+						end
+						if wantName and entry.nameText ~= plr.Name then
+							entry.nameText = plr.Name
+							entry.nameLabel.Text = plr.Name
+						end
+
+						if entry.distOn ~= wantDist then
+							entry.distOn = wantDist
+							entry.distLabel.Visible = wantDist
+						end
+						if wantDist and entry.distValue ~= distStuds then
+							entry.distValue = distStuds
+							entry.distLabel.Text = string.format("%d st", distStuds)
+						end
+
+						if entry.roleOn ~= wantRole then
+							entry.roleOn = wantRole
+							entry.roleLabel.Visible = wantRole
+						end
+						if wantRole then
+							Ux.setRoleLetters(entry, roleText, roleColor)
+						end
+					else
+						espSetHolderVisible(entry, false)
+					end
+				else
+					espSetHolderVisible(entry, false)
+				end
+
+				if config.espTracers and centerScreen.Z > 0 and centerVis then
+					local vpSize = cam.ViewportSize
+					local target2D = Vector2.new(centerScreen.X, centerScreen.Y)
+					local origin2D
+					if config.espTracerOrigin == "From All Ways" then
+						local dTop = math.abs(target2D.Y)
+						local dBot = math.abs(vpSize.Y - target2D.Y)
+						local dLeft = math.abs(target2D.X)
+						local dRight = math.abs(vpSize.X - target2D.X)
+						local minD = math.min(dTop, dBot, dLeft, dRight)
+						if minD == dTop then
+							origin2D = Vector2.new(math.clamp(target2D.X, 0, vpSize.X), 0)
+						elseif minD == dBot then
+							origin2D = Vector2.new(math.clamp(target2D.X, 0, vpSize.X), vpSize.Y)
+						elseif minD == dLeft then
+							origin2D = Vector2.new(0, math.clamp(target2D.Y, 0, vpSize.Y))
+						else
+							origin2D = Vector2.new(vpSize.X, math.clamp(target2D.Y, 0, vpSize.Y))
+						end
+					else
+						origin2D = Vector2.new(vpSize.X * 0.5, 0)
+					end
+
+					local delta = target2D - origin2D
+					local len = delta.Magnitude
+					if len > 4 then
+						espSetTracerVisible(entry, true)
+						if entry.tracerColor ~= roleColor then
+							entry.tracerColor = roleColor
+							entry.tracer.BackgroundColor3 = roleColor
+						end
+						entry.tracer.Size = UDim2.fromOffset(len, 2)
+						entry.tracer.Position = UDim2.fromOffset((origin2D.X + target2D.X) * 0.5, (origin2D.Y + target2D.Y) * 0.5)
+						entry.tracer.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+					else
+						espSetTracerVisible(entry, false)
+					end
+				else
+					espSetTracerVisible(entry, false)
+				end
+			end
+		end
+	end
+
+	if config.espGun then
+		pcall(updateGunEsp)
+	elseif espGunBillboard then
+		pcall(function() espGunBillboard:Destroy() end)
+		espGunBillboard = nil
+	end
 end))
-_0x5C20.beatConn = _0x44B5.track(_0x330D.Heartbeat:Connect(function()
-if _0x26CB() then pcall(_0x44B5.afGuard) end
-end))
-end
-end_0x44B5.flingActive = false
-_0x44B5.flingToken = 0
-local _0x8031 = false
-local function _0xF460()
-local _0x65D0 = _0x8031
-_0x8031 = false
-_0x44B5.flingActive = false
-_0x44B5.flingToken = _0x44B5.flingToken + 1
-if _0x65D0 then
-pcall(function()
-local _0xDC97 = _0x1DA7()
-if _0xDC97 then
-_0xDC97.AssemblyLinearVelocity = Vector3.zero
-_0xDC97.AssemblyAngularVelocity = Vector3.zero
-end
-_0x0BD7()
-end)
-end
-end
-local function _0x9A2C()
-_0xF460()
-_0x8031 = true
-_0x44B5.flingActive = true
-local _0x01ED = _0x44B5.flingToken
-task.spawn(function()
-local _0x68F6 = 0.1
-while _0x8031 and _0x44B5.flingToken == _0x01ED and _0x26CB() do
-_0x330D.Heartbeat:Wait()
-local _0xEBFC = _0x1DA7()
-if _0xEBFC and _0xEBFC.Parent then
-local _0xAB08 = _0xEBFC.AssemblyLinearVelocity
-_0xEBFC.AssemblyLinearVelocity = _0xAB08 * 10000 + Vector3.new(0, 10000, 0)
-_0x330D.RenderStepped:Wait()
-if _0xEBFC.Parent then _0xEBFC.AssemblyLinearVelocity = _0xAB08 end
-_0x330D.Stepped:Wait()
-if _0xEBFC.Parent then
-_0xEBFC.AssemblyLinearVelocity = _0xAB08 + Vector3.new(0, _0x68F6, 0)
-_0x68F6 = _0x68F6 * -1
-end
-end
-end
-end)
-end
-local function _0x4A63()
-pcall(function()
-if _0x8EF4 then
-_0x8EF4:Cancel()
-_0x8EF4 = nil
-end
-end)
-end
-local _0xFA3C = nil
-local function _0x0EBD()
-if _0xFA3C then
-pcall(function() _0xFA3C:Destroy() end)
-_0xFA3C = nil
-end
-end
-local function _0xF14A()
-pcall(function()
-local _0xDC97 = _0x1DA7()
-if _0xDC97 then
-for _0xB7B4, child in ipairs(_0xDC97:GetChildren()) do
-if child:IsA(string.char(66,111,100,121,86,101,108,111,99,105,116,121)) or child:IsA(string.char(76,105,110,101,97,114,86,101,108,111,99,105,116,121)) or child:IsA(string.char(66,111,100,121,80,111,115,105,116,105,111,110)) or child:IsA(string.char(66,111,100,121,71,121,114,111)) or child:IsA(string.char(66,111,100,121,65,110,103,117,108,97,114,86,101,108,111,99,105,116,121)) then
-child:Destroy()
-end
-end
-end
-end)
-_0x0EBD()
-end
-local function _0x70A2(enable)
-pcall(function()
-local _0xA41B = _0x526D()
-if not _0xA41B then return end
-for _0xB7B4, _0x9A43 in ipairs(_0xA41B:GetDescendants()) do
-if _0x9A43:IsA(string.char(66,97,115,101,80,97,114,116)) and _0x9A43.Name ~=string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116)then
-_0x9A43.LocalTransparencyModifier = enable and 0.75 or 0
-if enable then
-_0x9A43.CanCollide = false
-else
-if _0xE434[_0x9A43.Name] then
-_0x9A43.CanCollide = true
-elseif _0x44B5.origCollide[_0x9A43] ~= nil then
-_0x9A43.CanCollide = _0x44B5.origCollide[_0x9A43]
-end
-end
-end
-end
-end)
-end
-local function _0x67D0()
-pcall(function()
-local _0xDC97 = _0x1DA7()
-local _0xDCDD = _0x5DFE()
-if _0xDC97 then
-_0xDC97.Anchored = false
-_0xDC97.AssemblyLinearVelocity = Vector3.zero
-_0xDC97.AssemblyAngularVelocity = Vector3.zero
-end
-if _0xDCDD then _0xDCDD.PlatformStand = false end
-end)
-_0x0EBD()
-end
-local function _0xC2AE(walkSpeed, jumpPower)
-pcall(function()
-local _0xDCDD = _0x5DFE()
-if not _0xDCDD then return end
-if walkSpeed ~= nil then _0xDCDD.WalkSpeed = walkSpeed end
-if jumpPower ~= nil then
-_0xDCDD.UseJumpPower = true
-_0xDCDD.JumpPower = jumpPower
-end
-end)
-end
-function _0x50C4(itemName)
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-local _0xA41B = _0x8F16.Character
-local _0x04BC = _0x8F16:FindFirstChildOfClass(string.char(66,97,99,107,112,97,99,107))
-if (_0xA41B and _0xA41B:FindFirstChild(itemName)) or (_0x04BC and _0x04BC:FindFirstChild(itemName)) then
-return _0x8F16.Name
-end
-end
-return nil
-end
-local function _0xEF55(toolName)
-local _0xA41B = _0x526D()
-local _0x04BC = _0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(66,97,99,107,112,97,99,107))
-local _0xDCDD = _0x5DFE()
-if not _0xA41B or not _0xDCDD then return nil end
-local _0x4771 = _0xA41B:FindFirstChild(toolName)
-if _0x4771 and _0x4771:IsA(string.char(84,111,111,108)) then
-return _0x4771
-end
-if _0x04BC then
-local _0xCD38 = _0x04BC:FindFirstChild(toolName)
-if _0xCD38 and _0xCD38:IsA(string.char(84,111,111,108)) then
-pcall(function() _0xDCDD:EquipTool(_0xCD38) end)
-return _0xCD38
-end
-end
-return nil
-endlocal _0x68AE = nil
-local _0x339C = nil
-local _0x583F = nil
-local _0xDFA5 = 0
-local function _0xD10E(_0x2069)
-if not _0x2069 then return false end
-local _0xF5E6 = string.lower(tostring(_0x2069.Name))
-return string.find(_0xF5E6,string.char(108,111,98,98,121), 1, true) ~= nil
-end
-local function _0xA1A8(_0x2069)
-if not _0x2069 or not _0x2069:IsA(string.char(77,111,100,101,108)) then return true end
-if _0x41E6:GetPlayerFromCharacter(_0x2069) then return true end
-if _0xD10E(_0x2069) then return true end
-local _0x096E = string.lower(tostring(_0x2069.Name))
-if _0x096E ==string.char(112,101,116,99,111,110,116,97,105,110,101,114)or _0x096E ==string.char(100,101,98,114,105,115)or _0x096E ==string.char(101,102,102,101,99,116,115)then
-return true
-end
-return false
-end
-local function _0xEDCF()
-local _0xF782 = os.clock()
-if (_0xF782 - _0xDFA5) < 2.2 then
-return
-end
-_0xDFA5 = _0xF782
-if _0x68AE and _0x68AE.Parent == workspace
-and _0x339C and _0x339C.Parent then
-return
-end
-_0x68AE = nil
-_0x339C = nil
-_0x583F = nil
-local _0xFA74, _0x9612 = nil, nil
-for _0xB7B4, _0x37E3 in ipairs(workspace:GetChildren()) do
-if not _0xA1A8(_0x37E3) then
-local _0x2724 = _0x37E3:FindFirstChild(string.char(67,111,105,110,67,111,110,116,97,105,110,101,114)) or _0x37E3:FindFirstChild(string.char(67,111,105,110,67,111,110,116,97,105,110,101,114), true)
-local _0x9B49 = _0x37E3:FindFirstChild(string.char(83,112,97,119,110,115)) or _0x37E3:FindFirstChild(string.char(83,112,97,119,110,115), true)
-if _0x2724 then
-_0x68AE = _0x37E3
-_0x339C = _0x2724
-_0x583F = _0x9B49
-return
-elseif _0x9B49 and not _0xFA74 then
-_0xFA74, _0x9612 = _0x37E3, _0x9B49
-end
-end
-end
-if _0xFA74 then
-_0x68AE = _0xFA74
-_0x583F = _0x9612
-return
-end
-for _0xB7B4, _0x357F in ipairs(workspace:GetChildren()) do
-if (_0x357F:IsA(string.char(77,111,100,101,108)) or _0x357F:IsA(string.char(70,111,108,100,101,114)))
-and not _0x41E6:GetPlayerFromCharacter(_0x357F)
-and not _0xD10E(_0x357F) then
-if not _0x339C then _0x339C = _0x357F:FindFirstChild(string.char(67,111,105,110,67,111,110,116,97,105,110,101,114)) end
-if not _0x583F then _0x583F = _0x357F:FindFirstChild(string.char(83,112,97,119,110,115)) end
-if _0x339C or _0x583F then
-_0x68AE = _0x357F
-return
-end
-end
-end
-end
-local function _0x9CE6(_0xD46A)
-_0xEDCF()
-if _0xD46A ==string.char(67,111,105,110,67,111,110,116,97,105,110,101,114)then return (_0x339C and _0x339C.Parent) and _0x339C or nil end
-if _0xD46A ==string.char(83,112,97,119,110,115)then return (_0x583F and _0x583F.Parent) and _0x583F or nil end
-if _0xD46A ==string.char(77,97,112)then return (_0x68AE and _0x68AE.Parent) and _0x68AE or nil end
-return nil
-end
-local function _0xCEB5(_0x9961)
-if not _0x9961 or not _0x9961.Parent then return nil end
-if _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) then return _0x9961.CFrame end
-if _0x9961:IsA(string.char(77,111,100,101,108)) then
-if _0x9961.PrimaryPart then return _0x9961.PrimaryPart.CFrame end
-local _0x9A43 = _0x9961:FindFirstChildWhichIsA(string.char(66,97,115,101,80,97,114,116), true)
-if _0x9A43 then return _0x9A43.CFrame end
-elseif _0x9961:IsA(string.char(65,116,116,97,99,104,109,101,110,116)) then
-return _0x9961.WorldCFrame
-end
-return nil
-end
-local function _0xDECB()
-for _0xB7B4, _0xD45F in ipairs(workspace:GetChildren()) do
-if (_0xD45F:IsA(string.char(77,111,100,101,108)) or _0xD45F:IsA(string.char(70,111,108,100,101,114))) and _0xD10E(_0xD45F) then
-for _0xB7B4, _0x9961 in ipairs(_0xD45F:GetDescendants()) do
-if _0x9961:IsA(string.char(83,112,97,119,110,76,111,99,97,116,105,111,110)) then
-return CFrame.new(_0x9961.Position + Vector3.new(0, 4.5, 0))
-end
-end
-local _0x0D7A = _0xD45F:FindFirstChild(string.char(83,112,97,119,110), true)
-or _0xD45F:FindFirstChild(string.char(76,111,98,98,121,83,112,97,119,110), true)
-or _0xD45F:FindFirstChildWhichIsA(string.char(66,97,115,101,80,97,114,116), true)
-if _0x0D7A then
-local _0xB1CE = _0xCEB5(_0x0D7A)
-if _0xB1CE then return _0xB1CE * CFrame.new(0, 4.5, 0) end
-end
-end
-end
-for _0xB7B4, _0x26C2 in ipairs({string.char(76,111,98,98,121),string.char(76,111,98,98,121,83,112,97,119,110),string.char(83,112,97,119,110,76,111,99,97,116,105,111,110)}) do
-local _0x9961 = workspace:FindFirstChild(_0x26C2, true)
-if _0x9961 and _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) then return _0x9961.CFrame + Vector3.new(0, 3, 0) end
-if _0x9961 and _0x9961:IsA(string.char(77,111,100,101,108)) then
-local _0xA014 = _0x9961.PrimaryPart or _0x9961:FindFirstChildWhichIsA(string.char(66,97,115,101,80,97,114,116), true)
-if _0xA014 then return _0xA014.CFrame + Vector3.new(0, 3, 0) end
-end
-end
-return CFrame.new(0, 10, 0)
-end
-local function _0x2041()
-local _0xC095 = _0x9CE6(string.char(83,112,97,119,110,115))
-if _0xC095 then
-local _0x3D79 = {}
-for _0xB7B4, _0x9B49 in ipairs(_0xC095:GetDescendants()) do
-local _0xB1CE = _0xCEB5(_0x9B49)
-if _0xB1CE and _0xB1CE.Position.Y > (workspace.FallenPartsDestroyHeight + 10) then
-table.insert(_0x3D79, _0xB1CE)
-end
-end
-if #_0x3D79 > 0 then
-return _0x3D79[math.random(1, #_0x3D79)] * CFrame.new(0, 4.5, 0)
-end
-end
-local _0x36DD = _0x9CE6(string.char(77,97,112))
-if _0x36DD then
-local _0x9A43 = _0x36DD:FindFirstChildWhichIsA(string.char(66,97,115,101,80,97,114,116), true)
-local _0xB1CE = _0xCEB5(_0x9A43)
-if _0xB1CE then return _0xB1CE * CFrame.new(0, 5, 0) end
-end
-return nil
-end
-local function _0xB54E(_0xB1CE)
-pcall(function()
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-local _0xDCDD = _0x5DFE()
-if _0xDC97 and typeof(_0xB1CE) ==string.char(67,70,114,97,109,101)then
-_0x4A63()
-if _0xDCDD and _0xDCDD.Sit then _0xDCDD.Sit = false end
-if _0xA41B and _0xA41B.PrimaryPart then
-pcall(function() _0xA41B:PivotTo(_0xB1CE + Vector3.new(0, 2.5, 0)) end)
-end
-_0xDC97.CFrame = _0xB1CE + Vector3.new(0, 2.5, 0)
-_0xDC97.AssemblyLinearVelocity = Vector3.zero
-end
-end)
-end
-local function _0xAC4B(_0x3BD2, safeRadius)
-if not _0xFA98 or _0xFA98 == (_0x14F3 and _0x14F3.Name) then
-return false
-end
-local _0xCB22 = _0x41E6:FindFirstChild(_0xFA98)
-local _0xCA41 = _0xCB22 and _0xCB22.Character and _0xCB22.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if not _0xCA41 then return false end
-return (_0xCA41.Position - _0x3BD2).Magnitude < (safeRadius or _0x5B41.murdererSafeRadius or 35)
-end
-local function _0x2C63()
-local _0x318A = {}
-local _0x357F = _0x9CE6(string.char(67,111,105,110,67,111,110,116,97,105,110,101,114))
-if not _0x357F then return _0x318A end
-for _0xB7B4, _0x9961 in ipairs(_0x357F:GetDescendants()) do
-if _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) then
-local _0x096E = string.lower(_0x9961.Name)
-if _0x096E:find(string.char(99,111,105,110)) or _0x096E:find(string.char(103,101,109)) or _0x096E:find(string.char(99,97,110,100,121)) or _0x096E:find(string.char(116,111,107,101,110)) or _0x096E:find(string.char(98,101,97,99,104,98,97,108,108)) or _0x9961.Name ==string.char(67,111,105,110,95,83,101,114,118,101,114)then
-if not _0x951E[_0x9961] or (os.clock() - _0x951E[_0x9961]) > 2.5 then
-table.insert(_0x318A, _0x9961)
-end
-end
-end
-end
-return _0x318A
-end
-local _0x7657 = false
-_0x44B5.STEALTH_UNDER = 4.5
-_0x44B5.STEALTH_TOUCH = 1.4
-function _0x44B5.pickFarmCoin(_0x50FA, _0xDC97)
-local _0xA37A = {}
-for _0xB7B4, _0x7D41 in ipairs(_0x50FA) do
-if _0x7D41.Parent and not _0xAC4B(_0x7D41.Position, _0x5B41.murdererSafeRadius) then
-table.insert(_0xA37A, _0x7D41)
-end
-end
-if #_0xA37A == 0 then return nil end
-if _0x5B41.farmMode ==string.char(82,97,110,100,111,109,105,122,101)then
-return _0xA37A[math.random(1, #_0xA37A)]
-end
-local _0x39DC, _0x26EE = nil, math.huge
-for _0xB7B4, _0x7D41 in ipairs(_0xA37A) do
-local _0x7B1B = (_0x7D41.Position - _0xDC97.Position).Magnitude
-if _0x7B1B < _0x26EE then _0x39DC, _0x26EE = _0x7D41, _0x7B1B end
-end
-return _0x39DC
-end
-function _0x44B5.touchCoin(coin, _0xDC97)
-if _0x7B94 then
-pcall(function()
-_0x7B94(coin, _0xDC97, 0)
-_0x7B94(coin, _0xDC97, 1)
-end)
-end
-end
-local function _0x6ABE()
-if _0x7657 then return end
-_0x7657 = true
-task.spawn(function()
-local _0x0ACB = false
-local _0x16D0 = nil
-while _0x26CB() and _0xB798() do
-local _0x3722 = _0x5B41.stealthAutoFarm == true
-local _0x36B8 = 0.05
-pcall(function()
-local _0xDC97, _0xDCDD = _0x1DA7(), _0x5DFE()
-if not _0xDC97 or not _0xDCDD or _0xDCDD.Health <= 0 then
-_0x0ACB = false
-_0x36B8 = 0.5
-return
-end
-if _0x0ACB and not _0x3722 then
-_0x4A63()
-_0xDC97.Anchored = false
-if _0x16D0 then _0xDC97.CFrame = CFrame.new(_0x16D0 + Vector3.new(0, 4, 0)) end
-_0x70A2(false)
-_0x0EBD()
-_0x0ACB = false
-end
-local _0x50FA = _0x2C63()
-local _0x26D4 = (#_0x50FA > 0) and _0x44B5.pickFarmCoin(_0x50FA, _0xDC97) or nil
-if not _0x26D4 then
-_0x36B8 = 0.4
-if _0x0ACB and os.clock() > (_0x44B5.farmActiveUntil or 0) then
-_0x4A63()
-_0xDC97.Anchored = false
-_0xDC97.AssemblyLinearVelocity = Vector3.zero
-if _0x16D0 then _0xDC97.CFrame = CFrame.new(_0x16D0 + Vector3.new(0, 4, 0)) end
-_0x70A2(false)
-_0x0ACB = false
-end
-return
-end
-_0x951E[_0x26D4] = os.clock()
-_0x44B5.farmActiveUntil = os.clock() + 0.8
-local _0x51C9 = _0x26D4.Position
-if _0x3722 then
-_0x0ACB = true
-_0x16D0 = _0x51C9
-_0x4A63()
-_0x70A2(true)
-_0xDC97.Anchored = true
-_0xDC97.AssemblyLinearVelocity = Vector3.zero
-_0xDC97.CFrame = CFrame.new(_0x51C9 - Vector3.new(0, _0x44B5.STEALTH_UNDER, 0))
-task.wait(0.05)
-if not _0x26D4.Parent then return end
-_0xDC97.CFrame = CFrame.new(_0x51C9 - Vector3.new(0, _0x44B5.STEALTH_TOUCH, 0))
-_0x44B5.touchCoin(_0x26D4, _0xDC97)
-task.wait(0.07)
-_0xDC97.CFrame = CFrame.new(_0x51C9 - Vector3.new(0, _0x44B5.STEALTH_UNDER, 0))
-_0x36B8 = 0.06
-else
-local _0x7B68 = CFrame.new(_0x51C9 + Vector3.new(0, 1.5, 0))
-local _0x258C = (_0x7B68.Position - _0xDC97.Position).Magnitude
-local _0x13FF = math.max(12, tonumber(_0x5B41.farmSpeed) or 26)
-local _0xC83E = math.clamp(_0x258C / _0x13FF, 0.04, 2.5)
-_0x4A63()
-_0x8EF4 = _0x2FD0:Create(_0xDC97, TweenInfo.new(_0xC83E, Enum.EasingStyle.Linear), { CFrame = _0x7B68 })
-_0x8EF4:Play()
-_0x8EF4.Completed:Wait()
-if _0x26D4.Parent and (_0x26D4.Position - _0xDC97.Position).Magnitude <= 14 then
-_0x44B5.touchCoin(_0x26D4, _0xDC97)
-end
-end
-end)
-task.wait(_0x36B8)
-end
-_0x7657 = false
-_0x4A63()
-pcall(function()
-local _0xDC97 = _0x1DA7()
-if _0xDC97 and _0x16D0 and _0x0ACB then
-_0xDC97.Anchored = false
-_0xDC97.CFrame = CFrame.new(_0x16D0 + Vector3.new(0, 4, 0))
-end
-end)
-_0x70A2(false)
-_0x67D0()
-_0xF14A()
-_0x0BD7()
-end)
-endlocal _0xC109 = nil
-local _0x52DA = {}
-local _0xF2DC = nil
-local function _0x5A78()
-if _0xF2DC then _0xF2DC:Disconnect() _0xF2DC = nil end
-table.clear(_0x52DA)
-if _0xC109 then
-pcall(function() _0xC109:Destroy() end)
-_0xC109 = nil
-end
-end
-local function _0x9A72()
-if _0xC109 and _0xC109.Parent and #_0x52DA > 0 then return end
-_0x5A78()
-_0xC109 = Instance.new(string.char(70,111,108,100,101,114))
-_0xC109.Name =string.char(95,85,100,97,65,117,114,97,67,105,114,99,108,101,70,111,108,100,101,114)_0x44B5.auraLastPos = nil
-_0xC109.Parent = workspace
-local _0xFD80 = 32
-for _0xB7B4 = 1, _0xFD80 do
-local _0x07A1 = Instance.new(string.char(80,97,114,116))
-_0x07A1.Name =string.char(65,117,114,97,82,101,100,65,114,99)_0x07A1.Anchored = true
-_0x07A1.CanCollide = false
-_0x07A1.CanQuery = false
-_0x07A1.CanTouch = false
-_0x07A1.Material = Enum.Material.Neon
-_0x07A1.Color = Color3.fromRGB(255, 40, 40)
-_0x07A1.Transparency = 0.15
-_0x07A1.Size = Vector3.new(0.28, 0.12, 1)
-_0x07A1.Parent = _0xC109
-table.insert(_0x52DA, _0x07A1)
-end
-_0xF2DC = _0x330D.Heartbeat:Connect(function()
-if not _0x26CB() or not _0xC217.killAuraCircle then
-_0x5A78()
-return
-end
-pcall(function()
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-if not _0xA41B or not _0xDC97 then
-for _0xB7B4, _0xF69A in ipairs(_0x52DA) do _0xF69A.Transparency = 1 end
-return
-end
-local _0xDCDD = _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-local _0x3B97 = (_0xDCDD and _0xDCDD.HipHeight > 0 and _0xDCDD.HipHeight) or 2.2
-local _0x55BD = Vector3.new(_0xDC97.Position.X, _0xDC97.Position.Y - _0x3B97 - 0.85, _0xDC97.Position.Z)
-local _0x6FD0 = math.max(2, tonumber(_0x5B41.auraDistance) or 20)
-local _0x096E = #_0x52DA
-if _0x44B5.auraLastPos and _0x44B5.auraLastR == _0x6FD0 and _0x44B5.auraLastN == _0x096E and (_0x55BD - _0x44B5.auraLastPos).Magnitude < 0.05 then return end
-_0x44B5.auraLastPos, _0x44B5.auraLastR, _0x44B5.auraLastN = _0x55BD, _0x6FD0, _0x096E
-for i = 1, _0x096E do
-local _0xBA88 = ((i - 1) / _0x096E) * math.pi * 2
-local _0x9769 = (i / _0x096E) * math.pi * 2
-local _0x7EED = _0x55BD + Vector3.new(math.cos(_0xBA88) * _0x6FD0, 0, math.sin(_0xBA88) * _0x6FD0)
-local _0x3CBA = _0x55BD + Vector3.new(math.cos(_0x9769) * _0x6FD0, 0, math.sin(_0x9769) * _0x6FD0)
-local _0x2B86 = (_0x7EED + _0x3CBA) * 0.5
-local _0x569A = math.max(0.2, (_0x3CBA - _0x7EED).Magnitude + 0.12)
-local _0x07A1 = _0x52DA[i]
-_0x07A1.Size = Vector3.new(0.28, 0.12, _0x569A)
-_0x07A1.CFrame = CFrame.lookAt(_0x2B86, _0x3CBA)
-_0x07A1.Transparency = 0.15
-end
-end)
-end)
-endlocal _0x5E01 = Instance.new(string.char(83,99,114,101,101,110,71,117,105))
-_0x5E01.Name =string.char(95,85,100,97,69,115,112,79,118,101,114,108,97,121)_0x5E01.ResetOnSpawn = false
-_0x5E01.IgnoreGuiInset = true
-_0x5E01.DisplayOrder = 95
-_0x5E01.Enabled = true
-local _0x4713 = (_0x14F3 and (_0x14F3:FindFirstChildOfClass(string.char(80,108,97,121,101,114,71,117,105)) or _0x14F3:WaitForChild(string.char(80,108,97,121,101,114,71,117,105), 8))) or _0x4543()
-_0x5E01.Parent = _0x4713
-local _0xE0C3 = {}
-local _0x0ADD = nil
-local _0x553E = {}
-function _0x44B5.setRoleLetters(_0x73EF, _0x9776, _0x89DC)
-local _0x34FD = _0x73EF.roleLetters
-local _0x142E = math.clamp(tonumber(_0x5B41.espRoleStep) or _0x44B5.ROLE_STEP, 3, 12)
-if _0x73EF.roleTextCache ~= _0x9776 or _0x73EF.roleStepCache ~= _0x142E then
-_0x73EF.roleTextCache = _0x9776
-_0x73EF.roleStepCache = _0x142E
-local _0x95A2 = {}
-for _0xB7B4, code in utf8.codes(tostring(_0x9776 or"")) do
-table.insert(_0x95A2, utf8.char(code))
-end
-local _0x096E = math.min(#_0x95A2, _0x44B5.ROLE_MAX)
-for i = 1, _0x44B5.ROLE_MAX do
-local _0x194E = _0x34FD[i]
-if i <= _0x096E then
-_0x194E.Text = _0x95A2[i]
-_0x194E.Position = UDim2.new(0.5, 0, 0.5, ((_0x096E + 1) / 2 - i) * _0x142E)
-_0x194E.Visible = true
-else
-_0x194E.Visible = false
-end
-end
-end
-if _0x73EF.roleColorCache ~= _0x89DC then
-_0x73EF.roleColorCache = _0x89DC
-for i = 1, _0x44B5.ROLE_MAX do
-_0x34FD[i].TextColor3 = _0x89DC
-end
-end
-end
-local function _0xB010(_0x8F16)
-if _0xE0C3[_0x8F16] then return _0xE0C3[_0x8F16] end
-local _0xAC71 = Instance.new(string.char(70,114,97,109,101))
-_0xAC71.Name =string.char(69,115,112,69,110,116,114,121,95).. _0x8F16.Name
-_0xAC71.BackgroundTransparency = 1
-_0xAC71.Size = UDim2.fromOffset(0, 0)
-_0xAC71.Visible = false
-_0xAC71.Parent = _0x5E01
-local _0x32BB = Instance.new(string.char(70,114,97,109,101))
-_0x32BB.Name =string.char(66,111,120)_0x32BB.BackgroundTransparency = 1
-_0x32BB.Size = UDim2.fromScale(1, 1)
-_0x32BB.Parent = _0xAC71
-local _0xE7FD = Instance.new(string.char(85,73,83,116,114,111,107,101))
-_0xE7FD.Thickness = 1.6
-_0xE7FD.Transparency = 0.1
-_0xE7FD.Parent = _0x32BB
-local _0xEC5B = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0xEC5B.Name =string.char(78,97,109,101,76,97,98,101,108)_0xEC5B.BackgroundTransparency = 1
-_0xEC5B.BorderSizePixel = 0
-_0xEC5B.AnchorPoint = Vector2.new(0.5, 1)
-_0xEC5B.Position = UDim2.new(0.5, 0, 0, -2)
-_0xEC5B.Size = UDim2.fromOffset(180, 13)
-_0xEC5B.Font = Enum.Font.GothamBold
-_0xEC5B.TextSize = 11
-_0xEC5B.TextColor3 = Color3.fromRGB(255, 255, 255)
-_0xEC5B.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-_0xEC5B.TextStrokeTransparency = 0.2
-_0xEC5B.Parent = _0xAC71
-local _0xA239 = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0xA239.Name =string.char(68,105,115,116,97,110,99,101,76,97,98,101,108)_0xA239.BackgroundTransparency = 1
-_0xA239.BorderSizePixel = 0
-_0xA239.AnchorPoint = Vector2.new(0.5, 0)
-_0xA239.Position = UDim2.new(0.5, 0, 1, 1)
-_0xA239.Size = UDim2.fromOffset(130, 12)
-_0xA239.Font = Enum.Font.GothamMedium
-_0xA239.TextSize = 10
-_0xA239.TextColor3 = Color3.fromRGB(205, 215, 230)
-_0xA239.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-_0xA239.TextStrokeTransparency = 0.25
-_0xA239.Parent = _0xAC71
-local _0x7EF6 = Instance.new(string.char(70,114,97,109,101))
-_0x7EF6.Name =string.char(82,111,108,101,76,97,98,101,108)_0x7EF6.BackgroundTransparency = 1
-_0x7EF6.BorderSizePixel = 0
-_0x7EF6.AnchorPoint = Vector2.new(1, 0.5)
-_0x7EF6.Position = UDim2.new(0, -2, 0.5, 0)
-_0x7EF6.Size = UDim2.fromOffset(12, 10)
-_0x7EF6.Parent = _0xAC71
-local _0x26A0 = {}
-for i = 1, _0x44B5.ROLE_MAX do
-local _0x194E = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0x194E.Name =string.char(76,101,116,116,101,114).. i
-_0x194E.BackgroundTransparency = 1
-_0x194E.BorderSizePixel = 0
-_0x194E.AnchorPoint = Vector2.new(0.5, 0.5)
-_0x194E.Size = UDim2.fromOffset(12, 10)
-_0x194E.Font = Enum.Font.GothamBold
-_0x194E.TextSize = 8
-_0x194E.TextXAlignment = Enum.TextXAlignment.Center
-_0x194E.TextYAlignment = Enum.TextYAlignment.Center
-_0x194E.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-_0x194E.TextStrokeTransparency = 0.15
-_0x194E.Visible = false
-_0x194E.Parent = _0x7EF6
-_0x26A0[i] = _0x194E
-end
-local _0xDE07 = Instance.new(string.char(70,114,97,109,101))
-_0xDE07.Name =string.char(84,114,97,99,101,114)_0xDE07.BorderSizePixel = 0
-_0xDE07.AnchorPoint = Vector2.new(0.5, 0.5)
-_0xDE07.Visible = false
-_0xDE07.Parent = _0x5E01
-local _0x73EF = {
-_0xAC71 = _0xAC71,
-_0x32BB = _0x32BB,
-_0xE7FD = _0xE7FD,
-_0xEC5B = _0xEC5B,
-_0xA239 = _0xA239,
-_0x7EF6 = _0x7EF6,
-_0x26A0 = _0x26A0,
-roleTextCache = nil,
-roleColorCache = nil,
-_0xDE07 = _0xDE07,
-}
-_0xE0C3[_0x8F16] = _0x73EF
-return _0x73EF
-end
-local function _0xEEAC(_0x8F16)
-local _0x1F4B = _0xE0C3[_0x8F16]
-if _0x1F4B then
-pcall(function()
-if _0x1F4B.holder then _0x1F4B.holder:Destroy() end
-if _0x1F4B.tracer then _0x1F4B.tracer:Destroy() end
-end)
-_0xE0C3[_0x8F16] = nil
-end
-endlocal _0xD8C3 = {}
-local _0x275A = nil
-local _0x74E9 = {
-{ _0x835F =string.char(72,101,97,100), _0xAE48 =string.char(85,112,112,101,114,84,111,114,115,111), bend = Vector3.new(0, 0, 0.08) },
-{ _0x835F =string.char(85,112,112,101,114,84,111,114,115,111), _0xAE48 =string.char(76,111,119,101,114,84,111,114,115,111), bend = Vector3.new(0, 0, -0.07) },
-{ _0x835F =string.char(76,111,119,101,114,84,111,114,115,111), _0xAE48 =string.char(76,101,102,116,85,112,112,101,114,76,101,103), bend = Vector3.new(-0.08, -0.03, 0.06) },
-{ _0x835F =string.char(76,111,119,101,114,84,111,114,115,111), _0xAE48 =string.char(82,105,103,104,116,85,112,112,101,114,76,101,103), bend = Vector3.new(0.08, -0.03, 0.06) },
-{ _0x835F =string.char(76,101,102,116,85,112,112,101,114,76,101,103), _0xAE48 =string.char(76,101,102,116,76,111,119,101,114,76,101,103), bend = Vector3.new(0, 0, -0.11) },
-{ _0x835F =string.char(82,105,103,104,116,85,112,112,101,114,76,101,103), _0xAE48 =string.char(82,105,103,104,116,76,111,119,101,114,76,101,103), bend = Vector3.new(0, 0, -0.11) },
-{ _0x835F =string.char(76,101,102,116,76,111,119,101,114,76,101,103), _0xAE48 =string.char(76,101,102,116,70,111,111,116), bend = Vector3.new(0, -0.02, 0.08) },
-{ _0x835F =string.char(82,105,103,104,116,76,111,119,101,114,76,101,103), _0xAE48 =string.char(82,105,103,104,116,70,111,111,116), bend = Vector3.new(0, -0.02, 0.08) },
-{ _0x835F =string.char(85,112,112,101,114,84,111,114,115,111), _0xAE48 =string.char(76,101,102,116,85,112,112,101,114,65,114,109), bend = Vector3.new(-0.10, 0.05, 0.05) },
-{ _0x835F =string.char(85,112,112,101,114,84,111,114,115,111), _0xAE48 =string.char(82,105,103,104,116,85,112,112,101,114,65,114,109), bend = Vector3.new(0.10, 0.05, 0.05) },
-{ _0x835F =string.char(76,101,102,116,85,112,112,101,114,65,114,109), _0xAE48 =string.char(76,101,102,116,76,111,119,101,114,65,114,109), bend = Vector3.new(-0.04, 0, 0.12) },
-{ _0x835F =string.char(82,105,103,104,116,85,112,112,101,114,65,114,109), _0xAE48 =string.char(82,105,103,104,116,76,111,119,101,114,65,114,109), bend = Vector3.new(0.04, 0, 0.12) },
-{ _0x835F =string.char(76,101,102,116,76,111,119,101,114,65,114,109), _0xAE48 =string.char(76,101,102,116,72,97,110,100), bend = Vector3.new(0, 0, 0.06) },
-{ _0x835F =string.char(82,105,103,104,116,76,111,119,101,114,65,114,109), _0xAE48 =string.char(82,105,103,104,116,72,97,110,100), bend = Vector3.new(0, 0, 0.06) },
-}
-local _0x6D29 = {
-{ _0x835F =string.char(72,101,97,100), _0xAE48 =string.char(84,111,114,115,111), bend = Vector3.new(0, 0, 0.09) },
-{ _0x835F =string.char(84,111,114,115,111), _0xAE48 =string.char(76,101,102,116,32,65,114,109), bend = Vector3.new(-0.14, 0.05, 0.10) },
-{ _0x835F =string.char(84,111,114,115,111), _0xAE48 =string.char(82,105,103,104,116,32,65,114,109), bend = Vector3.new(0.14, 0.05, 0.10) },
-{ _0x835F =string.char(84,111,114,115,111), _0xAE48 =string.char(76,101,102,116,32,76,101,103), bend = Vector3.new(-0.09, -0.04, -0.08) },
-{ _0x835F =string.char(84,111,114,115,111), _0xAE48 =string.char(82,105,103,104,116,32,76,101,103), bend = Vector3.new(0.09, -0.04, -0.08) },
-}
-local function _0x5BB1(_0x6A1F, _0x7EED, _0x3CBA, _0xB409)
-local _0x82ED = 1 - _0xB409
-return (_0x82ED * _0x82ED) * _0x6A1F + (2 * _0x82ED * _0xB409) * _0x7EED + (_0xB409 * _0xB409) * _0x3CBA
-end
-local function _0x6108()
-if _0x275A then
-_0x275A._active = false
-_0x275A = nil
-end
-table.clear(_0xD8C3)
-for _0xB7B4, player in ipairs(_0x41E6:GetPlayers()) do
-if player.Character then
-local _0x5B32 = player.Character:FindFirstChild(string.char(95,83,107,101,108,101,116,111,110,69,83,80))
-if _0x5B32 then pcall(function() _0x5B32:Destroy() end) end
-end
-end
-end
-local function _0xDC60()
-_0x6108()
-if not _0x5B41.espSkeleton then return end
-local _0xFD80 = math.clamp(math.floor(tonumber(_0x5B41.espSkeletonCurve) or 4), 2, 10)
-local _0xD9FD = math.clamp(tonumber(_0x5B41.espSkeletonThickness) or 4.0, 0.5, 14)
-local _0xABB1 = math.clamp(tonumber(_0x5B41.espSkeletonTransp) or 0.0, 0, 0.95)
-for _0xB7B4, player in ipairs(_0x41E6:GetPlayers()) do
-if player ~= _0x14F3 and player.Character then
-local _0xA41B = player.Character
-local _0xEBFC = _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0xB7B4, _0xB971 = _0x44B5.getRole(player)
-local _0xD45F = Instance.new(string.char(70,111,108,100,101,114))
-_0xD45F.Name =string.char(95,83,107,101,108,101,116,111,110,69,83,80)_0xD45F.Parent = _0xA41B
-local _0xE85C = (_0xA41B:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) ~= nil and _0xA41B:FindFirstChild(string.char(76,111,119,101,114,84,111,114,115,111)) ~= nil)
-local _0x5A75 = _0xE85C and _0x74E9 or _0x6D29
-for _0xB7B4, spec in ipairs(_0x5A75) do
-local _0x835F = _0xA41B:FindFirstChild(spec.a)
-local _0xAE48 = _0xA41B:FindFirstChild(spec.b)
-if _0x835F and _0xAE48 and _0x835F:IsA(string.char(66,97,115,101,80,97,114,116)) and _0xAE48:IsA(string.char(66,97,115,101,80,97,114,116)) then
-local _0x9C8B = {}
-for _0xB7B4 = 1, _0xFD80 do
-local _0x401B = Instance.new(string.char(76,105,110,101,72,97,110,100,108,101,65,100,111,114,110,109,101,110,116))
-_0x401B.Name =string.char(67,117,114,118,101,100,66,111,110,101,83,101,103)_0x401B.Adornee = _0x835F
-_0x401B.Color3 = _0xB971
-_0x401B.Thickness = _0xD9FD
-_0x401B.Transparency = _0xABB1
-_0x401B.AlwaysOnTop = true
-_0x401B.ZIndex = 6
-_0x401B.Visible = false
-_0x401B.Parent = _0xD45F
-table.insert(_0x9C8B, _0x401B)
-end
-table.insert(_0xD8C3, {
-_0x9C8B = _0x9C8B,
-_0x835F = _0x835F,
-_0xAE48 = _0xAE48,
-_0xEBFC = _0xEBFC,
-bend = spec.bend,
-player = player,
-lastCol = _0xB971,
-lastThick = _0xD9FD,
-lastTransp = _0xABB1,
-})
-end
-end
-end
-end
-local _0x1BCB = { _active = true }
-_0x275A = _0x1BCB
-task.spawn(function()
-while _0x1BCB._active and _0x26CB() and _0x5B41.espSkeleton do
-pcall(function()
-local _0x8C8A = workspace.CurrentCamera
-local _0xD7B9 = _0x8C8A and _0x8C8A.CFrame.Position or Vector3.zero
-local _0x972A = math.clamp(tonumber(_0x5B41.espSkeletonThickness) or 4.0, 0.5, 14)
-local _0x8DF5 = math.clamp(tonumber(_0x5B41.espSkeletonTransp) or 0.0, 0, 0.95)
-for i = #_0xD8C3, 1, -1 do
-local _0xC6FA = _0xD8C3[i]
-local _0x835F, _0xAE48, _0x9C8B = _0xC6FA.a, _0xC6FA.b, _0xC6FA.segments
-local _0x8ABD = #_0x9C8B
-if not _0x835F or not _0x835F.Parent or not _0xAE48 or not _0xAE48.Parent or _0x8ABD == 0 or not _0x9C8B[1] or not _0x9C8B[1].Parent then
-table.remove(_0xD8C3, i)
-else
-local _0xB7B4, _0x252B = _0x44B5.getRole(_0xC6FA.player)
-local _0x0A71 = _0x835F.CFrame
-local _0x6A1F = _0x0A71.Position
-local _0xFA72 = (_0x6A1F - _0xD7B9).Magnitude
-if _0xFA72 > 200 then
-if not _0xC6FA.hidden then
-_0xC6FA.hidden = true
-for _0x7ECC = 1, _0x8ABD do _0x9C8B[_0x7ECC].Visible = false end
-end
-else
-local _0x9C39 = _0xC6FA.lastCol ~= _0x252B or _0xC6FA.lastThick ~= _0x972A or _0xC6FA.lastTransp ~= _0x8DF5
-local _0x9E5A = (_0xFA72 > 75) and math.min(_0x8ABD, 2) or _0x8ABD
-local _0x2032 = _0xAE48.CFrame
-local _0x904B = (_0xC6FA.root and _0xC6FA.root.Parent) and _0xC6FA.root.CFrame or _0x0A71
-local _0xEE90 = _0x0A71:ToObjectSpace(_0x2032)
-local _0x9C3F = _0x0A71:ToObjectSpace(_0x904B)
-if _0xC6FA.hidden or _0x9C39 or _0xC6FA.lastUse ~= _0x9E5A or _0xC6FA.lastRelB ~= _0xEE90 or _0xC6FA.lastRelR ~= _0x9C3F then
-_0xC6FA.hidden = false
-_0xC6FA.lastCol, _0xC6FA.lastThick, _0xC6FA.lastTransp = _0x252B, _0x972A, _0x8DF5
-_0xC6FA.lastUse, _0xC6FA.lastRelB, _0xC6FA.lastRelR = _0x9E5A, _0xEE90, _0x9C3F
-local _0x3CBA = _0x2032.Position
-local _0x158B = (_0x3CBA - _0x6A1F).Magnitude
-if _0x158B >= 0.01 then
-local _0x6DA9 = _0x904B:VectorToWorldSpace(_0xC6FA.bend * (_0x158B * 2.4))
-local _0x7EED = (_0x6A1F + _0x3CBA) * 0.5 + _0x6DA9
-local _0x9088 = _0x0A71:Inverse()
-local _0x5BD5 = _0x6A1F
-for _0x7ECC = 1, _0x9E5A do
-local _0xB409 = _0x7ECC / _0x9E5A
-local _0x5F2F = (_0x7ECC == _0x9E5A) and _0x3CBA or _0x5BB1(_0x6A1F, _0x7EED, _0x3CBA, _0xB409)
-local _0x79D0 = _0x5F2F - _0x5BD5
-local _0x35B5 = _0x79D0.Magnitude
-local _0x401B = _0x9C8B[_0x7ECC]
-if _0x9C39 then
-_0x401B.Color3 = _0x252B
-_0x401B.Thickness = _0x972A
-_0x401B.Transparency = _0x8DF5
-end
-if _0x35B5 >= 0.005 then
-local _0xB1CE = CFrame.new(_0x5BD5, _0x5F2F) * CFrame.new(0, 0, -_0x35B5 / 2)
-_0x401B.CFrame = _0x9088 * _0xB1CE
-_0x401B.Length = _0x35B5
-_0x401B.Visible = true
-else
-_0x401B.Visible = false
-end
-_0x5BD5 = _0x5F2F
-end
-for _0x7ECC = _0x9E5A + 1, _0x8ABD do
-if _0x9C8B[_0x7ECC].Visible then _0x9C8B[_0x7ECC].Visible = false end
-end
-end
-end
-end
-end
-end
-end)
-task.wait(0.065)
-end
-if not _0x5B41.espSkeleton and _0x275A == _0x1BCB then _0x6108() end
-end)
-end
-function _0x44B5.requestSkeletonRebuild(delaySec)
-_0x44B5.skelToken = _0x44B5.skelToken + 1
-local _0x01ED = _0x44B5.skelToken
-task.delay(delaySec or 0.3, function()
-if _0x01ED == _0x44B5.skelToken and _0x26CB() and _0x5B41.espSkeleton then
-pcall(_0xDC60)
-end
-end)
-end
-_0x44B5.skelPlayerToken = setmetatable({}, { __mode =string.char(107)})
-function _0x44B5.skelDestroyPlayer(player)
-_0x44B5.skelPlayerToken[player] = (_0x44B5.skelPlayerToken[player] or 0) + 1
-for i = #_0xD8C3, 1, -1 do
-if _0xD8C3[i].player == player then table.remove(_0xD8C3, i) end
-end
-local _0xA41B = player.Character
-local _0x5B32 = _0xA41B and _0xA41B:FindFirstChild(string.char(95,83,107,101,108,101,116,111,110,69,83,80))
-if _0x5B32 then pcall(function() _0x5B32:Destroy() end) end
-end
-function _0x44B5.skelBuildPlayer(player)
-if not _0x5B41.espSkeleton or player == _0x14F3 then return 0, 0 end
-_0x44B5.skelDestroyPlayer(player)
-local _0xA41B = player.Character
-local _0xDCDD = _0xA41B and _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if not _0xA41B or not _0xDCDD then return 0, 1 end
-local _0xFD80 = math.clamp(math.floor(tonumber(_0x5B41.espSkeletonCurve) or 4), 2, 10)
-local _0xD9FD = math.clamp(tonumber(_0x5B41.espSkeletonThickness) or 4.0, 0.5, 14)
-local _0xABB1 = math.clamp(tonumber(_0x5B41.espSkeletonTransp) or 0.0, 0, 0.95)
-local _0xEBFC = _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0xB7B4, _0xB971 = _0x44B5.getRole(player)
-local _0xD45F = Instance.new(string.char(70,111,108,100,101,114))
-_0xD45F.Name =string.char(95,83,107,101,108,101,116,111,110,69,83,80)_0xD45F.Parent = _0xA41B
-local _0x5A75 = (_0xDCDD.RigType == Enum.HumanoidRigType.R15) and _0x74E9 or _0x6D29
-local _0x511C = 0
-for _0xB7B4, spec in ipairs(_0x5A75) do
-local _0x835F = _0xA41B:FindFirstChild(spec.a)
-local _0xAE48 = _0xA41B:FindFirstChild(spec.b)
-if _0x835F and _0xAE48 and _0x835F:IsA(string.char(66,97,115,101,80,97,114,116)) and _0xAE48:IsA(string.char(66,97,115,101,80,97,114,116)) then
-local _0x9C8B = {}
-for _0xB7B4 = 1, _0xFD80 do
-local _0x401B = Instance.new(string.char(76,105,110,101,72,97,110,100,108,101,65,100,111,114,110,109,101,110,116))
-_0x401B.Name =string.char(67,117,114,118,101,100,66,111,110,101,83,101,103)_0x401B.Adornee = _0x835F
-_0x401B.Color3 = _0xB971
-_0x401B.Thickness = _0xD9FD
-_0x401B.Transparency = _0xABB1
-_0x401B.AlwaysOnTop = true
-_0x401B.ZIndex = 6
-_0x401B.Visible = false
-_0x401B.Parent = _0xD45F
-table.insert(_0x9C8B, _0x401B)
-end
-table.insert(_0xD8C3, {
-_0x9C8B = _0x9C8B, _0x835F = _0x835F, _0xAE48 = _0xAE48, _0xEBFC = _0xEBFC, bend = spec.bend, player = player,
-lastCol = _0xB971, lastThick = _0xD9FD, lastTransp = _0xABB1,
-})
-_0x511C = _0x511C + 1
-end
-end
-return _0x511C, #_0x5A75
-end
-function _0x44B5.requestSkeletonFor(player, delaySec, attempt)
-attempt = attempt or 1
-local _0x10AE = (_0x44B5.skelPlayerToken[player] or 0) + 1
-_0x44B5.skelPlayerToken[player] = _0x10AE
-task.delay(delaySec or 0.5, function()
-if _0x44B5.skelPlayerToken[player] ~= _0x10AE or not _0x26CB() or not _0x5B41.espSkeleton or not player.Parent then return end
-local _0x511C, _0x080B = 0, 0
-pcall(function() _0x511C, _0x080B = _0x44B5.skelBuildPlayer(player) end)
-if _0x511C < _0x080B and attempt < 5 then
-_0x44B5.requestSkeletonFor(player, 0.6, attempt + 1)
-end
-end)
-endlocal _0x6822 = 0
-local function _0x7903(enable)
-_0x6822 = _0x6822 + 1
-local _0x01ED = _0x6822
-if enable then
-task.spawn(function()
-local _0x096E = 0
-for _0xB7B4, _0x9961 in ipairs(workspace:GetDescendants()) do
-if _0x01ED ~= _0x6822 or not _0x26CB() then return end
-if _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) and not _0x41E6:GetPlayerFromCharacter(_0x9961.Parent) and not _0x41E6:GetPlayerFromCharacter(_0x9961.Parent and _0x9961.Parent.Parent) then
-if _0x9961.Name ~=string.char(95,85,100,97,83,116,101,97,108,116,104,70,108,111,111,114)and _0x9961.Name ~=string.char(65,117,114,97,82,101,100,65,114,99)and _0x9961.Name ~=string.char(95,85,100,97,71,114,111,117,110,100,70,111,103)and not _0x553E[_0x9961] then
-local _0xD28C = _0x9961.Size
-if math.max(_0xD28C.X, _0xD28C.Y, _0xD28C.Z) >= 8 and _0x9961.Transparency < 0.75 then
-local _0xF5E6 = string.lower(_0x9961.Name)
-if _0xF5E6:find(string.char(119,97,108,108)) or _0xF5E6:find(string.char(102,108,111,111,114)) or _0xF5E6:find(string.char(99,101,105,108,105,110,103)) or _0xF5E6:find(string.char(114,111,111,102)) or _0xF5E6:find(string.char(98,117,105,108,100,105,110,103)) or _0xF5E6:find(string.char(109,97,112)) or _0xF5E6:find(string.char(112,97,114,116)) then
-_0x553E[_0x9961] = _0x9961.Transparency
-_0x9961.LocalTransparencyModifier = 0.72
-end
-end
-end
-end
-_0x096E = _0x096E + 1
-if _0x096E % 400 == 0 then task.wait() end
-end
-end)
-else
-for _0x9A43, _0xB7B4 in pairs(_0x553E) do
-if _0x9A43 and _0x9A43.Parent then
-pcall(function() _0x9A43.LocalTransparencyModifier = 0 end)
-end
-end
-table.clear(_0x553E)
-end
-endlocal function _0x4195()
-local _0x040B = _0x44B5.getGunDrop()
-if not _0x5B41.espGun or not _0x040B then
-if _0x0ADD then
-pcall(function() _0x0ADD:Destroy() end)
-_0x0ADD = nil
-end
-return
-end
-if not _0x0ADD or not _0x0ADD.Parent or _0x0ADD.Parent ~= _0x040B then
-if _0x0ADD then pcall(function() _0x0ADD:Destroy() end) end
-local _0xD689 = _0x040B:FindFirstChild(string.char(71,117,110,69,83,80))
-if _0xD689 then pcall(function() _0xD689:Destroy() end) end
-local _0x2E14 = Instance.new(string.char(72,105,103,104,108,105,103,104,116))
-_0x2E14.Name =string.char(71,117,110,69,83,80)_0x2E14.FillTransparency = 0.5
-_0x2E14.FillColor = Color3.new(128 / 255, 225 / 255, 0)
-_0x2E14.OutlineColor = Color3.new(0, 163 / 255, 0)
-_0x2E14.OutlineTransparency = 0
-_0x2E14.Parent = _0x040B
-_0x0ADD = _0x2E14
-end
-end
-local function _0x49C3(_0x73EF, _0x15D0)
-if _0x73EF.holderVis ~= _0x15D0 then
-_0x73EF.holderVis = _0x15D0
-_0x73EF.holder.Visible = _0x15D0
-end
-end
-local function _0x03AA(_0x73EF, _0x15D0)
-if _0x73EF.tracerVis ~= _0x15D0 then
-_0x73EF.tracerVis = _0x15D0
-_0x73EF.tracer.Visible = _0x15D0
-end
-end
-_0x44B5.track(_0x330D.RenderStepped:Connect(function()
-if not _0x26CB() then return end
-local _0x7C9B = _0x5B41.espBox or _0x5B41.espTracers or _0x5B41.espName or _0x5B41.espDistance or _0x5B41.espRole
-if not _0x7C9B and not _0x5B41.espGun then
-if _0x44B5.espDrawn then
-_0x44B5.espDrawn = false
-for _0xB7B4, _0x1F4B in pairs(_0xE0C3) do
-_0x49C3(_0x1F4B, false)
-_0x03AA(_0x1F4B, false)
-end
-if _0x0ADD then
-pcall(function() _0x0ADD:Destroy() end)
-_0x0ADD = nil
-end
-end
-return
-end
-_0x44B5.espDrawn = true
-local _0x8C8A = workspace.CurrentCamera
-local _0xC8CF = _0x1DA7()
-local _0x2394 = _0xC8CF and _0xC8CF.Position
-for _0x8F16, _0x73EF in pairs(_0xE0C3) do
-if not _0x8F16 or not _0x8F16.Parent then
-pcall(function() if _0x73EF.holder then _0x73EF.holder:Destroy() end end)
-pcall(function() if _0x73EF.tracer then _0x73EF.tracer:Destroy() end end)
-_0xE0C3[_0x8F16] = nil
-elseif _0x8F16 == _0x14F3 or not _0x7C9B then
-_0x49C3(_0x73EF, false)
-_0x03AA(_0x73EF, false)
-else
-local _0xA41B = _0x8F16.Character
-local _0xDC97, _0x5C0F, _0xDCDD = _0x73EF.hrp, _0x73EF.head, _0x73EF.hum
-if _0x73EF.char ~= _0xA41B or not _0xDC97 or not _0xDC97.Parent or not _0xDCDD or not _0xDCDD.Parent or (_0x5C0F and not _0x5C0F.Parent) then
-_0x73EF.char = _0xA41B
-_0xDC97 = _0xA41B and _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-_0x5C0F = _0xA41B and _0xA41B:FindFirstChild(string.char(72,101,97,100))
-_0xDCDD = _0xA41B and _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-_0x73EF.hrp, _0x73EF.head, _0x73EF.hum = _0xDC97, _0x5C0F, _0xDCDD
-end
-if not _0x8C8A or not _0xDC97 or (_0xDCDD and _0xDCDD.Health <= 0) then
-_0x49C3(_0x73EF, false)
-_0x03AA(_0x73EF, false)
-else
-local _0x5DB4 = _0xDC97.Position
-local _0x049E = (_0x5C0F and _0x5C0F.Position or _0x5DB4) + Vector3.new(0, 1.4, 0)
-local _0xEC4C = _0x5DB4 - Vector3.new(0, 3.0, 0)
-local _0x09B3, _0x6C92 = _0x8C8A:WorldToViewportPoint(_0x049E)
-local _0x4DEB, _0x01EB = _0x8C8A:WorldToViewportPoint(_0xEC4C)
-local _0x1B43, _0xE3EB = _0x8C8A:WorldToViewportPoint(_0x5DB4)
-local _0xED57, _0x375E = _0x44B5.getRole(_0x8F16)
-local _0xFB52 = _0x2394 and math.floor((_0x5DB4 - _0x2394).Magnitude) or 0
-local _0xF107 = _0x5B41.espBox and true or false
-local _0xFF4F = _0x5B41.espName and true or false
-local _0xEE75 = _0x5B41.espDistance and true or false
-local _0x602E = _0x5B41.espRole and true or false
-if _0xF107 or _0xFF4F or _0xEE75 or _0x602E then
-if (_0x6C92 or _0x01EB) and _0x1B43.Z > 0 then
-local _0xA1B3 = math.max(18, math.abs(_0x4DEB.Y - _0x09B3.Y))
-local _0x8313 = math.max(14, _0xA1B3 * 0.58)
-local _0xA004 = math.floor(_0x1B43.X - _0x8313 * 0.5 + 0.5)
-local _0x8DA2 = math.floor(math.min(_0x09B3.Y, _0x4DEB.Y) + 0.5)
-_0x8313 = math.floor(_0x8313 + 0.5)
-_0xA1B3 = math.floor(_0xA1B3 + 0.5)
-if _0x73EF.lw ~= _0x8313 or _0x73EF.lh ~= _0xA1B3 then
-_0x73EF.lw, _0x73EF.lh = _0x8313, _0xA1B3
-_0x73EF.holder.Size = UDim2.fromOffset(_0x8313, _0xA1B3)
-end
-if _0x73EF.lx ~= _0xA004 or _0x73EF.ly ~= _0x8DA2 then
-_0x73EF.lx, _0x73EF.ly = _0xA004, _0x8DA2
-_0x73EF.holder.Position = UDim2.fromOffset(_0xA004, _0x8DA2)
-end
-_0x49C3(_0x73EF, true)
-if _0x73EF.boxOn ~= _0xF107 then
-_0x73EF.boxOn = _0xF107
-_0x73EF.boxFrame.Visible = _0xF107
-end
-if _0x73EF.boxColor ~= _0x375E then
-_0x73EF.boxColor = _0x375E
-_0x73EF.boxStroke.Color = _0x375E
-end
-if _0x73EF.nameOn ~= _0xFF4F then
-_0x73EF.nameOn = _0xFF4F
-_0x73EF.nameLabel.Visible = _0xFF4F
-end
-if _0xFF4F and _0x73EF.nameText ~= _0x8F16.Name then
-_0x73EF.nameText = _0x8F16.Name
-_0x73EF.nameLabel.Text = _0x8F16.Name
-end
-if _0x73EF.distOn ~= _0xEE75 then
-_0x73EF.distOn = _0xEE75
-_0x73EF.distLabel.Visible = _0xEE75
-end
-if _0xEE75 and _0x73EF.distValue ~= _0xFB52 then
-_0x73EF.distValue = _0xFB52
-_0x73EF.distLabel.Text = string.format(string.char(37,100,32,115,116), _0xFB52)
-end
-if _0x73EF.roleOn ~= _0x602E then
-_0x73EF.roleOn = _0x602E
-_0x73EF.roleLabel.Visible = _0x602E
-end
-if _0x602E then
-_0x44B5.setRoleLetters(_0x73EF, _0xED57, _0x375E)
-end
-else
-_0x49C3(_0x73EF, false)
-end
-else
-_0x49C3(_0x73EF, false)
-end
-if _0x5B41.espTracers and _0x1B43.Z > 0 and _0xE3EB then
-local _0xAABD = _0x8C8A.ViewportSize
-local _0x3092 = Vector2.new(_0x1B43.X, _0x1B43.Y)
-local _0x1AFB
-if _0x5B41.espTracerOrigin ==string.char(70,114,111,109,32,65,108,108,32,87,97,121,115)then
-local _0x278E = math.abs(_0x3092.Y)
-local _0x06C5 = math.abs(_0xAABD.Y - _0x3092.Y)
-local _0xFFCA = math.abs(_0x3092.X)
-local _0xCF2C = math.abs(_0xAABD.X - _0x3092.X)
-local _0x643F = math.min(_0x278E, _0x06C5, _0xFFCA, _0xCF2C)
-if _0x643F == _0x278E then
-_0x1AFB = Vector2.new(math.clamp(_0x3092.X, 0, _0xAABD.X), 0)
-elseif _0x643F == _0x06C5 then
-_0x1AFB = Vector2.new(math.clamp(_0x3092.X, 0, _0xAABD.X), _0xAABD.Y)
-elseif _0x643F == _0xFFCA then
-_0x1AFB = Vector2.new(0, math.clamp(_0x3092.Y, 0, _0xAABD.Y))
-else
-_0x1AFB = Vector2.new(_0xAABD.X, math.clamp(_0x3092.Y, 0, _0xAABD.Y))
-end
-else
-_0x1AFB = Vector2.new(_0xAABD.X * 0.5, 0)
-end
-local _0x5B57 = _0x3092 - _0x1AFB
-local _0x569A = _0x5B57.Magnitude
-if _0x569A > 4 then
-_0x03AA(_0x73EF, true)
-if _0x73EF.tracerColor ~= _0x375E then
-_0x73EF.tracerColor = _0x375E
-_0x73EF.tracer.BackgroundColor3 = _0x375E
-end
-_0x73EF.tracer.Size = UDim2.fromOffset(_0x569A, 2)
-_0x73EF.tracer.Position = UDim2.fromOffset((_0x1AFB.X + _0x3092.X) * 0.5, (_0x1AFB.Y + _0x3092.Y) * 0.5)
-_0x73EF.tracer.Rotation = math.deg(math.atan2(_0x5B57.Y, _0x5B57.X))
-else
-_0x03AA(_0x73EF, false)
-end
-else
-_0x03AA(_0x73EF, false)
-end
-end
-end
-end
-if _0x5B41.espGun then
-pcall(_0x4195)
-elseif _0x0ADD then
-pcall(function() _0x0ADD:Destroy() end)
-_0x0ADD = nil
-end
-end))local function _0xECFE()
-for _0x8F16, _0x2E14 in pairs(_0x80BF) do
-pcall(function() if _0x2E14 then _0x2E14:Destroy() end end)
-_0x80BF[_0x8F16] = nil
-end
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16.Character then
-local _0x1EA8 = _0x8F16.Character:FindFirstChild(string.char(95,85,100,97,72,105,103,104,108,105,103,104,116))
-if _0x1EA8 then pcall(function() _0x1EA8:Destroy() end) end
-end
-end
-end
-_0x44B5.hlColor = setmetatable({}, { __mode =string.char(107)})
-local function _0x298A()
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16 ~= _0x14F3 and _0x8F16.Character then
-local _0x2E14 = _0x8F16.Character:FindFirstChild(string.char(95,85,100,97,72,105,103,104,108,105,103,104,116))
-if not _0x2E14 then
-_0x2E14 = Instance.new(string.char(72,105,103,104,108,105,103,104,116))
-_0x2E14.Name =string.char(95,85,100,97,72,105,103,104,108,105,103,104,116)_0x2E14.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-_0x2E14.FillTransparency = 0.45
-_0x2E14.OutlineTransparency = 0
-_0x2E14.Parent = _0x8F16.Character
-end
-local _0xB7B4, _0x252B = _0x44B5.getRole(_0x8F16)
-if _0x44B5.hlColor[_0x2E14] ~= _0x252B then
-_0x44B5.hlColor[_0x2E14] = _0x252B
-_0x2E14.FillColor = _0x252B
-_0x2E14.OutlineColor = _0x252B
-end
-_0x80BF[_0x8F16] = _0x2E14
-end
-end
-end
-local _0xB783 = 31
-_0x44B5.HL_LIMIT, _0x44B5.COIN_MAX_DIST, _0x44B5.COIN_MAX_LOS = 31, 500, 80
-local _0xED7F = {}
-local function _0x81DF()
-for _0x9A43, _0x2E14 in pairs(_0xED7F) do
-pcall(function() _0x2E14:Destroy() end)
-_0xED7F[_0x9A43] = nil
-end
-_0x44B5.coinCand = nil
-_0x44B5.coinEspContainer = nil
-local _0x357F = _0x9CE6(string.char(67,111,105,110,67,111,110,116,97,105,110,101,114))
-if not _0x357F then return end
-for _0xB7B4, _0x9961 in ipairs(_0x357F:GetDescendants()) do
-if _0x9961.Name ==string.char(95,67,111,105,110,67,104,97,109)then pcall(function() _0x9961:Destroy() end) end
-end
-end
-function _0x44B5.coinInSight(_0x8C8A, _0xD7B9, _0x9A43)
-local _0x3BD2 = _0x9A43.Position
-local _0xB7B4, _0x4B47 = _0x8C8A:WorldToViewportPoint(_0x3BD2)
-if not _0x4B47 then return false end
-if _0xEA7E(_0xD7B9, _0x3BD2, _0x9A43) then return true end
-return _0xEA7E(_0xD7B9, _0x3BD2 + Vector3.new(0, 1.5, 0), _0x9A43)
-end
-local function _0x14F2()
-local _0x357F = _0x9CE6(string.char(67,111,105,110,67,111,110,116,97,105,110,101,114))
-if _0x357F ~= _0x44B5.coinEspContainer then
-for _0x9A43, _0x2E14 in pairs(_0xED7F) do
-pcall(function() _0x2E14:Destroy() end)
-_0xED7F[_0x9A43] = nil
-end
-_0x44B5.coinCand = nil
-_0x44B5.coinEspContainer = _0x357F
-end
-if not _0x357F then _0x44B5.coinDirty = false return end
-local _0xF782 = os.clock()
-if not _0x44B5.coinCand or _0x44B5.coinDirty or (_0xF782 - (_0x44B5.coinCandAt or 0)) > 1.0 then
-_0x44B5.coinCand = _0x2C63()
-_0x44B5.coinCandAt = _0xF782
-_0x44B5.coinDirty = false
-end
-local _0xDC97 = _0x1DA7()
-local _0x8C8A = workspace.CurrentCamera
-local _0xD7B9 = _0x8C8A and _0x8C8A.CFrame.Position or Vector3.zero
-local _0xFF2D = _0xDC97 and _0xDC97.Position or _0xD7B9
-local _0x98EB = {}
-for _0xB7B4, _0x9A43 in ipairs(_0x44B5.coinCand) do
-if _0x9A43.Parent then
-table.insert(_0x98EB, { _0x9A43 = _0x9A43, _0x258C = (_0x9A43.Position - _0xFF2D).Magnitude })
-end
-end
-table.sort(_0x98EB, function(_0x835F, _0xAE48) return _0x835F.dist < _0xAE48.dist end)
-local _0xF7D4 = 0
-for _0xB7B4, _0x2E14 in pairs(_0x80BF) do
-if _0x2E14 and _0x2E14.Parent then _0xF7D4 = _0xF7D4 + 1 end
-end
-local _0x5755 = math.clamp(_0x44B5.HL_LIMIT - _0xF7D4, 1, _0xB783)
-local _0x09AB, _0xDF80 = {}, 0
-local _0xEF5A = _0x5B41.coinEspClosest == true
-local _0xBAD4 = _0x5B41.coinEspVisible == true
-if not _0xEF5A and not _0xBAD4 then _0xEF5A = true endlocal _0x2C8C = tonumber(_0x5B41.coinEspDistance) or 150
-for _0xB7B4, _0x1F4B in ipairs(_0x98EB) do
-if _0xDF80 >= _0x5755 or _0x1F4B.dist > _0x2C8C then break end
-_0x09AB[_0x1F4B.part] = true
-_0xDF80 = _0xDF80 + 1
-end
-if _0xEF5A then
-local _0x096E = math.clamp(math.floor(tonumber(_0x5B41.coinEspCount) or 8), 1, _0x5755)
-for i = 1, math.min(#_0x98EB, _0x096E) do
-if not _0x09AB[_0x98EB[i].part] and _0xDF80 < _0x5755 then
-_0x09AB[_0x98EB[i].part] = true
-_0xDF80 = _0xDF80 + 1
-end
-end
-end
-if _0xBAD4 and _0x8C8A then
-local _0x700F = 0
-for _0xB7B4, _0x1F4B in ipairs(_0x98EB) do
-if _0xDF80 >= _0x5755 or _0x700F >= _0x44B5.COIN_MAX_LOS or _0x1F4B.dist > _0x44B5.COIN_MAX_DIST then break end
-if not _0x09AB[_0x1F4B.part] then
-_0x700F = _0x700F + 1
-if _0x44B5.coinInSight(_0x8C8A, _0xD7B9, _0x1F4B.part) then
-_0x09AB[_0x1F4B.part] = true
-_0xDF80 = _0xDF80 + 1
-end
-end
-end
-end
-for _0x9A43, _0x2E14 in pairs(_0xED7F) do
-if not _0x09AB[_0x9A43] or not _0x9A43.Parent or not _0x2E14.Parent then
-pcall(function() _0x2E14:Destroy() end)
-_0xED7F[_0x9A43] = nil
-end
-end
-for _0x9A43 in pairs(_0x09AB) do
-if not _0xED7F[_0x9A43] then
-local _0x2E14 = Instance.new(string.char(72,105,103,104,108,105,103,104,116))
-_0x2E14.Name =string.char(95,67,111,105,110,67,104,97,109)_0x2E14.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-_0x2E14.FillColor = Color3.fromRGB(255, 225, 0)
-_0x2E14.OutlineColor = Color3.fromRGB(255, 175, 0)
-_0x2E14.FillTransparency = 0.35
-_0x2E14.OutlineTransparency = 0
-_0x2E14.Parent = _0x9A43
-_0xED7F[_0x9A43] = _0x2E14
-end
-end
-endlocal _0x48DB = nil
-local function _0x0507()
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-if not _0x5B41.trailEnabled or not _0xA41B or not _0xDC97 then
-if _0x48DB then pcall(function() _0x48DB:Destroy() end) _0x48DB = nil end
-if _0xDC97 then
-for _0xB7B4, _0x096E in ipairs({string.char(95,85,100,97,84,114,97,105,108,65,48),string.char(95,85,100,97,84,114,97,105,108,65,49),string.char(95,85,100,97,87,97,108,107,84,114,97,105,108)}) do
-local _0x46E5 = _0xDC97:FindFirstChild(_0x096E)
-if _0x46E5 then pcall(function() _0x46E5:Destroy() end) end
-end
-end
-return
-end
-local _0xF668 = _0xDC97:FindFirstChild(string.char(95,85,100,97,84,114,97,105,108,65,48)) or Instance.new(string.char(65,116,116,97,99,104,109,101,110,116))
-_0xF668.Name =string.char(95,85,100,97,84,114,97,105,108,65,48)_0xF668.Position = Vector3.new(0, 1.2, 0)
-_0xF668.Parent = _0xDC97
-local _0xBA88 = _0xDC97:FindFirstChild(string.char(95,85,100,97,84,114,97,105,108,65,49)) or Instance.new(string.char(65,116,116,97,99,104,109,101,110,116))
-_0xBA88.Name =string.char(95,85,100,97,84,114,97,105,108,65,49)_0xBA88.Position = Vector3.new(0, -1.2, 0)
-_0xBA88.Parent = _0xDC97
-if not _0x48DB or not _0x48DB.Parent then
-local _0x2132 = Instance.new(string.char(84,114,97,105,108))
-_0x2132.Name =string.char(95,85,100,97,87,97,108,107,84,114,97,105,108)_0x2132.Attachment0 = _0xF668
-_0x2132.Attachment1 = _0xBA88
-_0x2132.Lifetime = 0.55
-_0x2132.MinLength = 0.05
-_0x2132.Color = ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromHex(string.char(66,49,69,52,70,65))),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(95, 145, 255)),
-})
-_0x2132.Transparency = NumberSequence.new({
-NumberSequenceKeypoint.new(0, 0.15),
-NumberSequenceKeypoint.new(1, 1),
-})
-_0x2132.Parent = _0xDC97
-_0x48DB = _0x2132
-end
-endlocal _0x951F = Instance.new(string.char(83,99,114,101,101,110,71,117,105))
-_0x951F.Name =string.char(95,85,100,97,65,105,109,79,118,101,114,108,97,121)_0x951F.ResetOnSpawn = false
-_0x951F.IgnoreGuiInset = true
-_0x951F.DisplayOrder = 140
-_0x951F.Enabled = false
-_0x951F.Parent = _0x4543()
-local _0xAF56 = Instance.new(string.char(70,114,97,109,101))
-_0xAF56.Name =string.char(70,111,118,67,111,110,116,97,105,110,101,114)_0xAF56.BackgroundTransparency = 1
-_0xAF56.AnchorPoint = Vector2.new(0.5, 0.5)
-_0xAF56.Parent = _0x951F
-local _0x8B19 = Instance.new(string.char(70,114,97,109,101))
-_0x8B19.Name =string.char(70,111,118,82,105,110,103)_0x8B19.BackgroundTransparency = 1
-_0x8B19.Size = UDim2.fromScale(1, 1)
-_0x8B19.Parent = _0xAF56
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0x8B19).CornerRadius = UDim.new(1, 0)
-local _0x7CFD = Instance.new(string.char(85,73,83,116,114,111,107,101))
-_0x7CFD.Color = Color3.fromHex(string.char(66,49,69,52,70,65))
-_0x7CFD.Thickness = 1.8
-_0x7CFD.Transparency = 0.15
-_0x7CFD.Parent = _0x8B19
-local _0xFFC9 = {}
+
+-- Player Chams & Coin ESP
+local function DestroyHighlights()
+	for plr, hl in pairs(highlightedPlayers) do
+		pcall(function() if hl then hl:Destroy() end end)
+		highlightedPlayers[plr] = nil
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then
+			local existing = plr.Character:FindFirstChild("_UdaHighlight")
+			if existing then pcall(function() existing:Destroy() end) end
+		end
+	end
+end
+
+Ux.hlColor = setmetatable({}, { __mode = "k" })
+local function ManageHighlights()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local hl = plr.Character:FindFirstChild("_UdaHighlight")
+			if not hl then
+				hl = Instance.new("Highlight")
+				hl.Name = "_UdaHighlight"
+				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				hl.FillTransparency = 0.45
+				hl.OutlineTransparency = 0
+				hl.Parent = plr.Character
+			end
+			local _, col = Ux.getRole(plr)
+			if Ux.hlColor[hl] ~= col then
+				Ux.hlColor[hl] = col
+				hl.FillColor = col
+				hl.OutlineColor = col
+			end
+			highlightedPlayers[plr] = hl
+		end
+	end
+end
+
+local MAX_COIN_HIGHLIGHTS = 31
+Ux.HL_LIMIT, Ux.COIN_MAX_DIST, Ux.COIN_MAX_LOS = 31, 500, 80
+local coinHighlights = {}
+
+local function clearCoinESP()
+	for part, hl in pairs(coinHighlights) do
+		pcall(function() hl:Destroy() end)
+		coinHighlights[part] = nil
+	end
+	Ux.coinCand = nil
+	Ux.coinEspContainer = nil
+	local container = TargetModel("CoinContainer")
+	if not container then return end
+	for _, obj in ipairs(container:GetDescendants()) do
+		if obj.Name == "_CoinCham" then pcall(function() obj:Destroy() end) end
+	end
+end
+
+function Ux.coinInSight(cam, camPos, part)
+	local pos = part.Position
+	local _, onScreen = cam:WorldToViewportPoint(pos)
+	if not onScreen then return false end
+	if hasLineOfSight(camPos, pos, part) then return true end
+	return hasLineOfSight(camPos, pos + Vector3.new(0, 1.5, 0), part)
+end
+
+local function syncCoinESP()
+	local container = TargetModel("CoinContainer")
+	if container ~= Ux.coinEspContainer then
+		for part, hl in pairs(coinHighlights) do
+			pcall(function() hl:Destroy() end)
+			coinHighlights[part] = nil
+		end
+		Ux.coinCand = nil
+		Ux.coinEspContainer = container
+	end
+	if not container then Ux.coinDirty = false return end
+
+	local now = os.clock()
+	if not Ux.coinCand or Ux.coinDirty or (now - (Ux.coinCandAt or 0)) > 1.0 then
+		Ux.coinCand = collectCoinCandidates()
+		Ux.coinCandAt = now
+		Ux.coinDirty = false
+	end
+	local hrp = safeHRP()
+	local cam = workspace.CurrentCamera
+	local camPos = cam and cam.CFrame.Position or Vector3.zero
+	local originPos = hrp and hrp.Position or camPos
+
+	local entries = {}
+	for _, part in ipairs(Ux.coinCand) do
+		if part.Parent then
+			table.insert(entries, { part = part, dist = (part.Position - originPos).Magnitude })
+		end
+	end
+	table.sort(entries, function(a, b) return a.dist < b.dist end)
+
+	local playerHl = 0
+	for _, hl in pairs(highlightedPlayers) do
+		if hl and hl.Parent then playerHl = playerHl + 1 end
+	end
+	local budget = math.clamp(Ux.HL_LIMIT - playerHl, 1, MAX_COIN_HIGHLIGHTS)
+
+	local want, count = {}, 0
+	local useClosest = config.coinEspClosest == true
+	local useVisible = config.coinEspVisible == true
+	if not useClosest and not useVisible then useClosest = true end
+	-- Every coin inside Coin ESP Distance, nearest first.
+	local range = tonumber(config.coinEspDistance) or 150
+	for _, e in ipairs(entries) do
+		if count >= budget or e.dist > range then break end
+		want[e.part] = true
+		count = count + 1
+	end
+	if useClosest then
+		local n = math.clamp(math.floor(tonumber(config.coinEspCount) or 8), 1, budget)
+		for i = 1, math.min(#entries, n) do
+			if not want[entries[i].part] and count < budget then
+				want[entries[i].part] = true
+				count = count + 1
+			end
+		end
+	end
+	if useVisible and cam then
+		local checked = 0
+		for _, e in ipairs(entries) do
+			if count >= budget or checked >= Ux.COIN_MAX_LOS or e.dist > Ux.COIN_MAX_DIST then break end
+			if not want[e.part] then
+				checked = checked + 1
+				if Ux.coinInSight(cam, camPos, e.part) then
+					want[e.part] = true
+					count = count + 1
+				end
+			end
+		end
+	end
+
+	for part, hl in pairs(coinHighlights) do
+		if not want[part] or not part.Parent or not hl.Parent then
+			pcall(function() hl:Destroy() end)
+			coinHighlights[part] = nil
+		end
+	end
+	for part in pairs(want) do
+		if not coinHighlights[part] then
+			local hl = Instance.new("Highlight")
+			hl.Name = "_CoinCham"
+			hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			hl.FillColor = Color3.fromRGB(255, 225, 0)
+			hl.OutlineColor = Color3.fromRGB(255, 175, 0)
+			hl.FillTransparency = 0.35
+			hl.OutlineTransparency = 0
+			hl.Parent = part
+			coinHighlights[part] = hl
+		end
+	end
+end
+
+-- Walk Trails
+local walkTrailInst = nil
+local function updateWalkTrail()
+	local char = safeChar()
+	local hrp = safeHRP()
+	if not config.trailEnabled or not char or not hrp then
+		if walkTrailInst then pcall(function() walkTrailInst:Destroy() end) walkTrailInst = nil end
+		if hrp then
+			for _, n in ipairs({ "_UdaTrailA0", "_UdaTrailA1", "_UdaWalkTrail" }) do
+				local o = hrp:FindFirstChild(n)
+				if o then pcall(function() o:Destroy() end) end
+			end
+		end
+		return
+	end
+	local a0 = hrp:FindFirstChild("_UdaTrailA0") or Instance.new("Attachment")
+	a0.Name = "_UdaTrailA0"
+	a0.Position = Vector3.new(0, 1.2, 0)
+	a0.Parent = hrp
+
+	local a1 = hrp:FindFirstChild("_UdaTrailA1") or Instance.new("Attachment")
+	a1.Name = "_UdaTrailA1"
+	a1.Position = Vector3.new(0, -1.2, 0)
+	a1.Parent = hrp
+
+	if not walkTrailInst or not walkTrailInst.Parent then
+		local tr = Instance.new("Trail")
+		tr.Name = "_UdaWalkTrail"
+		tr.Attachment0 = a0
+		tr.Attachment1 = a1
+		tr.Lifetime = 0.55
+		tr.MinLength = 0.05
+		tr.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromHex("B1E4FA")),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(95, 145, 255)),
+		})
+		tr.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.15),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		tr.Parent = hrp
+		walkTrailInst = tr
+	end
+end
+
+-- Mobile-Locked Center FOV & Centered Spinning Cursors Overlay
+local aimOverlayGui = Instance.new("ScreenGui")
+aimOverlayGui.Name = "_UdaAimOverlay"
+aimOverlayGui.ResetOnSpawn = false
+aimOverlayGui.IgnoreGuiInset = true
+aimOverlayGui.DisplayOrder = 140
+aimOverlayGui.Enabled = false
+aimOverlayGui.Parent = getSafeGuiParent()
+
+local fovContainer = Instance.new("Frame")
+fovContainer.Name = "FovContainer"
+fovContainer.BackgroundTransparency = 1
+fovContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+fovContainer.Parent = aimOverlayGui
+
+local fovRing = Instance.new("Frame")
+fovRing.Name = "FovRing"
+fovRing.BackgroundTransparency = 1
+fovRing.Size = UDim2.fromScale(1, 1)
+fovRing.Parent = fovContainer
+Instance.new("UICorner", fovRing).CornerRadius = UDim.new(1, 0)
+local fovStroke = Instance.new("UIStroke")
+fovStroke.Color = Color3.fromHex("B1E4FA")
+fovStroke.Thickness = 1.8
+fovStroke.Transparency = 0.15
+fovStroke.Parent = fovRing
+
+local fovSpokes = {}
 for i = 1, 8 do
-local _0x9B49 = Instance.new(string.char(70,114,97,109,101))
-_0x9B49.Name =string.char(70,111,118,83,112,111,107,101,95).. i
-_0x9B49.BackgroundColor3 = Color3.fromHex(string.char(66,49,69,52,70,65))
-_0x9B49.BackgroundTransparency = 0.2
-_0x9B49.BorderSizePixel = 0
-_0x9B49.AnchorPoint = Vector2.new(0.5, 0.5)
-_0x9B49.Parent = _0xAF56
-table.insert(_0xFFC9, _0x9B49)
+	local sp = Instance.new("Frame")
+	sp.Name = "FovSpoke_" .. i
+	sp.BackgroundColor3 = Color3.fromHex("B1E4FA")
+	sp.BackgroundTransparency = 0.2
+	sp.BorderSizePixel = 0
+	sp.AnchorPoint = Vector2.new(0.5, 0.5)
+	sp.Parent = fovContainer
+	table.insert(fovSpokes, sp)
 end
-local _0x6DE7 = Instance.new(string.char(70,114,97,109,101))
-_0x6DE7.Name =string.char(67,117,114,115,111,114,67,111,110,116,97,105,110,101,114)_0x6DE7.BackgroundTransparency = 1
-_0x6DE7.AnchorPoint = Vector2.new(0.5, 0.5)
-_0x6DE7.Visible = false
-_0x6DE7.Parent = _0x951F
-local _0x71F1 = {}
+
+local cursorContainer = Instance.new("Frame")
+cursorContainer.Name = "CursorContainer"
+cursorContainer.BackgroundTransparency = 1
+cursorContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+cursorContainer.Visible = false
+cursorContainer.Parent = aimOverlayGui
+
+local cursorBars = {}
 for i = 1, 10 do
-local _0xB1BC = Instance.new(string.char(70,114,97,109,101))
-_0xB1BC.Name =string.char(67,117,114,115,111,114,66,97,114,95).. i
-_0xB1BC.BackgroundColor3 = Color3.fromHex(string.char(66,49,69,52,70,65))
-_0xB1BC.BorderSizePixel = 0
-_0xB1BC.AnchorPoint = Vector2.new(0.5, 0.5)
-_0xB1BC.Parent = _0x6DE7
-table.insert(_0x71F1, _0xB1BC)
-end
-local function _0x0BC9()
-local _0x8C8A = workspace.CurrentCamera
-local _0xB2EA = _0x8C8A and _0x8C8A.ViewportSize or Vector2.new(1280, 720)
-return Vector2.new(_0xB2EA.X * 0.5, _0xB2EA.Y * 0.5)
-end
-local function _0x9A63()
-local _0xC7CD = _0x0BC9()
-if _0x5B41.fovCenterLock or _0xD581.TouchEnabled then
-return _0xC7CD
-end
-local _0x4C22 = _0xD581:GetMouseLocation()
-if _0x4C22 and _0x4C22.Magnitude > 1 then
-return Vector2.new(_0x4C22.X, _0x4C22.Y)
-end
-return _0xC7CD
-end
-local function _0x705A(strictFov)
-if strictFov or _0x5B41.fovEnabled or _0x5B41.silentAimFovOnly then
-return math.max(10, tonumber(_0x5B41.fovRadius) or 150)
-end
-return 99999
-end
-local function _0x1BB8(wallCheck, leadSec, strictFov)
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A then return nil, nil end
-local _0x2DF4 = _0x9A63()
-local _0x676A = _0x705A(strictFov)
-local _0xFF2D = (_0x1DA7() and _0x1DA7().Position) or _0x8C8A.CFrame.Position
-local _0xE402 = nil
-local _0xF060 = _0x676A
-local _0xBF03 = nil
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16 ~= _0x14F3 and _0x949C(_0x8F16, _0x8FDE) then
-local _0x3A51, _0xDC97 = _0xB301(_0x8F16, leadSec, true)
-if _0x3A51 and _0xDC97 then
-if (not wallCheck) or _0xEA7E(_0xFF2D, _0x3A51, _0x8F16.Character) then
-local _0x9B49, _0x4B47 = _0x8C8A:WorldToViewportPoint(_0x3A51)
-if _0x4B47 and _0x9B49.Z > 0 then
-local _0x7B1B = (Vector2.new(_0x9B49.X, _0x9B49.Y) - _0x2DF4).Magnitude
-if _0x7B1B <= _0xF060 then
-_0xF060 = _0x7B1B
-_0xE402 = _0x8F16
-_0xBF03 = _0x3A51
-end
-end
-end
-end
-end
-end
-return _0xE402, _0xBF03
-end
-_0x44B5.track(_0x330D.RenderStepped:Connect(function()
-if not _0x26CB() then return end
-local _0x103D = _0x5B41.fovEnabled or _0x5B41.cursorEnabled
-if not _0x103D then
-if _0x951F.Enabled then
-_0x951F.Enabled = false
-_0xAF56.Visible = false
-_0x6DE7.Visible = false
-end
-return
-end
-if not _0x951F.Parent then
-pcall(function() _0x951F.Parent = _0x4543() end)
-end
-_0x951F.Enabled = true
-local _0xB409 = os.clock()
-local _0x2DF4 = _0x9A63()
-if _0x5B41.fovEnabled then
-local _0x6FD0 = math.max(10, tonumber(_0x5B41.fovRadius) or 150)
-local _0xADC4 = _0x6FD0 * 2
-_0xAF56.Visible = true
-_0xAF56.Size = UDim2.fromOffset(_0xADC4, _0xADC4)
-_0xAF56.Position = UDim2.fromOffset(_0x2DF4.X, _0x2DF4.Y)
-local _0xF8A0 = _0xB409 * (tonumber(_0x5B41.fovSpinSpeed) or 2.6)
-_0x8B19.Rotation = math.deg(_0xF8A0)
-local _0x5B7C, _0x7E2B, _0xEDC4, _0xB7A4
-local _0x3473 = _0x5B41.fovMaterial orstring.char(83,111,108,105,100)if _0x3473 ==string.char(78,101,111,110)then
-local _0xBFE1 = (_0xB409 * 0.08) % 1
-_0x5B7C = Color3.fromHSV(_0xBFE1, 1, 1)
-_0x7E2B = 2.6
-_0xEDC4 = 0.0
-_0xB7A4 = 0.0
-_0x8B19.BackgroundTransparency = 0.82
-_0x8B19.BackgroundColor3 = _0x5B7C
-elseif _0x3473 ==string.char(71,108,97,115,115)then
-_0x5B7C = Color3.fromRGB(200, 235, 255)
-_0x7E2B = 1.2
-_0xEDC4 = 0.55
-_0xB7A4 = 0.45
-_0x8B19.BackgroundTransparency = 0.88
-_0x8B19.BackgroundColor3 = Color3.fromRGB(200, 235, 255)
-elseif _0x3473 ==string.char(67,104,114,111,109,101)then
-local _0xD7C1 = 0.78 + math.sin(_0xB409 * 4) * 0.12
-_0x5B7C = Color3.fromRGB(math.floor(_0xD7C1 * 220), math.floor(_0xD7C1 * 228), 240)
-_0x7E2B = 2.2
-_0xEDC4 = 0.12
-_0xB7A4 = 0.1
-_0x8B19.BackgroundTransparency = 0.90
-_0x8B19.BackgroundColor3 = _0x5B7C
-elseif _0x3473 ==string.char(80,108,97,115,109,97)then
-local _0xBFE1 = (_0xB409 * 0.22 + 0.72) % 1
-_0x5B7C = Color3.fromHSV(_0xBFE1, 0.9, 1)
-_0x7E2B = 3.0
-_0xEDC4 = 0.0
-_0xB7A4 = 0.0
-_0x8B19.BackgroundTransparency = 0.70
-_0x8B19.BackgroundColor3 = _0x5B7C
-elseif _0x3473 ==string.char(71,104,111,115,116)then
-_0x5B7C = Color3.fromRGB(177, 228, 250)
-_0x7E2B = 1.0
-_0xEDC4 = 0.72
-_0xB7A4 = 0.65
-_0x8B19.BackgroundTransparency = 0.95
-_0x8B19.BackgroundColor3 = Color3.fromRGB(177, 228, 250)
-else
-_0x5B7C = Color3.fromHex(string.char(66,49,69,52,70,65))
-_0x7E2B = 1.8
-_0xEDC4 = 0.0
-_0xB7A4 = 0.2
-_0x8B19.BackgroundTransparency = 1
-_0x8B19.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-end
-local _0x97A8 = math.clamp(tonumber(_0x5B41.fovThickness) or 1.8, 0.5, 6)
-_0x7CFD.Thickness = _0x7E2B * (_0x97A8 / 1.8)
-_0x7CFD.Transparency = _0xEDC4
-local _0x7862 = _0x5B41.fovStyle
-if _0x7862 ==string.char(80,117,108,115,101,32,82,105,110,103)then
-_0xAF56.Size = UDim2.fromOffset(_0xADC4, _0xADC4)
-_0x7CFD.Color = _0x5B7C
-for _0xB7B4, _0x9B49 in ipairs(_0xFFC9) do _0x9B49.Visible = false end
-elseif _0x7862 ==string.char(68,97,115,104,101,100,32,82,105,110,103)then
-_0xAF56.Size = UDim2.fromOffset(_0xADC4, _0xADC4)
-_0x7CFD.Transparency = 1
-for i, _0x9B49 in ipairs(_0xFFC9) do
-if i <= 8 then
-_0x9B49.Visible = (i % 2 == 1)
-_0x9B49.BackgroundColor3 = _0x5B7C
-_0x9B49.BackgroundTransparency = _0xB7A4
-local _0x2789 = _0xF8A0 + (i / 8) * math.pi * 2
-local _0xAF68 = math.max(1, _0x97A8 * 1.2)
-local _0x11FD = _0x6FD0 * 0.72
-_0x9B49.Size = UDim2.fromOffset(_0x11FD, _0xAF68)
-_0x9B49.Position = UDim2.fromOffset(
-_0x6FD0 + math.cos(_0x2789 + math.pi / 8) * _0x6FD0,
-_0x6FD0 + math.sin(_0x2789 + math.pi / 8) * _0x6FD0
-)
-_0x9B49.Rotation = math.deg(_0x2789 + math.pi * 0.5)
-else
-_0x9B49.Visible = false
-end
-end
-elseif _0x7862 ==string.char(68,105,97,109,111,110,100)then
-_0xAF56.Size = UDim2.fromOffset(_0xADC4, _0xADC4)
-_0x7CFD.Transparency = 1
-local _0x3925 = {0, math.pi * 0.5, math.pi, math.pi * 1.5}
-for i, _0x9B49 in ipairs(_0xFFC9) do
-if i <= 4 then
-_0x9B49.Visible = true
-_0x9B49.BackgroundColor3 = _0x5B7C
-_0x9B49.BackgroundTransparency = _0xB7A4
-local _0xBA88 = _0xF8A0 + _0x3925[i]
-local _0x9769 = _0xF8A0 + _0x3925[(i % 4) + 1]
-local _0xB55E = _0x6FD0 + math.cos(_0xBA88) * _0x6FD0
-local _0xB418 = _0x6FD0 + math.sin(_0xBA88) * _0x6FD0
-local _0x2A9F = _0x6FD0 + math.cos(_0x9769) * _0x6FD0
-local _0x7F08 = _0x6FD0 + math.sin(_0x9769) * _0x6FD0
-local _0x569A = math.sqrt((_0x2A9F-_0xB55E)^2 + (_0x7F08-_0xB418)^2)
-local _0x2789 = math.atan2(_0x7F08-_0xB418, _0x2A9F-_0xB55E)
-_0x9B49.Size = UDim2.fromOffset(_0x569A, math.max(1, _0x97A8 * 1.1))
-_0x9B49.Position = UDim2.fromOffset((_0xB55E+_0x2A9F)*0.5, (_0xB418+_0x7F08)*0.5)
-_0x9B49.Rotation = math.deg(_0x2789)
-else
-_0x9B49.Visible = false
-end
-end
-elseif _0x7862 ==string.char(66,114,97,99,107,101,116,32,66,111,120)then
-_0xAF56.Size = UDim2.fromOffset(_0xADC4, _0xADC4)
-_0x7CFD.Transparency = 1
-local _0x912E = _0x6FD0 * 0.32
-local _0x5CCF = {
-{_0x6FD0 - _0x912E * 0.5, 0, _0x912E, math.max(1,_0x97A8), 0},
-{0, _0x912E * 0.5, math.max(1,_0x97A8), _0x912E, 0},
-{_0x6FD0 + _0x912E * 0.5 + (_0x6FD0-_0x912E*0.5), 0, _0x912E, math.max(1,_0x97A8), 0},
-{_0xADC4 - math.max(1,_0x97A8), _0x912E * 0.5, math.max(1,_0x97A8), _0x912E, 0},
-{_0x6FD0 - _0x912E * 0.5, _0xADC4 - math.max(1,_0x97A8), _0x912E, math.max(1,_0x97A8), 0},
-{0, _0xADC4 - _0x912E * 0.5, math.max(1,_0x97A8), _0x912E, 0},
-{_0x6FD0 + _0x912E * 0.5 + (_0x6FD0-_0x912E*0.5), _0xADC4 - math.max(1,_0x97A8), _0x912E, math.max(1,_0x97A8), 0},
-{_0xADC4 - math.max(1,_0x97A8), _0xADC4 - _0x912E * 0.5, math.max(1,_0x97A8), _0x912E, 0},
-}
-for i, _0x9B49 in ipairs(_0xFFC9) do
-local _0xD9BA = _0x5CCF[i]
-if _0xD9BA then
-_0x9B49.Visible = true
-_0x9B49.BackgroundColor3 = _0x5B7C
-_0x9B49.BackgroundTransparency = _0xB7A4
-_0x9B49.Size = UDim2.fromOffset(_0xD9BA[3], _0xD9BA[4])
-_0x9B49.Position = UDim2.fromOffset(_0xD9BA[1], _0xD9BA[2])
-_0x9B49.Rotation = 0
-else
-_0x9B49.Visible = false
-end
-end
-elseif _0x7862 ==string.char(68,111,116,32,83,99,97,110)then
-_0xAF56.Size = UDim2.fromOffset(_0xADC4, _0xADC4)
-_0x7CFD.Transparency = 1
-local _0x213A = math.max(3, _0x97A8 * 2)
-for i, _0x9B49 in ipairs(_0xFFC9) do
-_0x9B49.Visible = true
-local _0x2789 = _0xF8A0 + (i / #_0xFFC9) * math.pi * 2
-local _0xA004 = _0x6FD0 + math.cos(_0x2789) * _0x6FD0
-local _0x8DA2 = _0x6FD0 + math.sin(_0x2789) * _0x6FD0
-local _0x8258 = (math.floor(_0xB409 * 3) % #_0xFFC9) == (i - 1)
-_0x9B49.BackgroundColor3 = _0x5B7C
-_0x9B49.BackgroundTransparency = _0x8258 and 0 or (_0xB7A4 + 0.3)
-_0x9B49.Size = UDim2.fromOffset(_0x8258 and _0x213A * 1.6 or _0x213A, _0x8258 and _0x213A * 1.6 or _0x213A)
-_0x9B49.Position = UDim2.fromOffset(_0xA004, _0x8DA2)
-_0x9B49.Rotation = 0
-local _0x4D53 = _0x9B49:FindFirstChildOfClass(string.char(85,73,67,111,114,110,101,114))
-if not _0x4D53 then
-_0x4D53 = Instance.new(string.char(85,73,67,111,114,110,101,114))
-_0x4D53.CornerRadius = UDim.new(1, 0)
-_0x4D53.Parent = _0x9B49
-end
-end
-elseif _0x7862 ==string.char(72,101,120,32,82,97,100,97,114)then
-_0x7CFD.Color = _0x5B7C
-for i, _0x9B49 in ipairs(_0xFFC9) do
-if i <= 6 then
-_0x9B49.Visible = true
-_0x9B49.BackgroundColor3 = _0x5B7C
-_0x9B49.BackgroundTransparency = _0xB7A4
-local _0x2789 = _0xF8A0 + (i / 6) * math.pi * 2
-local _0xA004 = math.cos(_0x2789) * (_0x6FD0 - 6)
-local _0x8DA2 = math.sin(_0x2789) * (_0x6FD0 - 6)
-_0x9B49.Size = UDim2.fromOffset(10, 2)
-_0x9B49.Position = UDim2.fromOffset(_0x6FD0 + _0xA004, _0x6FD0 + _0x8DA2)
-_0x9B49.Rotation = math.deg(_0x2789)
-else
-_0x9B49.Visible = false
-end
-end
-elseif _0x7862 ==string.char(67,114,111,115,115,104,97,105,114,32,86,111,114,116,101,120)then
-_0x7CFD.Color = _0x5B7C
-for i, _0x9B49 in ipairs(_0xFFC9) do
-_0x9B49.Visible = true
-_0x9B49.BackgroundColor3 = _0x5B7C
-_0x9B49.BackgroundTransparency = _0xB7A4
-local _0x2789 = _0xF8A0 + (i / #_0xFFC9) * math.pi * 2
-local _0xA004 = math.cos(_0x2789) * (_0x6FD0 * 0.78)
-local _0x8DA2 = math.sin(_0x2789) * (_0x6FD0 * 0.78)
-_0x9B49.Size = UDim2.fromOffset(18, 2)
-_0x9B49.Position = UDim2.fromOffset(_0x6FD0 + _0xA004, _0x6FD0 + _0x8DA2)
-_0x9B49.Rotation = math.deg(_0x2789 + math.pi * 0.5)
-end
-else
-_0x7CFD.Color = _0x5B7C
-for _0xB7B4, _0x9B49 in ipairs(_0xFFC9) do _0x9B49.Visible = false end
-end
-else
-_0xAF56.Visible = false
-end
-if _0x5B41.cursorEnabled then
-local _0xD28C = tonumber(_0x5B41.cursorSize) or 38
-local _0xF8A0 = _0xB409 * (tonumber(_0x5B41.cursorSpinSpeed) or 3.4)
-_0x6DE7.Visible = true
-_0x6DE7.Size = UDim2.fromOffset(_0xD28C, _0xD28C)
-_0x6DE7.Position = UDim2.fromOffset(_0x2DF4.X, _0x2DF4.Y)
-local _0x5260 = _0xD28C * 0.5
-for _0xB7B4, _0xAE48 in ipairs(_0x71F1) do _0xAE48.Visible = false end
-if _0x5B41.cursorStyle ==string.char(73,115,114,97,101,108,32,83,116,97,114)then
-local _0x4204 = _0xD28C * 0.34
-for tri = 0, 1 do
-local _0x6C57 = _0xF8A0 + (tri * math.pi)
-for edge = 0, 2 do
-local _0x7611 = tri * 3 + edge + 1
-local _0xAE48 = _0x71F1[_0x7611]
-if _0xAE48 then
-local _0xBA88 = _0x6C57 + (edge / 3) * math.pi * 2 - math.pi * 0.5
-local _0x9769 = _0x6C57 + ((edge + 1) / 3) * math.pi * 2 - math.pi * 0.5
-local _0x7EED = Vector2.new(_0x5260 + math.cos(_0xBA88) * _0x4204, _0x5260 + math.sin(_0xBA88) * _0x4204)
-local _0x3CBA = Vector2.new(_0x5260 + math.cos(_0x9769) * _0x4204, _0x5260 + math.sin(_0x9769) * _0x4204)
-local _0x2B86 = (_0x7EED + _0x3CBA) * 0.5
-local _0x35B5 = math.max(4, (_0x3CBA - _0x7EED).Magnitude)
-local _0x2789 = math.atan2(_0x3CBA.Y - _0x7EED.Y, _0x3CBA.X - _0x7EED.X)
-_0xAE48.Visible = true
-_0xAE48.BackgroundColor3 = Color3.fromRGB(55, 165, 255)
-_0xAE48.Size = UDim2.fromOffset(_0x35B5, 2.6)
-_0xAE48.Position = UDim2.fromOffset(_0x2B86.X, _0x2B86.Y)
-_0xAE48.Rotation = math.deg(_0x2789)
-end
-end
-end
-elseif _0x5B41.cursorStyle ==string.char(78,118,105,100,105,97,32,69,109,98,108,101,109)then
-for i = 1, 6 do
-local _0xAE48 = _0x71F1[i]
-if _0xAE48 then
-_0xAE48.Visible = true
-_0xAE48.BackgroundColor3 = Color3.fromRGB(118, 185, 0)
-local _0x2789 = _0xF8A0 * 1.4 + (i / 6) * math.pi * 2
-local _0x50E6 = _0xD28C * (0.22 + (i % 2) * 0.18)
-_0xAE48.Size = UDim2.fromOffset(_0xD28C * 0.45, 3)
-_0xAE48.Position = UDim2.fromOffset(_0x5260 + math.cos(_0x2789) * _0x50E6, _0x5260 + math.sin(_0x2789) * _0x50E6)
-_0xAE48.Rotation = math.deg(_0x2789 + math.pi * 0.35)
-end
-end
-else
-for i = 1, 2 do
-local _0xAE48 = _0x71F1[i]
-if _0xAE48 then
-_0xAE48.Visible = true
-_0xAE48.BackgroundColor3 = Color3.fromHex(string.char(66,49,69,52,70,65))
-_0xAE48.Size = UDim2.fromOffset(_0xD28C, 2.6)
-_0xAE48.Position = UDim2.fromOffset(_0x5260, _0x5260)
-_0xAE48.Rotation = math.deg(_0xF8A0 + (i - 1) * math.pi * 0.5)
-end
-end
-end
-else
-_0x6DE7.Visible = false
-end
-end))function _0x44B5.settleAfterKill()
-local _0xDCDD, _0xDC97 = _0x5DFE(), _0x1DA7()
-if not _0xDCDD or not _0xDC97 or _0xDCDD.Health <= 0 then return end
-if _0xC217.rcActive or _0xC217.noclip or _0x44B5.flingActive then return end
-pcall(function()
-if _0xDCDD.PlatformStand then _0xDCDD.PlatformStand = false end
-local _0x50AC = _0xDCDD:GetState()
-if _0x50AC == Enum.HumanoidStateType.PlatformStanding or _0x50AC == Enum.HumanoidStateType.Physics
-or _0x50AC == Enum.HumanoidStateType.FallingDown or _0x50AC == Enum.HumanoidStateType.Ragdoll then
-_0xDCDD:ChangeState(Enum.HumanoidStateType.GettingUp)
-end
-if _0xDCDD.MoveDirection.Magnitude < 0.05 and _0xDCDD.FloorMaterial ~= Enum.Material.Air then
-local _0x15D0 = _0xDC97.AssemblyLinearVelocity
-_0xDC97.AssemblyLinearVelocity = Vector3.new(0, _0x15D0.Y, 0)
-end
-end)
-endfunction _0x44B5.getMurdererPlayer()
-for _0x26C2, _0x07FC in pairs(_0x8FDE) do
-if type(_0x07FC) ==string.char(116,97,98,108,101)and type(_0x07FC.Role) ==string.char(115,116,114,105,110,103)then
-local _0x5FE4 = string.lower(_0x07FC.Role)
-if _0x5FE4 ==string.char(109,117,114,100,101,114,101,114)or _0x5FE4 ==string.char(109,117,114,100)then
-local _0xF69A = _0x41E6:FindFirstChild(_0x26C2)
-if _0xF69A and _0xF69A ~= _0x14F3 then return _0xF69A end
-end
-end
-end
-if _0xFA98 and _0x14F3 and _0xFA98 ~= _0x14F3.Name then
-local _0xF69A = _0x41E6:FindFirstChild(_0xFA98)
-if _0xF69A then return _0xF69A end
-end
-local _0x6FDC = _0x50C4(string.char(75,110,105,102,101))
-if _0x6FDC and _0x14F3 and _0x6FDC ~= _0x14F3.Name then
-local _0xF69A = _0x41E6:FindFirstChild(_0x6FDC)
-if _0xF69A then return _0xF69A end
-end
-return nil
-end
-_0x44B5.CLOSE_NO_FOV = 30function _0x44B5.shooterOrigins(_0xD99B)
-local _0x29C5 = {}
-if _0xD99B then table.insert(_0x29C5, _0xD99B) end
-local _0xA41B = _0x526D()
-local _0x5C0F = _0xA41B and _0xA41B:FindFirstChild(string.char(72,101,97,100))
-if _0x5C0F and _0x5C0F:IsA(string.char(66,97,115,101,80,97,114,116)) then table.insert(_0x29C5, _0x5C0F.Position) end
-local _0xDC97 = _0x1DA7()
-if _0xDC97 then table.insert(_0x29C5, _0xDC97.Position + Vector3.new(0, 1.5, 0)) end
-return _0x29C5
-end
-function _0x44B5.shooterHasLineOfSight(_0xD99B, _0x4DEF, targetChar)
-for _0xB7B4, _0xF69A in ipairs(_0x44B5.shooterOrigins(_0xD99B)) do
-if _0xEA7E(_0xF69A, _0x4DEF, targetChar) then return true, _0xF69A end
-end
-return false, nil
-end
-_0x44B5.VIEW_PARTS = {string.char(72,101,97,100),string.char(85,112,112,101,114,84,111,114,115,111),string.char(84,111,114,115,111),string.char(76,111,119,101,114,84,111,114,115,111),string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116)}function _0x44B5.targetScreenInfo(_0xA41B)
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A or not _0xA41B then return false, math.huge end
-local _0x2DF4 = _0x9A63()
-local _0xE8DB, _0x39DC = false, math.huge
-for _0xB7B4, _0x26C2 in ipairs(_0x44B5.VIEW_PARTS) do
-local _0x9A43 = _0xA41B:FindFirstChild(_0x26C2)
-if _0x9A43 and _0x9A43:IsA(string.char(66,97,115,101,80,97,114,116)) then
-local _0x9B49, _0x4B47 = _0x8C8A:WorldToViewportPoint(_0x9A43.Position)
-if _0x4B47 and _0x9B49.Z > 0 then
-_0xE8DB = true
-local _0x7B1B = (Vector2.new(_0x9B49.X, _0x9B49.Y) - _0x2DF4).Magnitude
-if _0x7B1B < _0x39DC then _0x39DC = _0x7B1B end
-end
-end
-end
-return _0xE8DB, _0x39DC
-endfunction _0x44B5.tpShot(_0x8F16, _0x3A51)
-local _0xA41B = _0x8F16 and _0x8F16.Character
-local _0xCA41 = _0xA41B and _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if not _0xCA41 then return nil, nil end
-local _0xE1E5 = _0x3A51 or _0xB301(_0x8F16, _0x5B41.silentAimLead, true) or _0xCA41.Position
-local _0x45C3 = _0x44B5.currentTorsoPos(_0x8F16)
-local _0xA50E = tonumber(_0x5B41.tpShotMaxLead) or 8
-if _0x45C3 and (_0xE1E5 - _0x45C3).Magnitude > _0xA50E then
-_0xE1E5 = _0x45C3 + (_0xE1E5 - _0x45C3).Unit * _0xA50E
-end
-local _0x5DB8 = _0xCA41:FindFirstChild(string.char(82,111,111,116,65,116,116,97,99,104,109,101,110,116))
-local _0x9221 = _0x5DB8 and (_0x5DB8.WorldCFrame * CFrame.new(0, 1.5, 0)) or (_0xCA41.CFrame * CFrame.new(0, 1.5, 0))
-return _0x9221, _0xE1E5
-endfunction _0x44B5.useTpShot(_0x8F16, modeOverride)
-if modeOverride ==string.char(71,117,110,32,79,114,105,103,105,110)then return false end
-if _0xC217.bulletTp then return true end
-local _0x5D88 = modeOverride or _0x5B41.silentAimMode
-if _0x5D88 ==string.char(71,117,110,32,79,114,105,103,105,110)then return false end
-if _0x5D88 ~=string.char(72,121,98,114,105,100)then return true endlocal _0xDC97 = _0x8F16 and _0x8F16.Character and _0x8F16.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if not _0xDC97 then return true end
-local _0xDCDD = _0x8F16.Character:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-local _0x75B2 = _0x1DA7()
-local _0x258C = _0x75B2 and (_0xDC97.Position - _0x75B2.Position).Magnitude or 0
-local _0xAB08 = _0x44B5.targetVelocity(_0xDC97)
-local _0x13FF = Vector3.new(_0xAB08.X, 0, _0xAB08.Z).Magnitude
-local _0x12AD = _0xDCDD and _0xDCDD.FloorMaterial == Enum.Material.Air
-return _0x258C <= 40 or _0x12AD == true or _0x13FF > 22
-endfunction _0x44B5.getMurdererAimTarget(wallCheck, leadSec, respectFov, requireView, strictFov, allowBehindClose)
-local _0xCB22 = _0x44B5.getMurdererPlayer()
-if not _0xCB22 or not _0x949C(_0xCB22, _0x8FDE) then return nil, nil end
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A then return nil, nil end
-local _0x3A51, _0xDC97 = _0xB301(_0xCB22, leadSec, true)
-if not _0x3A51 or not _0xDC97 then return nil, nil end
-local _0xFF2D = (_0x1DA7() and _0x1DA7().Position) or _0x8C8A.CFrame.Position
-if wallCheck and not _0x44B5.shooterHasLineOfSight(_0xFF2D, _0x3A51, _0xCB22.Character) then return nil, nil end
-local _0x3E69 = (_0xDC97.Position - _0xFF2D).Magnitude <= _0x44B5.CLOSE_NO_FOV
-local _0xE8DB, _0x028C = false, math.huge
-if requireView or respectFov or strictFov then
-_0xE8DB, _0x028C = _0x44B5.targetScreenInfo(_0xCB22.Character)
-end
-if strictFov then
-if not _0xE8DB or _0x028C > _0x705A(true) then return nil, nil end
-else
-if requireView and not _0xE8DB and not (allowBehindClose and _0x3E69) then return nil, nil end
-if respectFov and not _0x3E69 then
-if not _0xE8DB or _0x028C > _0x705A(true) * 1.25 then return nil, nil end
-end
-end
-return _0xCB22, _0x3A51
-endfunction _0x44B5.warnOnce(_0xD2A2, msg)
-_0x44B5.warned = _0x44B5.warned or {}
-if _0x44B5.warned[_0xD2A2] then return end
-_0x44B5.warned[_0xD2A2] = true
-_0xDD01(msg)
-end
-function _0x44B5.isThrowRemoteName(_0x26C2)
-local _0x096E = string.lower(tostring(_0x26C2))
-return _0x096E:find(string.char(116,104,114,111,119), 1, true) ~= nil
-or _0x096E:find(string.char(116,111,115,115), 1, true) ~= nil
-or _0x096E:find(string.char(108,97,117,110,99,104), 1, true) ~= nil
-or _0x096E:find(string.char(112,114,111,106,101,99,116,105,108,101), 1, true) ~= nil
-or _0x096E:find(string.char(107,110,105,102,101), 1, true) ~= nil
-end
-function _0x44B5.findKnifeThrowRemote(_0x439E)
-if not _0x439E then return nil end
-local _0x08A8 = _0x44B5.learnedKnifeRemote
-if _0x08A8 and _0x08A8.Parent and _0x08A8:IsDescendantOf(_0x439E) then
-return _0x08A8
-end
-for _0xB7B4, _0x7B1B in ipairs(_0x439E:GetDescendants()) do
-if (_0x7B1B:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0x7B1B:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110))) and _0x7B1B.Name ~=string.char(72,97,110,100,108,101,84,111,117,99,104,101,100)and _0x44B5.isThrowRemoteName(_0x7B1B.Name) then
-return _0x7B1B
-end
-end
-for _0xB7B4, _0x7B1B in ipairs(_0x439E:GetDescendants()) do
-if (_0x7B1B:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0x7B1B:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110))) and _0x7B1B.Name ~=string.char(72,97,110,100,108,101,84,111,117,99,104,101,100)then
-return _0x7B1B
-end
-end
-return nil
-end
-function _0x44B5.findKnifeDamageRemote(_0x439E)
-if not _0x439E then return nil end
-local _0x0097 = _0x439E:FindFirstChild(string.char(69,118,101,110,116,115))
-local _0xEABE = _0x0097 and _0x0097:FindFirstChild(string.char(72,97,110,100,108,101,84,111,117,99,104,101,100))
-if _0xEABE and (_0xEABE:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0xEABE:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110))) then
-return _0xEABE
-end
-for _0xB7B4, _0x7B1B in ipairs(_0x439E:GetDescendants()) do
-if (_0x7B1B:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0x7B1B:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110))) and string.lower(_0x7B1B.Name):find(string.char(116,111,117,99,104), 1, true) then
-return _0x7B1B
-end
-end
-return nil
-end
-function _0x44B5.buildKnifeArgs(_0xFF2D, _0xB000)
-local _0xCAF5 = _0x44B5.knifeShape
-if not _0xCAF5 then return nil, 0 end
-local _0x11C4 = 0
-for i = #_0xCAF5, 1, -1 do
-if _0xCAF5[i] ==string.char(67,70,114,97,109,101)or _0xCAF5[i] ==string.char(86,101,99,116,111,114,51)then
-_0x11C4 = i
-break
-end
-end
-local _0x0A60 = {}
-for i, _0xE2BA in ipairs(_0xCAF5) do
-local _0x3BD2 = (i == _0x11C4) and _0xB000 or _0xFF2D
-if _0xE2BA ==string.char(67,70,114,97,109,101)then
-if i ~= _0x11C4 and (_0xB000 - _0x3BD2).Magnitude > 0.05 then
-_0x0A60[i] = CFrame.lookAt(_0x3BD2, _0xB000)
-else
-_0x0A60[i] = CFrame.new(_0x3BD2)
-end
-else
-_0x0A60[i] = _0x3BD2
-end
-end
-return _0x0A60, #_0xCAF5
-end
-_0x44B5.KNIFE_SPEED_DEFAULT = 100
-_0x44B5.KNIFE_SNAP = 3
-_0x44B5.KNIFE_HIT_RADIUS = 4
-function _0x44B5.getKnifeSpeed()
-local _0x46E5 = tonumber(_0x5B41.knifeSpeed) or 0
-if _0x46E5 > 0 then return _0x46E5 end
-return _0x44B5.learnedKnifeSpeed or _0x44B5.KNIFE_SPEED_DEFAULT
-end
-function _0x44B5.interceptPosition(_0x8F16, _0xFF2D)
-local _0xA41B = _0x8F16 and _0x8F16.Character
-local _0xDC97 = _0xA41B and _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if not _0xDC97 then return nil, nil end
-local _0xAD43 = _0xA41B:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) or _0xA41B:FindFirstChild(string.char(84,111,114,115,111)) or _0xDC97
-local _0xDCDD = _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-local _0x62BD = _0xAD43.Position + Vector3.new(0, 0.25, 0)
-local _0xAB08 = _0xDC97.AssemblyLinearVelocity or Vector3.zero
-local _0xE5A6 = Vector3.new(_0xAB08.X, 0, _0xAB08.Z)
-if _0xE5A6.Magnitude < 1.2 and _0xDCDD and _0xDCDD.MoveDirection.Magnitude > 0.05 then
-local _0x9885 = (_0xDCDD.WalkSpeed > 0) and _0xDCDD.WalkSpeed or 16
-_0xE5A6 = _0xDCDD.MoveDirection.Unit * _0x9885
-end
-local _0x15D0 = Vector3.new(_0xE5A6.X, math.clamp(_0xAB08.Y, -30, 30) * 0.4, _0xE5A6.Z)
-local _0xA50A = _0x5B41.silentAimPingComp and math.clamp(_0x421E() * 0.5, 0, 0.35) or 0
-local _0x8569 = math.clamp(tonumber(_0x5B41.knifeLead) or 0, 0, 0.6)
-local _0x13FF = math.max(10, _0x44B5.getKnifeSpeed())
-local _0x1D62 = _0x5B41.knifeOriginAlign == true
-local _0xB409 = 0
-for _0xB7B4 = 1, 5 do
-local _0xF69A = _0x62BD + _0x15D0 * (_0xB409 + _0xA50A + _0x8569)
-local _0x258C = _0x1D62 and _0x44B5.KNIFE_SNAP or (_0xF69A - _0xFF2D).Magnitude
-_0xB409 = math.min(_0x258C / _0x13FF, 1.5)
-end
-return _0x62BD + _0x15D0 * (_0xB409 + _0xA50A + _0x8569), _0xDC97
-end
-function _0x44B5.getKnifeAimTarget()
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A then return nil, nil end
-local _0xDC97 = _0x1DA7()
-local _0xFF2D = _0xDC97 and (_0xDC97.Position + Vector3.new(0, 1.5, 0)) or _0x8C8A.CFrame.Position
-local _0x2DF4 = _0x9A63()
-local _0x676A = _0x5B41.knifeFovOnly and math.max(10, tonumber(_0x5B41.fovRadius) or 150) or math.huge
-local _0xE402, _0x46AB, _0x4F8F = nil, nil, math.huge
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16 ~= _0x14F3 and _0x949C(_0x8F16, _0x8FDE) then
-local _0x3BD2 = _0x44B5.interceptPosition(_0x8F16, _0xFF2D)
-if _0x3BD2 then
-local _0x9B49, _0x4B47 = _0x8C8A:WorldToViewportPoint(_0x3BD2)
-if _0x4B47 and _0x9B49.Z > 0 then
-local _0x7B1B = (Vector2.new(_0x9B49.X, _0x9B49.Y) - _0x2DF4).Magnitude
-if _0x7B1B <= _0x676A and _0x7B1B < _0x4F8F and ((not _0x5B41.knifeWallCheck) or _0xEA7E(_0xFF2D, _0x3BD2, _0x8F16.Character)) then
-_0xE402, _0x46AB, _0x4F8F = _0x8F16, _0x3BD2, _0x7B1B
-end
-end
-end
-end
-end
-return _0xE402, _0x46AB
-endfunction _0x44B5.getKnifeTpTarget()
-local _0x8F16, _0x3BD2 = _0x1BB8(false, _0x5B41.knifeLead, true)
-if _0x8F16 and _0x3BD2 then return _0x8F16, _0x3BD2 end
-_0x8F16, _0x3BD2 = _0x1BB8(false, _0x5B41.knifeLead, false)
-if _0x8F16 and _0x3BD2 then return _0x8F16, _0x3BD2 end
-return nil, nil
-endfunction _0x44B5.getAllTargetsInFov()
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A then return {} end
-local _0x2DF4 = _0x9A63()
-local _0x676A = math.max(10, tonumber(_0x5B41.fovRadius) or 150)
-local _0x318A = {}
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16 ~= _0x14F3 and _0x949C(_0x8F16, _0x8FDE) then
-local _0x3A51, _0xDC97 = _0xB301(_0x8F16, _0x5B41.knifeLead, true)
-if _0x3A51 and _0xDC97 then
-local _0x9B49, _0x4B47 = _0x8C8A:WorldToViewportPoint(_0x3A51)
-if _0x4B47 and _0x9B49.Z > 0 then
-local _0x7B1B = (Vector2.new(_0x9B49.X, _0x9B49.Y) - _0x2DF4).Magnitude
-if _0x7B1B <= _0x676A then
-table.insert(_0x318A, { _0x8F16 = _0x8F16, _0x3BD2 = _0x3A51, _0x258C = _0x7B1B })
-end
-end
-end
-end
-end
-table.sort(_0x318A, function(_0x835F, _0xAE48) return _0x835F.dist < _0xAE48.dist end)
-return _0x318A
-endfunction _0x44B5.guaranteeKnifeHit(_0xD9F1, _0x439E)
-if not _0xD9F1 or not _0xD9F1.Character then return end
-local _0x4764 = _0xD9F1.Character
-local _0x047D = _0x4764:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0xF02E = _0x4764:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) or _0x4764:FindFirstChild(string.char(84,111,114,115,111)) or _0x047D
-if not _0x047D then return end
-_0x439E = _0x439E or (_0x526D() and _0x526D():FindFirstChild(string.char(75,110,105,102,101)))
-local _0xE751 = _0x439E and _0x439E:FindFirstChild(string.char(72,97,110,100,108,101))
-local _0x77C3 = _0x44B5.findKnifeDamageRemote(_0x439E)
-if _0x77C3 and _0x77C3:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-pcall(function() _0x77C3:FireServer(_0xF02E) end)
-pcall(function() _0x77C3:FireServer(_0x047D) end)
-end
-if _0x7B94 and _0xE751 then
-pcall(function()
-_0x7B94(_0xF02E, _0xE751, 0)
-_0x7B94(_0xF02E, _0xE751, 1)
-_0x7B94(_0x047D, _0xE751, 0)
-_0x7B94(_0x047D, _0xE751, 1)
-end)
-end
-endfunction _0x44B5.executeKnifeTpStab(_0x439E)
-if not _0xC217.knifeTp then return end
-local _0xA41B = _0x526D()
-_0x439E = _0x439E or (_0xA41B and _0xA41B:FindFirstChild(string.char(75,110,105,102,101)))
-if not _0x439E then return end
-local _0xD568 = _0x44B5.getAllTargetsInFov()
-if #_0xD568 > 0 then
-for _0xB7B4, item in ipairs(_0xD568) do
-_0x44B5.guaranteeKnifeHit(item.plr, _0x439E)
-end
-else
-local _0xD9F1 = _0x44B5.getKnifeTpTarget()
-if _0xD9F1 then
-_0x44B5.guaranteeKnifeHit(_0xD9F1, _0x439E)
-end
-end
-end
-local function _0xB0D6(blatant)
-local _0xF782 = os.clock()
-if _0xF782 - (_0x44B5.lastKnifeTap or 0) < 0.22 then return false end
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-if not _0xA41B or not _0xDC97 then return false end
-local _0xD9F1, _0x3A51
-if blatant then
-_0xD9F1, _0x3A51 = _0x44B5.getKnifeTpTarget()
-else
-_0xD9F1, _0x3A51 = _0x44B5.getKnifeAimTarget()
-end
-if not _0xD9F1 or not _0x3A51 then return false end
-local _0x439E = _0xA41B:FindFirstChild(string.char(75,110,105,102,101)) or _0xEF55(string.char(75,110,105,102,101))
-if not _0x439E then return false end
-local _0x60E4 = _0x44B5.findKnifeThrowRemote(_0x439E)
-_0x44B5.lastKnifeTap = _0xF782
-_0x44B5.lastThrowAt, _0x44B5.lastThrowTarget = os.clock(), _0xD9F1
-if blatant then
-pcall(function()
-_0xDC97.CFrame = CFrame.lookAt(_0xDC97.Position, Vector3.new(_0x3A51.X, _0xDC97.Position.Y, _0x3A51.Z))
-end)
-end
-local _0xE751 = _0x439E:FindFirstChild(string.char(72,97,110,100,108,101))
-local _0x8C29 = _0xE751 and _0xE751.Position or (_0xDC97.Position + Vector3.new(0, 1.5, 0))
-local _0xFF2D = _0x8C29
-if (not blatant) and _0x5B41.knifeOriginAlign then
-local _0x83F2 = _0x3A51 - _0x8C29
-if _0x83F2.Magnitude > _0x44B5.KNIFE_SNAP + 0.5 then
-_0xFF2D = _0x3A51 - _0x83F2.Unit * _0x44B5.KNIFE_SNAP
-end
-end
-local _0x08A8 = _0x60E4 and _0x44B5.knifeShape and _0x44B5.learnedKnifeRemote == _0x60E4
-if _0x08A8 then
-local _0x0A60, _0x096E = _0x44B5.buildKnifeArgs(_0xFF2D, _0x3A51)
-if _0x0A60 then
-if _0x60E4:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-pcall(function() _0x60E4:FireServer(table.unpack(_0x0A60, 1, _0x096E)) end)
-else
-task.spawn(function() pcall(function() _0x60E4:InvokeServer(table.unpack(_0x0A60, 1, _0x096E)) end) end)
-end
-end
-elseif _0x60E4 and blatant and _0x60E4:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-pcall(function() _0x60E4:FireServer(CFrame.new(_0x8C29, _0x3A51), _0x3A51) end)
-pcall(function() _0x439E:Activate() end)
-else
-pcall(function() _0x439E:Activate() end)
-end
-if blatant then
-_0x44B5.executeKnifeTpStab(_0x439E)
-task.spawn(function()
-for _0xB7B4 = 1, 6 do
-if not _0x26CB() or not _0xC217.knifeTp then break end
-if not _0x949C(_0xD9F1, _0x8FDE) then break end
-_0x44B5.guaranteeKnifeHit(_0xD9F1, _0x439E)
-task.wait(0.05)
-end
-end)
-end
-return true
-endlocal _0x9124 = setmetatable({}, { __mode =string.char(107)})
-local function _0x2B39(_0xA41B)
-if not _0xA41B then return end
-local function _0x0CFE(_0xB409)
-if _0xB409 and _0xB409:IsA(string.char(84,111,111,108)) and string.find(string.lower(_0xB409.Name),string.char(107,110,105,102,101), 1, true) and not _0x9124[_0xB409] then
-_0x9124[_0xB409] = true
-_0xB409.Activated:Connect(function()
-if _0x26CB() and _0xC217.knifeTp then
-_0x44B5.executeKnifeTpStab(_0xB409)
-local _0xD9F1 = _0x44B5.getKnifeTpTarget()
-if _0xD9F1 then
-_0x44B5.lastThrowAt, _0x44B5.lastThrowTarget = os.clock(), _0xD9F1
-task.spawn(function()
-for _0xB7B4 = 1, 5 do
-if not _0x26CB() or not _0xC217.knifeTp then break end
-if not _0x949C(_0xD9F1, _0x8FDE) then break end
-_0x44B5.guaranteeKnifeHit(_0xD9F1, _0xB409)
-task.wait(0.05)
-end
-end)
-end
-end
-end)
-end
-end
-for _0xB7B4, _0x7D41 in ipairs(_0xA41B:GetChildren()) do _0x0CFE(_0x7D41) end
-_0xA41B.ChildAdded:Connect(_0x0CFE)
-end
-_0x44B5.track(_0xD581.TouchTap:Connect(function(_0xB7B4, processed)
-if not _0x26CB() or processed then return end
-if _0xC217.knifeTp then
-local _0xA41B = _0x526D()
-local _0x439E = _0xA41B and _0xA41B:FindFirstChild(string.char(75,110,105,102,101))
-if _0x439E then
-_0x44B5.executeKnifeTpStab(_0x439E)
-end
-pcall(_0xB0D6, true)
-elseif _0xC217.knifeAimbot and _0x5B41.knifeMobileAuto then
-pcall(_0xB0D6, false)
-end
-end))local function _0xF933(_0xCA41)
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-if (_0x5B41.killMurderer or _0xC217.bulletTp) and _0xCA41 then
-local _0x57FB = _0xCA41:FindFirstChild(string.char(82,111,111,116,65,116,116,97,99,104,109,101,110,116))
-if _0x57FB then return _0x57FB.WorldCFrame * CFrame.new(0, 1.5, 0) end
-return _0xCA41.CFrame * CFrame.new(0, 1.5, 0)
-end
-if _0xDC97 then
-local _0x1A72 = _0xDC97:FindFirstChild(string.char(71,117,110,83,104,111,117,108,100,101,114,65,116,116,97,99,104,109,101,110,116))
-if _0x1A72 then return _0x1A72.WorldCFrame end
-return CFrame.new(_0xDC97.Position + Vector3.new(0, 1.2, 0))
-end
-return _0xA41B and _0xA41B:GetPivot() or CFrame.new()
-end
-local function _0x08C4(_0x092E)
-if not _0x092E then return nil end
-local _0xD045 = _0x092E:FindFirstChild(string.char(83,104,111,111,116), true)
-if _0xD045 and (_0xD045:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0xD045:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110))) then
-return _0xD045
-end
-for _0xB7B4, _0x7B1B in ipairs(_0x092E:GetDescendants()) do
-if _0x7B1B:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0x7B1B:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110)) then
-local _0x896B = string.lower(_0x7B1B.Name)
-if _0x896B:find(string.char(115,104,111,111,116), 1, true) or _0x896B:find(string.char(102,105,114,101), 1, true) then
-return _0x7B1B
-end
-end
-end
-local _0xA41B = _0x526D()
-if _0xA41B and _0x14F3 then
-local _0x6308 = workspace:FindFirstChild(_0x14F3.Name)
-local _0x2BFE = _0x6308 and _0x6308:FindFirstChild(string.char(71,117,110))
-local _0xD0BD = _0x2BFE and _0x2BFE:FindFirstChild(string.char(83,104,111,111,116), true)
-if _0xD0BD then return _0xD0BD end
-end
-return nil
-end
-_0x44B5.SWEEP_BACK, _0x44B5.SWEEP_FWD, _0x44B5.SWEEP_MIN_SPEED = 3, 3, 2_0x44B5.posHistory = setmetatable({}, { __mode =string.char(107)})
-_0x44B5.track(_0x330D.Heartbeat:Connect(function()
-if not _0x26CB() or not (_0xC217.silentAim or _0xC217.bulletTp or _0xC217.autoShootMurd or _0xC217.killMurderer) then return end
-local _0xF782 = os.clock()
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-local _0xA41B = _0x8F16 ~= _0x14F3 and _0x8F16.Character
-local _0xDC97 = _0xA41B and _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0xDC97 then
-local _0xA1B3 = _0x44B5.posHistory[_0xDC97]
-if not _0xA1B3 then _0xA1B3 = {} _0x44B5.posHistory[_0xDC97] = _0xA1B3 end
-table.insert(_0xA1B3, { _0xB409 = _0xF782, _0xF69A = _0xDC97.Position })
-while _0xA1B3[1] and _0xF782 - _0xA1B3[1].t > 0.15 do table.remove(_0xA1B3, 1) end
-end
-end
+	local bar = Instance.new("Frame")
+	bar.Name = "CursorBar_" .. i
+	bar.BackgroundColor3 = Color3.fromHex("B1E4FA")
+	bar.BorderSizePixel = 0
+	bar.AnchorPoint = Vector2.new(0.5, 0.5)
+	bar.Parent = cursorContainer
+	table.insert(cursorBars, bar)
+end
+
+local function getScreenCenter()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	return Vector2.new(vp.X * 0.5, vp.Y * 0.5)
+end
+
+local function getAimScreenCenter()
+	local screenCenter = getScreenCenter()
+	if config.fovCenterLock or UserInputService.TouchEnabled then
+		return screenCenter
+	end
+	local mousePos = UserInputService:GetMouseLocation()
+	if mousePos and mousePos.Magnitude > 1 then
+		return Vector2.new(mousePos.X, mousePos.Y)
+	end
+	return screenCenter
+end
+
+local function getEffectiveFovRadius(strictFov)
+	if strictFov or config.fovEnabled or config.silentAimFovOnly then
+		return math.max(10, tonumber(config.fovRadius) or 150)
+	end
+	return 99999
+end
+
+local function findBestTargetInFov(wallCheck, leadSec, strictFov)
+	local cam = workspace.CurrentCamera
+	if not cam then return nil, nil end
+	local center = getAimScreenCenter()
+	local maxR = getEffectiveFovRadius(strictFov)
+	local originPos = (safeHRP() and safeHRP().Position) or cam.CFrame.Position
+
+	local bestPlr = nil
+	local bestScreenDist = maxR
+	local bestPredPos = nil
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and IsAlive(plr, roles) then
+			local predPos, hrp = resolveTargetPosition(plr, leadSec, true)
+			if predPos and hrp then
+				if (not wallCheck) or hasLineOfSight(originPos, predPos, plr.Character) then
+					local sp, onScreen = cam:WorldToViewportPoint(predPos)
+					if onScreen and sp.Z > 0 then
+						local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+						if d <= bestScreenDist then
+							bestScreenDist = d
+							bestPlr = plr
+							bestPredPos = predPos
+						end
+					end
+				end
+			end
+		end
+	end
+	return bestPlr, bestPredPos
+end
+
+Ux.track(RunService.RenderStepped:Connect(function()
+	if not isCurrentRun() then return end
+
+	local anyOverlay = config.fovEnabled or config.cursorEnabled
+	if not anyOverlay then
+		if aimOverlayGui.Enabled then
+			aimOverlayGui.Enabled = false
+			fovContainer.Visible = false
+			cursorContainer.Visible = false
+		end
+		return
+	end
+	if not aimOverlayGui.Parent then
+		pcall(function() aimOverlayGui.Parent = getSafeGuiParent() end)
+	end
+	aimOverlayGui.Enabled = true
+
+	local t = os.clock()
+	local center = getAimScreenCenter()
+
+	if config.fovEnabled then
+		local r = math.max(10, tonumber(config.fovRadius) or 150)
+		local diam = r * 2
+		fovContainer.Visible = true
+		fovContainer.Size = UDim2.fromOffset(diam, diam)
+		fovContainer.Position = UDim2.fromOffset(center.X, center.Y)
+
+		local spin = t * (tonumber(config.fovSpinSpeed) or 2.6)
+		fovRing.Rotation = math.deg(spin)
+
+		local matColor, matThick, matRingTransp, matSpokeTransp
+		local mat = config.fovMaterial or "Solid"
+		if mat == "Neon" then
+			local hue = (t * 0.08) % 1
+			matColor       = Color3.fromHSV(hue, 1, 1)
+			matThick       = 2.6
+			matRingTransp  = 0.0
+			matSpokeTransp = 0.0
+			fovRing.BackgroundTransparency = 0.82
+			fovRing.BackgroundColor3 = matColor
+		elseif mat == "Glass" then
+			matColor       = Color3.fromRGB(200, 235, 255)
+			matThick       = 1.2
+			matRingTransp  = 0.55
+			matSpokeTransp = 0.45
+			fovRing.BackgroundTransparency = 0.88
+			fovRing.BackgroundColor3 = Color3.fromRGB(200, 235, 255)
+		elseif mat == "Chrome" then
+			local shimmer = 0.78 + math.sin(t * 4) * 0.12
+			matColor       = Color3.fromRGB(math.floor(shimmer * 220), math.floor(shimmer * 228), 240)
+			matThick       = 2.2
+			matRingTransp  = 0.12
+			matSpokeTransp = 0.1
+			fovRing.BackgroundTransparency = 0.90
+			fovRing.BackgroundColor3 = matColor
+		elseif mat == "Plasma" then
+			local hue = (t * 0.22 + 0.72) % 1
+			matColor       = Color3.fromHSV(hue, 0.9, 1)
+			matThick       = 3.0
+			matRingTransp  = 0.0
+			matSpokeTransp = 0.0
+			fovRing.BackgroundTransparency = 0.70
+			fovRing.BackgroundColor3 = matColor
+		elseif mat == "Ghost" then
+			matColor       = Color3.fromRGB(177, 228, 250)
+			matThick       = 1.0
+			matRingTransp  = 0.72
+			matSpokeTransp = 0.65
+			fovRing.BackgroundTransparency = 0.95
+			fovRing.BackgroundColor3 = Color3.fromRGB(177, 228, 250)
+		else
+			matColor       = Color3.fromHex("B1E4FA")
+			matThick       = 1.8
+			matRingTransp  = 0.0
+			matSpokeTransp = 0.2
+			fovRing.BackgroundTransparency = 1
+			fovRing.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		end
+
+		local userThick = math.clamp(tonumber(config.fovThickness) or 1.8, 0.5, 6)
+		fovStroke.Thickness    = matThick * (userThick / 1.8)
+		fovStroke.Transparency = matRingTransp
+
+		local style = config.fovStyle
+		if style == "Pulse Ring" then
+			fovContainer.Size = UDim2.fromOffset(diam, diam)
+			fovStroke.Color = matColor
+			for _, sp in ipairs(fovSpokes) do sp.Visible = false end
+
+		elseif style == "Dashed Ring" then
+			fovContainer.Size = UDim2.fromOffset(diam, diam)
+			fovStroke.Transparency = 1
+			for i, sp in ipairs(fovSpokes) do
+				if i <= 8 then
+					sp.Visible = (i % 2 == 1)
+					sp.BackgroundColor3 = matColor
+					sp.BackgroundTransparency = matSpokeTransp
+					local ang = spin + (i / 8) * math.pi * 2
+					local arcH = math.max(1, userThick * 1.2)
+					local arcW = r * 0.72
+					sp.Size = UDim2.fromOffset(arcW, arcH)
+					sp.Position = UDim2.fromOffset(
+						r + math.cos(ang + math.pi / 8) * r,
+						r + math.sin(ang + math.pi / 8) * r
+					)
+					sp.Rotation = math.deg(ang + math.pi * 0.5)
+				else
+					sp.Visible = false
+				end
+			end
+
+		elseif style == "Diamond" then
+			fovContainer.Size = UDim2.fromOffset(diam, diam)
+			fovStroke.Transparency = 1
+			local corners = {0, math.pi * 0.5, math.pi, math.pi * 1.5}
+			for i, sp in ipairs(fovSpokes) do
+				if i <= 4 then
+					sp.Visible = true
+					sp.BackgroundColor3 = matColor
+					sp.BackgroundTransparency = matSpokeTransp
+					local a1 = spin + corners[i]
+					local a2 = spin + corners[(i % 4) + 1]
+					local px1 = r + math.cos(a1) * r
+					local py1 = r + math.sin(a1) * r
+					local px2 = r + math.cos(a2) * r
+					local py2 = r + math.sin(a2) * r
+					local len = math.sqrt((px2-px1)^2 + (py2-py1)^2)
+					local ang = math.atan2(py2-py1, px2-px1)
+					sp.Size = UDim2.fromOffset(len, math.max(1, userThick * 1.1))
+					sp.Position = UDim2.fromOffset((px1+px2)*0.5, (py1+py2)*0.5)
+					sp.Rotation = math.deg(ang)
+				else
+					sp.Visible = false
+				end
+			end
+
+		elseif style == "Bracket Box" then
+			fovContainer.Size = UDim2.fromOffset(diam, diam)
+			fovStroke.Transparency = 1
+			local bracketLen = r * 0.32
+			local marks = {
+				{r - bracketLen * 0.5, 0, bracketLen, math.max(1,userThick), 0},
+				{0, bracketLen * 0.5, math.max(1,userThick), bracketLen, 0},
+				{r + bracketLen * 0.5 + (r-bracketLen*0.5), 0, bracketLen, math.max(1,userThick), 0},
+				{diam - math.max(1,userThick), bracketLen * 0.5, math.max(1,userThick), bracketLen, 0},
+				{r - bracketLen * 0.5, diam - math.max(1,userThick), bracketLen, math.max(1,userThick), 0},
+				{0, diam - bracketLen * 0.5, math.max(1,userThick), bracketLen, 0},
+				{r + bracketLen * 0.5 + (r-bracketLen*0.5), diam - math.max(1,userThick), bracketLen, math.max(1,userThick), 0},
+				{diam - math.max(1,userThick), diam - bracketLen * 0.5, math.max(1,userThick), bracketLen, 0},
+			}
+			for i, sp in ipairs(fovSpokes) do
+				local m = marks[i]
+				if m then
+					sp.Visible = true
+					sp.BackgroundColor3 = matColor
+					sp.BackgroundTransparency = matSpokeTransp
+					sp.Size = UDim2.fromOffset(m[3], m[4])
+					sp.Position = UDim2.fromOffset(m[1], m[2])
+					sp.Rotation = 0
+				else
+					sp.Visible = false
+				end
+			end
+
+		elseif style == "Dot Scan" then
+			fovContainer.Size = UDim2.fromOffset(diam, diam)
+			fovStroke.Transparency = 1
+			local dotSize = math.max(3, userThick * 2)
+			for i, sp in ipairs(fovSpokes) do
+				sp.Visible = true
+				local ang = spin + (i / #fovSpokes) * math.pi * 2
+				local px = r + math.cos(ang) * r
+				local py = r + math.sin(ang) * r
+				local scanHighlight = (math.floor(t * 3) % #fovSpokes) == (i - 1)
+				sp.BackgroundColor3 = matColor
+				sp.BackgroundTransparency = scanHighlight and 0 or (matSpokeTransp + 0.3)
+				sp.Size = UDim2.fromOffset(scanHighlight and dotSize * 1.6 or dotSize, scanHighlight and dotSize * 1.6 or dotSize)
+				sp.Position = UDim2.fromOffset(px, py)
+				sp.Rotation = 0
+				local corner = sp:FindFirstChildOfClass("UICorner")
+				if not corner then
+					corner = Instance.new("UICorner")
+					corner.CornerRadius = UDim.new(1, 0)
+					corner.Parent = sp
+				end
+			end
+
+		elseif style == "Hex Radar" then
+			fovStroke.Color = matColor
+			for i, sp in ipairs(fovSpokes) do
+				if i <= 6 then
+					sp.Visible = true
+					sp.BackgroundColor3 = matColor
+					sp.BackgroundTransparency = matSpokeTransp
+					local ang = spin + (i / 6) * math.pi * 2
+					local px = math.cos(ang) * (r - 6)
+					local py = math.sin(ang) * (r - 6)
+					sp.Size = UDim2.fromOffset(10, 2)
+					sp.Position = UDim2.fromOffset(r + px, r + py)
+					sp.Rotation = math.deg(ang)
+				else
+					sp.Visible = false
+				end
+			end
+
+		elseif style == "Crosshair Vortex" then
+			fovStroke.Color = matColor
+			for i, sp in ipairs(fovSpokes) do
+				sp.Visible = true
+				sp.BackgroundColor3 = matColor
+				sp.BackgroundTransparency = matSpokeTransp
+				local ang = spin + (i / #fovSpokes) * math.pi * 2
+				local px = math.cos(ang) * (r * 0.78)
+				local py = math.sin(ang) * (r * 0.78)
+				sp.Size = UDim2.fromOffset(18, 2)
+				sp.Position = UDim2.fromOffset(r + px, r + py)
+				sp.Rotation = math.deg(ang + math.pi * 0.5)
+			end
+
+		else
+			fovStroke.Color = matColor
+			for _, sp in ipairs(fovSpokes) do sp.Visible = false end
+		end
+	else
+		fovContainer.Visible = false
+	end
+
+	if config.cursorEnabled then
+		local sz = tonumber(config.cursorSize) or 38
+		local spin = t * (tonumber(config.cursorSpinSpeed) or 3.4)
+		cursorContainer.Visible = true
+		cursorContainer.Size = UDim2.fromOffset(sz, sz)
+		cursorContainer.Position = UDim2.fromOffset(center.X, center.Y)
+		local half = sz * 0.5
+
+		for _, b in ipairs(cursorBars) do b.Visible = false end
+
+		if config.cursorStyle == "Israel Star" then
+			local triRadius = sz * 0.34
+			for tri = 0, 1 do
+				local baseRot = spin + (tri * math.pi)
+				for edge = 0, 2 do
+					local idx = tri * 3 + edge + 1
+					local b = cursorBars[idx]
+					if b then
+						local a1 = baseRot + (edge / 3) * math.pi * 2 - math.pi * 0.5
+						local a2 = baseRot + ((edge + 1) / 3) * math.pi * 2 - math.pi * 0.5
+						local p1 = Vector2.new(half + math.cos(a1) * triRadius, half + math.sin(a1) * triRadius)
+						local p2 = Vector2.new(half + math.cos(a2) * triRadius, half + math.sin(a2) * triRadius)
+						local mid = (p1 + p2) * 0.5
+						local segLen = math.max(4, (p2 - p1).Magnitude)
+						local ang = math.atan2(p2.Y - p1.Y, p2.X - p1.X)
+						b.Visible = true
+						b.BackgroundColor3 = Color3.fromRGB(55, 165, 255)
+						b.Size = UDim2.fromOffset(segLen, 2.6)
+						b.Position = UDim2.fromOffset(mid.X, mid.Y)
+						b.Rotation = math.deg(ang)
+					end
+				end
+			end
+		elseif config.cursorStyle == "Nvidia Emblem" then
+			for i = 1, 6 do
+				local b = cursorBars[i]
+				if b then
+					b.Visible = true
+					b.BackgroundColor3 = Color3.fromRGB(118, 185, 0)
+					local ang = spin * 1.4 + (i / 6) * math.pi * 2
+					local rad = sz * (0.22 + (i % 2) * 0.18)
+					b.Size = UDim2.fromOffset(sz * 0.45, 3)
+					b.Position = UDim2.fromOffset(half + math.cos(ang) * rad, half + math.sin(ang) * rad)
+					b.Rotation = math.deg(ang + math.pi * 0.35)
+				end
+			end
+		else
+			for i = 1, 2 do
+				local b = cursorBars[i]
+				if b then
+					b.Visible = true
+					b.BackgroundColor3 = Color3.fromHex("B1E4FA")
+					b.Size = UDim2.fromOffset(sz, 2.6)
+					b.Position = UDim2.fromOffset(half, half)
+					b.Rotation = math.deg(spin + (i - 1) * math.pi * 0.5)
+				end
+			end
+		end
+	else
+		cursorContainer.Visible = false
+	end
 end))
-function _0x44B5.targetVelocity(_0xDC97)
-local _0xA05B = _0xDC97.AssemblyLinearVelocity
-local _0xA1B3 = _0x44B5.posHistory[_0xDC97]
-if _0xA1B3 and #_0xA1B3 >= 2 then
-local _0x835F, _0xAE48 = _0xA1B3[1], _0xA1B3[#_0xA1B3]
-local _0x7C64 = _0xAE48.t - _0x835F.t
-if _0x7C64 > 0.05 and os.clock() - _0xAE48.t < 0.1 then
-local _0x15D0 = (_0xAE48.p - _0x835F.p) / _0x7C64if _0x15D0.Magnitude < 120 thenlocal _0xD9BA = _0xA1B3[math.ceil(#_0xA1B3 / 2)]
-if _0xD9BA and _0xD9BA ~= _0x835F and _0xD9BA ~= _0xAE48 then
-local _0x80CA = Vector3.new(_0xD9BA.p.X - _0x835F.p.X, 0, _0xD9BA.p.Z - _0x835F.p.Z) / math.max(_0xD9BA.t - _0x835F.t, 0.01)
-local _0xC046 = Vector3.new(_0xAE48.p.X - _0xD9BA.p.X, 0, _0xAE48.p.Z - _0xD9BA.p.Z) / math.max(_0xAE48.t - _0xD9BA.t, 0.01)
-if _0x80CA.Magnitude > 3 and _0xC046.Magnitude > 3 and _0x80CA.Unit:Dot(_0xC046.Unit) < 0.3 then
-return Vector3.new(_0xC046.X * 0.5, _0x15D0.Y, _0xC046.Z * 0.5)
+
+-- After the last kill-aura target is gone: leave the ragdoll/platform states and drop any sideways
+-- drift that has no key input behind it. Skipped while a feature that moves you on purpose is on.
+function Ux.settleAfterKill()
+	local hum, hrp = safeHum(), safeHRP()
+	if not hum or not hrp or hum.Health <= 0 then return end
+	if state.rcActive or state.noclip or Ux.flingActive then return end
+	pcall(function()
+		if hum.PlatformStand then hum.PlatformStand = false end
+		local st = hum:GetState()
+		if st == Enum.HumanoidStateType.PlatformStanding or st == Enum.HumanoidStateType.Physics
+			or st == Enum.HumanoidStateType.FallingDown or st == Enum.HumanoidStateType.Ragdoll then
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+		if hum.MoveDirection.Magnitude < 0.05 and hum.FloorMaterial ~= Enum.Material.Air then
+			local v = hrp.AssemblyLinearVelocity
+			hrp.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+		end
+	end)
 end
+
+-- Murderer targeting for the gun (Sheriff Silent Aim, auto shoot).
+function Ux.getMurdererPlayer()
+	for name, data in pairs(roles) do
+		if type(data) == "table" and type(data.Role) == "string" then
+			local rl = string.lower(data.Role)
+			if rl == "murderer" or rl == "murd" then
+				local p = Players:FindFirstChild(name)
+				if p and p ~= LocalPlayer then return p end
+			end
+		end
+	end
+	if Murderer and LocalPlayer and Murderer ~= LocalPlayer.Name then
+		local p = Players:FindFirstChild(Murderer)
+		if p then return p end
+	end
+	local fetched = Fetch("Knife")
+	if fetched and LocalPlayer and fetched ~= LocalPlayer.Name then
+		local p = Players:FindFirstChild(fetched)
+		if p then return p end
+	end
+	return nil
 end
-return _0x15D0
+
+Ux.CLOSE_NO_FOV = 30
+
+-- Points on your own body the shot can be considered to come from. Sitting, emotes and low
+-- animations move the gun attachment into the floor or a prop, so a wall check from that single
+-- point can wrongly say "blocked". A shot counts as having a line of sight if any of them sees it.
+function Ux.shooterOrigins(gunPos)
+	local pts = {}
+	if gunPos then table.insert(pts, gunPos) end
+	local char = safeChar()
+	local head = char and char:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then table.insert(pts, head.Position) end
+	local hrp = safeHRP()
+	if hrp then table.insert(pts, hrp.Position + Vector3.new(0, 1.5, 0)) end
+	return pts
 end
+
+function Ux.shooterHasLineOfSight(gunPos, targetPos, targetChar)
+	for _, p in ipairs(Ux.shooterOrigins(gunPos)) do
+		if hasLineOfSight(p, targetPos, targetChar) then return true, p end
+	end
+	return false, nil
 end
+Ux.VIEW_PARTS = { "Head", "UpperTorso", "Torso", "LowerTorso", "HumanoidRootPart" }
+
+-- Is any main body part of this character on screen and in front of the camera, and how far is
+-- the closest one from the aim center (pixels).
+function Ux.targetScreenInfo(char)
+	local cam = workspace.CurrentCamera
+	if not cam or not char then return false, math.huge end
+	local center = getAimScreenCenter()
+	local inView, best = false, math.huge
+	for _, name in ipairs(Ux.VIEW_PARTS) do
+		local part = char:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			local sp, onScreen = cam:WorldToViewportPoint(part.Position)
+			if onScreen and sp.Z > 0 then
+				inView = true
+				local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+				if d < best then best = d end
+			end
+		end
+	end
+	return inView, best
 end
-return _0xA05B
-endfunction _0x44B5.sweepShot(_0x047D, _0x3A51, _0x9221, clampToShooter)
-local _0xA41B = _0x047D.Parent
-local _0xAD43 = _0xA41B and (_0xA41B:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) or _0xA41B:FindFirstChild(string.char(84,111,114,115,111))) or _0x047D
-local _0x62BD = _0xAD43.Position
-local _0xAB08 = _0x44B5.targetVelocity(_0x047D)
-local _0x5DBF = (math.abs(_0xAB08.Y) > 4) and math.clamp(_0xAB08.Y, -50, 50) * 0.6 or 0
-local _0xEA99 = Vector3.new(_0xAB08.X, _0x5DBF, _0xAB08.Z)
-local _0x13FF = _0xEA99.Magnitude
-_0x44B5.lastShotTarget = _0xA41B and _0x41E6:GetPlayerFromCharacter(_0xA41B)
-local _0x6B3F, _0x4DB2
-local _0x8299 = _0x44B5.SWEEP_BACK
-if _0x13FF >= _0x44B5.SWEEP_MIN_SPEED and _0x13FF < 200 then
-_0x6B3F = _0xEA99.Unit
-_0x4DB2 = math.clamp(_0x13FF * (_0x421E() + 0.1), _0x44B5.SWEEP_FWD, 10)
-else
-local _0x75B2 = _0x1DA7()
-local _0x4606 = _0x75B2 and _0x75B2.Position or _0x9221.Position
-local _0xE5A6 = Vector3.new(_0x62BD.X - _0x4606.X, 0, _0x62BD.Z - _0x4606.Z)
-_0x6B3F = (_0xE5A6.Magnitude > 0.1) and _0xE5A6.Unit or _0x047D.CFrame.LookVector
-_0x4DB2 = 1.5
-if clampToShooter and _0xE5A6.Magnitude > 0.1 then_0x8299 = math.clamp(_0xE5A6.Magnitude - 0.5, 1.3, _0x44B5.SWEEP_BACK)
+
+-- Shot built the way the Blatant shooter builds it (the one that hits): the shot starts 1.5 studs above the
+-- murderer's root and ends at his predicted torso. Returns originCFrame, targetPosition.
+function Ux.tpShot(plr, predPos)
+	local char = plr and plr.Character
+	local mHRP = char and char:FindFirstChild("HumanoidRootPart")
+	if not mHRP then return nil, nil end
+	local aim = predPos or resolveTargetPosition(plr, config.silentAimLead, true) or mHRP.Position
+	local cur = Ux.currentTorsoPos(plr)
+	local maxLead = tonumber(config.tpShotMaxLead) or 8
+	if cur and (aim - cur).Magnitude > maxLead then
+		aim = cur + (aim - cur).Unit * maxLead
+	end
+	local attach = mHRP:FindFirstChild("RootAttachment")
+	local originCF = attach and (attach.WorldCFrame * CFrame.new(0, 1.5, 0)) or (mHRP.CFrame * CFrame.new(0, 1.5, 0))
+	return originCF, aim
 end
+
+-- Which shot style Silent Aim uses for this target. modeOverride lets Auto Shoot ask for the gun-origin style.
+function Ux.useTpShot(plr, modeOverride)
+	if modeOverride == "Gun Origin" then return false end
+	if state.bulletTp then return true end
+	local mode = modeOverride or config.silentAimMode
+	if mode == "Gun Origin" then return false end
+	if mode ~= "Hybrid" then return true end
+	-- Hybrid: the TP shot where the plain shot misses most (close, airborne, fast), the plain shot otherwise
+	local hrp = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return true end
+	local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+	local me = safeHRP()
+	local dist = me and (hrp.Position - me.Position).Magnitude or 0
+	local vel = Ux.targetVelocity(hrp)
+	local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+	local airborne = hum and hum.FloorMaterial == Enum.Material.Air
+	return dist <= 40 or airborne == true or speed > 22
 end
-local _0x1A68 = _0x62BD - _0x6B3F * _0x8299
-local _0x015C = _0x62BD + _0x6B3F * _0x4DB2
-_0x44B5.lastShotInfo = string.format(string.char(115,112,101,101,100,32,37,46,49,102,44,32,97,104,101,97,100,32,37,46,49,102,44,32,114,116,116,32,37,46,48,102,32,109,115), _0x13FF, _0x4DB2, _0x421E() * 1000)
-return CFrame.lookAt(_0x1A68, _0x015C), _0x015C, true
+
+-- wallCheck: needs a clear line of sight from you.
+-- respectFov: beyond Ux.CLOSE_NO_FOV studs he must be inside the FOV circle (x1.25 tolerance).
+-- requireView: he must be on screen, except close targets when allowBehindClose is set.
+-- strictFov: Bullet TP rule, he must be inside the FOV circle at any distance.
+function Ux.getMurdererAimTarget(wallCheck, leadSec, respectFov, requireView, strictFov, allowBehindClose)
+	local murd = Ux.getMurdererPlayer()
+	if not murd or not IsAlive(murd, roles) then return nil, nil end
+	local cam = workspace.CurrentCamera
+	if not cam then return nil, nil end
+	local predPos, hrp = resolveTargetPosition(murd, leadSec, true)
+	if not predPos or not hrp then return nil, nil end
+	local originPos = (safeHRP() and safeHRP().Position) or cam.CFrame.Position
+	if wallCheck and not Ux.shooterHasLineOfSight(originPos, predPos, murd.Character) then return nil, nil end
+
+	local close = (hrp.Position - originPos).Magnitude <= Ux.CLOSE_NO_FOV
+	local inView, circleDist = false, math.huge
+	if requireView or respectFov or strictFov then
+		inView, circleDist = Ux.targetScreenInfo(murd.Character)
+	end
+	if strictFov then
+		if not inView or circleDist > getEffectiveFovRadius(true) then return nil, nil end
+	else
+		if requireView and not inView and not (allowBehindClose and close) then return nil, nil end
+		if respectFov and not close then
+			if not inView or circleDist > getEffectiveFovRadius(true) * 1.25 then return nil, nil end
+		end
+	end
+	return murd, predPos
 end
-function _0x44B5.logShotSent()
-local _0xF782 = os.clock()
-if _0xF782 - (_0x44B5.shotSentLogAt or 0) < 0.8 then return end
-_0x44B5.shotSentLogAt = _0xF782
-_0xDD01(string.char(91,117,100,97,93,32,103,117,110,32,115,104,111,116,32,114,101,100,105,114,101,99,116,101,100,58,32).. tostring(_0x44B5.lastShotInfo))
-local _0xD46A, _0xD89A = _0x44B5.lastShotTarget, _0x44B5.lastShotInfo
-if _0xD46A then
-task.delay(1.2, function()
-local _0x79A1 = _0x949C(_0xD46A, _0x8FDE) andstring.char(77,73,83,83,32,40,116,97,114,103,101,116,32,115,116,105,108,108,32,97,108,105,118,101,41)orstring.char(72,73,84,32,40,116,97,114,103,101,116,32,100,111,119,110,41)_0xDD01(string.char(91,117,100,97,93,32,115,104,111,116,32,114,101,115,117,108,116,58,32).. _0x79A1 ..string.char(32,124,32).. tostring(_0xD89A))
-end)
+
+-- ===== Knife Silent Aim + Knife TP (FOV Stab & Throw Kill Through Walls) =====
+function Ux.warnOnce(key, msg)
+	Ux.warned = Ux.warned or {}
+	if Ux.warned[key] then return end
+	Ux.warned[key] = true
+	safeWarn(msg)
 end
+
+function Ux.isThrowRemoteName(name)
+	local n = string.lower(tostring(name))
+	return n:find("throw", 1, true) ~= nil
+		or n:find("toss", 1, true) ~= nil
+		or n:find("launch", 1, true) ~= nil
+		or n:find("projectile", 1, true) ~= nil
+		or n:find("knife", 1, true) ~= nil
 end
-local function _0x8B05(_0xD9F1, _0x3A51, blatant, forceTp)
-if not _0xD9F1 or not _0x3A51 or not _0xD9F1.Character then return false end
-local _0x047D = _0xD9F1.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if not _0x047D then return false end
-local _0x092E = _0xEF55(string.char(71,117,110)) or (_0x526D() and _0x526D():FindFirstChild(string.char(71,117,110)))
-if not _0x092E then return false end
-local _0xE751 = _0x092E:FindFirstChild(string.char(72,97,110,100,108,101))
-if _0xE751 then
-local _0x07A6 = _0xE751:FindFirstChild(string.char(82,101,108,111,97,100))
-if _0x07A6 and _0x07A6:IsA(string.char(83,111,117,110,100)) and _0x07A6.Playing then return false end
+
+function Ux.findKnifeThrowRemote(knife)
+	if not knife then return nil end
+	local learned = Ux.learnedKnifeRemote
+	if learned and learned.Parent and learned:IsDescendantOf(knife) then
+		return learned
+	end
+	for _, d in ipairs(knife:GetDescendants()) do
+		if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction")) and d.Name ~= "HandleTouched" and Ux.isThrowRemoteName(d.Name) then
+			return d
+		end
+	end
+	for _, d in ipairs(knife:GetDescendants()) do
+		if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction")) and d.Name ~= "HandleTouched" then
+			return d
+		end
+	end
+	return nil
 end
-local _0xD045 = _0x08C4(_0x092E)
-if not _0xD045 then return false end
-local _0x9221, _0x7B68
-if blatant or forceTp or _0xC217.bulletTp then
-local _0xDB0D, _0x3436 = _0x44B5.tpShot(_0xD9F1, _0x3A51)
-if not _0xDB0D then return false end
-_0x9221, _0x7B68 = _0xDB0D, CFrame.new(_0x3436)
-else
-_0x9221 = _0xF933(nil)
-_0x7B68 = CFrame.new(_0x3A51)
-local _0x7BF2, _0xDB0D, _0x3436 = pcall(_0x44B5.buildShot, _0xD9F1, _0x3A51, _0x9221,string.char(71,117,110,32,79,114,105,103,105,110))
-if _0x7BF2 and _0xDB0D and _0x3436 then
-_0x9221, _0x7B68 = _0xDB0D, CFrame.new(_0x3436)
-else
-_0x7B68 = CFrame.new(_0x44B5.extendPast(_0x9221.Position, _0x3A51))
+
+function Ux.findKnifeDamageRemote(knife)
+	if not knife then return nil end
+	local events = knife:FindFirstChild("Events")
+	local ht = events and events:FindFirstChild("HandleTouched")
+	if ht and (ht:IsA("RemoteEvent") or ht:IsA("RemoteFunction")) then
+		return ht
+	end
+	for _, d in ipairs(knife:GetDescendants()) do
+		if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction")) and string.lower(d.Name):find("touch", 1, true) then
+			return d
+		end
+	end
+	return nil
 end
+
+function Ux.buildKnifeArgs(originPos, aimPos)
+	local shape = Ux.knifeShape
+	if not shape then return nil, 0 end
+	local aimIdx = 0
+	for i = #shape, 1, -1 do
+		if shape[i] == "CFrame" or shape[i] == "Vector3" then
+			aimIdx = i
+			break
+		end
+	end
+	local args = {}
+	for i, ty in ipairs(shape) do
+		local pos = (i == aimIdx) and aimPos or originPos
+		if ty == "CFrame" then
+			if i ~= aimIdx and (aimPos - pos).Magnitude > 0.05 then
+				args[i] = CFrame.lookAt(pos, aimPos)
+			else
+				args[i] = CFrame.new(pos)
+			end
+		else
+			args[i] = pos
+		end
+	end
+	return args, #shape
 end
-pcall(function()
-if _0xD045:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-_0xD045:FireServer(_0x9221, _0x7B68)
-elseif _0xD045:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110)) then
-_0xD045:InvokeServer(_0x9221, _0x7B68)
+
+Ux.KNIFE_SPEED_DEFAULT = 100
+Ux.KNIFE_SNAP = 3
+Ux.KNIFE_HIT_RADIUS = 4
+function Ux.getKnifeSpeed()
+	local o = tonumber(config.knifeSpeed) or 0
+	if o > 0 then return o end
+	return Ux.learnedKnifeSpeed or Ux.KNIFE_SPEED_DEFAULT
 end
-end)
-_0x44B5.logShotSent()
-return true
-end_0x44B5.aim = { _0xD99B = nil, gunOrigin = nil, knifePos = nil, knifeTarget = nil, _0xB409 = 0, _0x9221 = nil }
-_0x44B5.hookRemotes = {}
-_0x44B5.lastShotSeen = 0
-_0x44B5.loggedShapes = {}
-function _0x44B5.refreshHookRemotes()
-local _0xE773 = {}
-local _0x70E2 = {}
-local _0xA41B = _0x526D()
-local _0x04BC = _0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(66,97,99,107,112,97,99,107))
-if _0xA41B then table.insert(_0x70E2, _0xA41B) end
-if _0x04BC then table.insert(_0x70E2, _0x04BC) end
-for _0xB7B4, _0xEBFC in ipairs(_0x70E2) do
-local _0x092E = _0xEBFC:FindFirstChild(string.char(71,117,110))
-if _0x092E then
-local _0x58C7 = _0x08C4(_0x092E)
-if _0x58C7 then _0xE773[_0x58C7] =string.char(103,117,110)end
+
+function Ux.interceptPosition(plr, originPos)
+	local char = plr and plr.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return nil, nil end
+	local upper = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or hrp
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local base = upper.Position + Vector3.new(0, 0.25, 0)
+	local vel = hrp.AssemblyLinearVelocity or Vector3.zero
+	local flat = Vector3.new(vel.X, 0, vel.Z)
+	if flat.Magnitude < 1.2 and hum and hum.MoveDirection.Magnitude > 0.05 then
+		local ws = (hum.WalkSpeed > 0) and hum.WalkSpeed or 16
+		flat = hum.MoveDirection.Unit * ws
+	end
+	local v = Vector3.new(flat.X, math.clamp(vel.Y, -30, 30) * 0.4, flat.Z)
+	local ping = config.silentAimPingComp and math.clamp(getNetworkRttSeconds() * 0.5, 0, 0.35) or 0
+	local extra = math.clamp(tonumber(config.knifeLead) or 0, 0, 0.6)
+	local speed = math.max(10, Ux.getKnifeSpeed())
+	local aligned = config.knifeOriginAlign == true
+	local t = 0
+	for _ = 1, 5 do
+		local p = base + v * (t + ping + extra)
+		local dist = aligned and Ux.KNIFE_SNAP or (p - originPos).Magnitude
+		t = math.min(dist / speed, 1.5)
+	end
+	return base + v * (t + ping + extra), hrp
 end
-local _0x439E = _0xEBFC:FindFirstChild(string.char(75,110,105,102,101))
-if _0x439E then
-local _0xF143, _0x0FAF = {}, {}
-for _0xB7B4, _0x7B1B in ipairs(_0x439E:GetDescendants()) do
-if (_0x7B1B:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0x7B1B:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110))) and _0x7B1B.Name ~=string.char(72,97,110,100,108,101,84,111,117,99,104,101,100)then
-table.insert(_0xF143, _0x7B1B)
-if _0x44B5.isThrowRemoteName(_0x7B1B.Name) then table.insert(_0x0FAF, _0x7B1B) end
+
+function Ux.getKnifeAimTarget()
+	local cam = workspace.CurrentCamera
+	if not cam then return nil, nil end
+	local hrp = safeHRP()
+	local originPos = hrp and (hrp.Position + Vector3.new(0, 1.5, 0)) or cam.CFrame.Position
+	local center = getAimScreenCenter()
+	local maxR = config.knifeFovOnly and math.max(10, tonumber(config.fovRadius) or 150) or math.huge
+	local bestPlr, bestPos, bestD = nil, nil, math.huge
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and IsAlive(plr, roles) then
+			local pos = Ux.interceptPosition(plr, originPos)
+			if pos then
+				local sp, onScreen = cam:WorldToViewportPoint(pos)
+				if onScreen and sp.Z > 0 then
+					local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+					if d <= maxR and d < bestD and ((not config.knifeWallCheck) or hasLineOfSight(originPos, pos, plr.Character)) then
+						bestPlr, bestPos, bestD = plr, pos, d
+					end
+				end
+			end
+		end
+	end
+	return bestPlr, bestPos
 end
+
+-- Knife TP Target: targets anyone inside your FOV (even behind walls), with fallback if FOV has no target
+function Ux.getKnifeTpTarget()
+	local plr, pos = findBestTargetInFov(false, config.knifeLead, true)
+	if plr and pos then return plr, pos end
+	plr, pos = findBestTargetInFov(false, config.knifeLead, false)
+	if plr and pos then return plr, pos end
+	return nil, nil
 end
-local _0x58AC = #_0x0FAF > 0
-for _0xB7B4, _0x7B1B in ipairs(_0x58AC and _0x0FAF or _0xF143) do
-_0xE773[_0x7B1B] = _0x58AC andstring.char(107,110,105,102,101)orstring.char(107,110,105,102,101,65,110,121)end
+
+-- Get all alive targets currently inside the user's FOV circle (even behind walls)
+function Ux.getAllTargetsInFov()
+	local cam = workspace.CurrentCamera
+	if not cam then return {} end
+	local center = getAimScreenCenter()
+	local maxR = math.max(10, tonumber(config.fovRadius) or 150)
+	local list = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and IsAlive(plr, roles) then
+			local predPos, hrp = resolveTargetPosition(plr, config.knifeLead, true)
+			if predPos and hrp then
+				local sp, onScreen = cam:WorldToViewportPoint(predPos)
+				if onScreen and sp.Z > 0 then
+					local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+					if d <= maxR then
+						table.insert(list, { plr = plr, pos = predPos, dist = d })
+					end
+				end
+			end
+		end
+	end
+	table.sort(list, function(a, b) return a.dist < b.dist end)
+	return list
 end
+
+-- Knife TP guaranteed hit: fires HandleTouched + firetouchinterest directly onto target(s) even behind walls
+function Ux.guaranteeKnifeHit(targetPlr, knife)
+	if not targetPlr or not targetPlr.Character then return end
+	local tChar = targetPlr.Character
+	local tHRP = tChar:FindFirstChild("HumanoidRootPart")
+	local tUpper = tChar:FindFirstChild("UpperTorso") or tChar:FindFirstChild("Torso") or tHRP
+	if not tHRP then return end
+
+	knife = knife or (safeChar() and safeChar():FindFirstChild("Knife"))
+	local handle = knife and knife:FindFirstChild("Handle")
+	local dmgRem = Ux.findKnifeDamageRemote(knife)
+
+	if dmgRem and dmgRem:IsA("RemoteEvent") then
+		pcall(function() dmgRem:FireServer(tUpper) end)
+		pcall(function() dmgRem:FireServer(tHRP) end)
+	end
+	if fire_touch and handle then
+		pcall(function()
+			fire_touch(tUpper, handle, 0)
+			fire_touch(tUpper, handle, 1)
+			fire_touch(tHRP, handle, 0)
+			fire_touch(tHRP, handle, 1)
+		end)
+	end
 end
-_0x44B5.hookRemotes = _0xE773
-endfunction _0x44B5.silentAimTarget()
-if _0xC217.bulletTp thenlocal _0x4B80, _0xF69A, _0x15D0 = pcall(_0x44B5.getMurdererAimTarget, false, _0x5B41.silentAimLead, false, true, true)
-if _0x4B80 and _0xF69A and _0x15D0 then return _0xF69A, _0x15D0 endif not _0x44B5.getMurdererPlayer() then
-local _0x847C, _0x3CBA, _0xE07A = pcall(_0x1BB8, false, _0x5B41.silentAimLead, true)
-if _0x847C and _0x3CBA and _0xE07A then return _0x3CBA, _0xE07A end
+
+-- Stabbing / swinging with Knife TP kills anyone inside FOV (even behind walls)
+function Ux.executeKnifeTpStab(knife)
+	if not state.knifeTp then return end
+	local char = safeChar()
+	knife = knife or (char and char:FindFirstChild("Knife"))
+	if not knife then return end
+
+	local inFov = Ux.getAllTargetsInFov()
+	if #inFov > 0 then
+		for _, item in ipairs(inFov) do
+			Ux.guaranteeKnifeHit(item.plr, knife)
+		end
+	else
+		local targetPlr = Ux.getKnifeTpTarget()
+		if targetPlr then
+			Ux.guaranteeKnifeHit(targetPlr, knife)
+		end
+	end
 end
-return nil, nil
+
+local function executeKnifeThrow(blatant)
+	local now = os.clock()
+	if now - (Ux.lastKnifeTap or 0) < 0.22 then return false end
+	local char = safeChar()
+	local hrp = safeHRP()
+	if not char or not hrp then return false end
+
+	local targetPlr, predPos
+	if blatant then
+		targetPlr, predPos = Ux.getKnifeTpTarget()
+	else
+		targetPlr, predPos = Ux.getKnifeAimTarget()
+	end
+	if not targetPlr or not predPos then return false end
+
+	local knife = char:FindFirstChild("Knife") or Equip("Knife")
+	if not knife then return false end
+	local remote = Ux.findKnifeThrowRemote(knife)
+
+	Ux.lastKnifeTap = now
+	Ux.lastThrowAt, Ux.lastThrowTarget = os.clock(), targetPlr
+
+	if blatant then
+		pcall(function()
+			hrp.CFrame = CFrame.lookAt(hrp.Position, Vector3.new(predPos.X, hrp.Position.Y, predPos.Z))
+		end)
+	end
+
+	local handle = knife:FindFirstChild("Handle")
+	local handPos = handle and handle.Position or (hrp.Position + Vector3.new(0, 1.5, 0))
+	local originPos = handPos
+	if (not blatant) and config.knifeOriginAlign then
+		local to = predPos - handPos
+		if to.Magnitude > Ux.KNIFE_SNAP + 0.5 then
+			originPos = predPos - to.Unit * Ux.KNIFE_SNAP
+		end
+	end
+
+	local learned = remote and Ux.knifeShape and Ux.learnedKnifeRemote == remote
+	if learned then
+		local args, n = Ux.buildKnifeArgs(originPos, predPos)
+		if args then
+			if remote:IsA("RemoteEvent") then
+				pcall(function() remote:FireServer(table.unpack(args, 1, n)) end)
+			else
+				task.spawn(function() pcall(function() remote:InvokeServer(table.unpack(args, 1, n)) end) end)
+			end
+		end
+	elseif remote and blatant and remote:IsA("RemoteEvent") then
+		pcall(function() remote:FireServer(CFrame.new(handPos, predPos), predPos) end)
+		pcall(function() knife:Activate() end)
+	else
+		pcall(function() knife:Activate() end)
+	end
+
+	if blatant then
+		Ux.executeKnifeTpStab(knife)
+		task.spawn(function()
+			for _ = 1, 6 do
+				if not isCurrentRun() or not state.knifeTp then break end
+				if not IsAlive(targetPlr, roles) then break end
+				Ux.guaranteeKnifeHit(targetPlr, knife)
+				task.wait(0.05)
+			end
+		end)
+	end
+	return true
 end
-local _0x4B80, _0xF69A, _0x15D0 = pcall(_0x44B5.getMurdererAimTarget, _0x5B41.silentAimWallCheck == true, _0x5B41.silentAimLead,
-_0x5B41.silentAimFovOnly == true, true, false, _0x5B41.silentAimBehind ~= false)
-if _0x4B80 and _0xF69A and _0x15D0 then return _0xF69A, _0x15D0 end
-return nil, nil
-endfunction _0x44B5.extendPast(_0xFF2D, _0xB000)
-local _0x7B1B = _0xB000 - _0xFF2D
-if _0x7B1B.Magnitude < 0.5 then return _0xB000 end
-return _0xB000 + _0x7B1B.Unit * 4
-endfunction _0x44B5.currentTorsoPos(_0x8F16)
-local _0xA41B = _0x8F16 and _0x8F16.Character
-local _0xAD43 = _0xA41B and (_0xA41B:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) or _0xA41B:FindFirstChild(string.char(84,111,114,115,111)) or _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116)))
-return _0xAD43 and (_0xAD43.Position + Vector3.new(0, 0.25, 0)) or nil
-endfunction _0x44B5.hedgeAim(_0xFF2D, curPos, _0x3A51)
-if not curPos then return _0x3A51, 0 end
-local _0xDC19 = curPos - _0xFF2D
-if _0xDC19.Magnitude < 0.5 then return _0x3A51, 0 end
-local _0x1D30 = _0xDC19.Unit
-local _0x5B57 = _0x3A51 - curPos
-local _0x361C = _0x1D30 * _0x5B57:Dot(_0x1D30)
-local _0xAD9C = _0x5B57 - _0x361C
-local _0xD9BA = _0xAD9C.Magnitude
-if _0xD9BA < 0.05 then return _0x3A51, 0 end
-local _0xA1B3 = math.clamp(tonumber(_0x5B41.silentAimHitHalfWidth) or 1.5, 0.5, 4)local _0x3EA7 = Vector3.new(0, _0xAD9C.Y, 0)
-local _0x3CAB = _0xAD9C - _0x3EA7
-local _0x6D92 = _0x3CAB.Magnitude
-local _0xE1E5 = curPos + _0x361C + _0x3EA7
-if _0x6D92 > 0.05 then
-_0xE1E5 = _0xE1E5 + _0x3CAB.Unit * (_0x6D92 - math.min(_0x6D92 * 0.5, _0xA1B3 * 0.8))
+
+-- Hook Knife tool Activated (stab/swing) so stabbing with Knife TP kills everyone in FOV
+local hookedKnives = setmetatable({}, { __mode = "k" })
+local function attachKnifeTpListener(char)
+	if not char then return end
+	local function hookTool(t)
+		if t and t:IsA("Tool") and string.find(string.lower(t.Name), "knife", 1, true) and not hookedKnives[t] then
+			hookedKnives[t] = true
+			t.Activated:Connect(function()
+				if isCurrentRun() and state.knifeTp then
+					Ux.executeKnifeTpStab(t)
+					local targetPlr = Ux.getKnifeTpTarget()
+					if targetPlr then
+						Ux.lastThrowAt, Ux.lastThrowTarget = os.clock(), targetPlr
+						task.spawn(function()
+							for _ = 1, 5 do
+								if not isCurrentRun() or not state.knifeTp then break end
+								if not IsAlive(targetPlr, roles) then break end
+								Ux.guaranteeKnifeHit(targetPlr, t)
+								task.wait(0.05)
+							end
+						end)
+					end
+				end
+			end)
+		end
+	end
+	for _, c in ipairs(char:GetChildren()) do hookTool(c) end
+	char.ChildAdded:Connect(hookTool)
 end
-if (_0xE1E5 - _0xFF2D).Magnitude < 1.5 then _0xE1E5 = curPos end
-return _0xE1E5, _0xD9BA
-endfunction _0x44B5.trySweepAssist(_0x8F16, gunOrigin)
-_0x44B5.sweepSkip = nil
-if _0x5B41.silentAimSweep == false then _0x44B5.sweepSkip =string.char(116,117,114,110,101,100,32,111,102,102)return nil end
-local _0xA41B = _0x8F16 and _0x8F16.Character
-local _0x047D = _0xA41B and _0xA41B:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if not _0x047D then _0x44B5.sweepSkip =string.char(110,111,32,116,97,114,103,101,116,32,98,111,100,121)return nil end
-local _0xD99B = gunOrigin.Position
-local _0x2C8C = math.clamp(tonumber(_0x5B41.silentAimSweepDist) or 15, 5, 500)
-if (_0x047D.Position - _0xD99B).Magnitude > _0x2C8C then _0x44B5.sweepSkip =string.char(111,117,116,32,111,102,32,114,97,110,103,101)return nil end
-local _0x6045 = _0x44B5.currentTorsoPos(_0x8F16) or _0x047D.Position
-local _0xDB0D, _0x3436 = _0x44B5.sweepShot(_0x047D, _0x6045, gunOrigin, true)
-local _0x1A68 = _0xDB0D.Position
-local _0x3BD5 = false
-for _0xB7B4, _0xF69A in ipairs(_0x44B5.shooterOrigins(_0xD99B)) do
-if _0xEA7E(_0xF69A, _0x6045, _0xA41B) and _0xEA7E(_0xF69A, _0x1A68, _0xA41B) then
-_0x3BD5 = true
-break
-end
-end
-if not _0x3BD5 then _0x44B5.sweepSkip =string.char(119,97,108,108,32,98,101,116,119,101,101,110,32,121,111,117,32,97,110,100,32,104,105,109)return nil end
-if not _0xEA7E(_0x1A68, _0x3436, _0xA41B) then _0x44B5.sweepSkip =string.char(119,97,108,108,32,97,108,111,110,103,32,116,104,101,32,115,104,111,116,32,112,97,116,104)return nil end
-return _0xDB0D, _0x3436
-end
-function _0x44B5.buildShot(_0x8F16, _0xB000, gameOrigin, modeOverride)
-_0x44B5.lastShotTarget = _0x8F16
-if _0x8F16 and _0x44B5.useTpShot(_0x8F16, modeOverride) then
-local _0x46E5, _0xB409 = _0x44B5.tpShot(_0x8F16, _0xB000)
-if _0x46E5 and _0xB409 then
-_0x44B5.lastShotInfo = string.format(string.char(84,80,32,115,104,111,116,32,40,111,114,105,103,105,110,32,97,116,32,116,104,101,32,116,97,114,103,101,116,41,44,32,114,116,116,32,37,46,48,102,32,109,115), _0x421E() * 1000)
-return _0x46E5, _0xB409
-end
-end
-local _0x8B59 = (typeof(gameOrigin) ==string.char(67,70,114,97,109,101)) and gameOrigin or _0xF933(nil)
-if _0x8F16 then
-local _0x306D, _0x5DA1, _0x50AC = pcall(_0x44B5.trySweepAssist, _0x8F16, _0x8B59)
-if _0x306D and _0x5DA1 and _0x50AC then
-_0x44B5.lastShotInfo =string.char(115,119,101,101,112,32,97,115,115,105,115,116,32,124,32).. tostring(_0x44B5.lastShotInfo)
-return _0x5DA1, _0x50AC
-end
-end
-if _0x8F16 then
-local _0x6045 = _0x44B5.currentTorsoPos(_0x8F16)
-if _0x6045 and not _0xEA7E(_0x8B59.Position, _0x6045, _0x8F16.Character) then
-local _0xCF9E, _0xF69A = _0x44B5.shooterHasLineOfSight(nil, _0x6045, _0x8F16.Character)
-if _0xCF9E and _0xF69A then _0x8B59 = CFrame.lookAt(_0xF69A, _0x6045) end
-end
-end
-local _0xEFB4 = 0
-if _0x8F16 then
-_0xB000, _0xEFB4 = _0x44B5.hedgeAim(_0x8B59.Position, _0x44B5.currentTorsoPos(_0x8F16), _0xB000)
-end
-local _0x258C = (_0xB000 - _0x8B59.Position).Magnitude
-local _0x9935 =string.char(117,110,107,110,111,119,110)if _0x8F16 and _0x8F16.Character then
-_0x9935 = _0xEA7E(_0x8B59.Position, _0xB000, _0x8F16.Character) andstring.char(99,108,101,97,114)orstring.char(66,76,79,67,75,69,68,32,98,121,32,97,32,119,97,108,108)end
-if _0x8F16 then _0xB000 = _0x44B5.extendPast(_0x8B59.Position, _0xB000) end
-_0x44B5.lastShotInfo = string.format(string.char(112,108,97,105,110,32,115,104,111,116,32,40,115,119,101,101,112,32,115,107,105,112,112,101,100,58,32,37,115,41,44,32,100,105,115,116,97,110,99,101,32,37,46,48,102,32,115,116,117,100,115,44,32,108,105,110,101,32,111,102,32,115,105,103,104,116,32,37,115,44,32,108,97,116,101,114,97,108,32,108,101,97,100,32,37,46,49,102,32,115,116,117,100,115,44,32,114,116,116,32,37,46,48,102,32,109,115),
-tostring(_0x44B5.sweepSkip orstring.char(110,47,97)), _0x258C, _0x9935, _0xEFB4, _0x421E() * 1000)
-return _0x8B59, _0xB000
-end
-function _0x44B5.tapWorldPoint(screenPos)
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A or typeof(screenPos) ~=string.char(86,101,99,116,111,114,50)then return nil end
-local _0xA1A6 = _0x8C8A:ViewportPointToRay(screenPos.X, screenPos.Y)
-local _0xBBA3 = RaycastParams.new()
-_0xBBA3.FilterType = Enum.RaycastFilterType.Exclude
-local _0xA41B = _0x526D()
-_0xBBA3.FilterDescendantsInstances = _0xA41B and { _0xA41B } or {}
-local _0xB49C = workspace:Raycast(_0xA1A6.Origin, _0xA1A6.Direction * 500, _0xBBA3)
-return _0xB49C and _0xB49C.Position or (_0xA1A6.Origin + _0xA1A6.Direction * 500)
-endfunction _0x44B5.screenCenterWorldPoint()
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A then return nil end
-return _0x44B5.tapWorldPoint(_0x9A63())
-end
-function _0x44B5.fireGunShot(_0x8F16, _0xB000)
-local _0xA41B = _0x526D()
-local _0x092E = _0xEF55(string.char(71,117,110)) or (_0xA41B and _0xA41B:FindFirstChild(string.char(71,117,110)))
-if not _0x092E then return false,string.char(103,117,110,32,110,111,116,32,102,111,117,110,100)end
-if _0x092E.Parent ~= _0xA41B then
-local _0x1E8C = os.clock() + 0.5
-while _0x092E.Parent ~= _0xA41B and os.clock() < _0x1E8C do task.wait() end
-if _0x092E.Parent ~= _0xA41B then return false,string.char(103,117,110,32,100,105,100,32,110,111,116,32,101,113,117,105,112)end
-task.wait(0.1)
-end
-local _0xE751 = _0x092E:FindFirstChild(string.char(72,97,110,100,108,101))
-local _0x07A6 = _0xE751 and _0xE751:FindFirstChild(string.char(82,101,108,111,97,100))
-if _0x07A6 and _0x07A6:IsA(string.char(83,111,117,110,100)) and _0x07A6.Playing then return false,string.char(103,117,110,32,105,115,32,114,101,108,111,97,100,105,110,103)end
-local _0xD045 = _0x08C4(_0x092E)
-if not _0xD045 then return false,string.char(115,104,111,111,116,32,114,101,109,111,116,101,32,110,111,116,32,102,111,117,110,100)end
-local _0x8B59, _0xD46A = _0x44B5.buildShot(_0x8F16, _0xB000, nil)
-local _0x7B68 = CFrame.new(_0xD46A)
-if _0xD045:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-_0xD045:FireServer(_0x8B59, _0x7B68)
-else
-_0xD045:InvokeServer(_0x8B59, _0x7B68)
-end
-_0x44B5.logShotSent()
-return true
-end
-function _0x44B5.looksLikeGunShoot(_0x9B87)
-local _0x4B80, _0xA58E = pcall(function()
-local _0x896B = string.lower(_0x9B87.Name)
-if not (_0x896B:find(string.char(115,104,111,111,116), 1, true) or _0x896B:find(string.char(102,105,114,101), 1, true)) then return false end
-if not (_0x9B87:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) or _0x9B87:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110))) then return false end
-local _0x092E = _0x9B87:FindFirstAncestor(string.char(71,117,110))
-if not _0x092E or not _0x092E:IsA(string.char(84,111,111,108)) then return false end
-local _0x04BC = _0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(66,97,99,107,112,97,99,107))
-if _0x092E.Parent ~= _0x526D() and not (_0x04BC and _0x092E.Parent == _0x04BC) then return false end
-return _0x08C4(_0x092E) == _0x9B87
-end)
-return _0x4B80 and _0xA58E == true
-end
-function _0x44B5.logShotNotRedirected(reason)
-local _0xF782 = os.clock()
-if _0xF782 - (_0x44B5.shotLogAt or 0) < 0.8 then return end
-_0x44B5.shotLogAt = _0xF782
-_0xDD01(string.char(91,117,100,97,93,32,103,117,110,32,115,104,111,116,32,78,79,84,32,114,101,100,105,114,101,99,116,101,100,58,32).. reason)
-end
-function _0x44B5.installAimHook()
-if _0x1442 then return true end
-if not _0xF37D then return false end
-if type(getnamecallmethod) ~=string.char(102,117,110,99,116,105,111,110)then
-_0x44B5.warnOnce(string.char(110,99),string.char(91,117,100,97,93,32,103,101,116,110,97,109,101,99,97,108,108,109,101,116,104,111,100,32,105,115,32,110,111,116,32,97,118,97,105,108,97,98,108,101,32,105,110,32,116,104,105,115,32,101,120,101,99,117,116,111,114))
-return false
-end
-_0x1442 = true
-local _0xE3F7, _0x5C24 = pcall(function()
-local _0x2B2B
-local _0x412A = (type(setnamecallmethod) ==string.char(102,117,110,99,116,105,111,110)) and setnamecallmethod or nillocal function _0xEC53(self, _0xD9BA, ...)
-if _0x412A then
-_0x412A(_0xD9BA)
-return _0x2B2B(self, ...)
-end
-return self[_0xD9BA](self, ...)
-end
-_0x2B2B = _0xF37D(game,string.char(95,95,110,97,109,101,99,97,108,108), _0x9491(function(self, ...)
-local _0xD9BA = _0x813E()
-if (_0xD9BA ==string.char(70,105,114,101,83,101,114,118,101,114)or _0xD9BA ==string.char(73,110,118,111,107,101,83,101,114,118,101,114)) and _0x26CB() and not _0x7F97() then
-local _0x83E2 = _0x44B5.hookRemotes[self]
-if not _0x83E2 and (_0xC217.silentAim or _0xC217.bulletTp) and _0x44B5.looksLikeGunShoot(self) then
-_0x44B5.hookRemotes[self] =string.char(103,117,110)_0x83E2 =string.char(103,117,110)end
-if _0x83E2 then
-local _0xE1E5 = _0x44B5.aim
-local _0xA5B8 = (os.clock() - _0xE1E5.t) < 0.45
-if _0x83E2 ==string.char(103,117,110)then
-if _0xC217.silentAim or _0xC217.bulletTp then
-_0x44B5.lastShotSeen = os.clock()
-local _0x3558 = math.clamp(tonumber(_0x5B41.silentAimHitChance) or 100, 1, 100)
-local _0x163A = (_0x3558 >= 100) or (math.random(1, 100) <= _0x3558)
-local _0xA3B7, _0x57F1 = nil, nil
-if _0x163A then
-local _0x0D7D, _0x866F, _0x20EF = pcall(_0x44B5.silentAimTarget)
-if _0x0D7D then _0xA3B7, _0x57F1 = _0x866F, _0x20EF end
-end
-if _0x57F1 then
-local _0x3EF0 = ...
-local _0x7BF2, _0x8B59, _0xD46A = pcall(_0x44B5.buildShot, _0xA3B7, _0x57F1, _0x3EF0)
-if _0x7BF2 and _0x8B59 and _0xD46A then
-_0x44B5.logShotSent()
-return _0xEC53(self, _0xD9BA, _0x8B59, CFrame.new(_0xD46A))
-end
-end
-_0x44B5.logShotNotRedirected(_0x163A
-andstring.char(109,117,114,100,101,114,101,114,32,110,111,116,32,102,111,117,110,100,44,32,110,111,116,32,111,110,32,115,99,114,101,101,110,44,32,111,114,32,112,97,115,116,32,51,48,32,115,116,117,100,115,32,97,110,100,32,111,117,116,115,105,100,101,32,116,104,101,32,70,79,86,32,99,105,114,99,108,101,59,32,115,104,111,116,32,108,101,102,116,32,97,115,32,116,104,101,32,103,97,109,101,32,109,97,100,101,32,105,116)or (string.char(104,105,116,32,99,104,97,110,99,101,32,114,111,108,108,32,102,97,105,108,101,100,32,97,116,32).. tostring(_0x3558) ..string.char(37)))end
-elseif _0xC217.knifeAimbot or _0xC217.knifeTp then
-local _0x0A60 = table.pack(...)
-local _0xCAF5, _0x2B63 = {}, true
-for i = 1, _0x0A60.n do
-local _0xE2BA = typeof(_0x0A60[i])
-_0xCAF5[i] = _0xE2BA
-if _0xE2BA ~=string.char(67,70,114,97,109,101)and _0xE2BA ~=string.char(86,101,99,116,111,114,51)then _0x2B63 = false end
-end
-if (_0x83E2 ==string.char(107,110,105,102,101)or _0x83E2 ==string.char(107,110,105,102,101,65,110,121)) and _0x2B63 and _0x0A60.n > 0 then
-_0x44B5.knifeShape = _0xCAF5
-_0x44B5.learnedKnifeRemote = self
-end
-if _0xA5B8 and _0xE1E5.knifeTarget then
-_0x44B5.lastThrowAt, _0x44B5.lastThrowTarget = os.clock(), _0xE1E5.knifeTarget
-if _0xC217.knifeTp then
-local _0x3EA1 = _0xE1E5.knifeTarget
-task.delay(0.02, function() pcall(_0x44B5.guaranteeKnifeHit, _0x3EA1, nil) end)
-task.delay(0.08, function() pcall(_0x44B5.guaranteeKnifeHit, _0x3EA1, nil) end)
-task.delay(0.15, function() pcall(_0x44B5.guaranteeKnifeHit, _0x3EA1, nil) end)
-end
-end
-if _0xA5B8 and _0xE1E5.knifePos and _0xE1E5.hrpPos then
-local _0x388E, _0x4F0B = _0xE1E5.hrpPos, _0xE1E5.knifePos
-local _0x4F65 = (_0xC217.knifeAimbot and _0x5B41.knifeOriginAlign == true) or _0xC217.knifeTp
-local _0xC10C, _0xD9D1, _0x6374 = 0, 0, -1
-local _0x42A9 = false
-for i = 1, _0x0A60.n do
-local _0x15D0 = _0x0A60[i]
-if _0xCAF5[i] ==string.char(86,101,99,116,111,114,51)then
-if _0x15D0.Magnitude > 0.92 and _0x15D0.Magnitude < 1.08 then
-_0xC10C = i
-else
-local _0x7B1B = (_0x15D0 - _0x388E).Magnitude
-if _0x7B1B > _0x6374 then _0x6374, _0xD9D1 = _0x7B1B, i end
-end
-elseif _0xCAF5[i] ==string.char(67,70,114,97,109,101)then
-local _0x7B1B = (_0x15D0.Position - _0x388E).Magnitude
-if _0x7B1B <= 8 then
-local _0x46E5 = _0x15D0.Position
-if _0x4F65 then
-local _0x83F2 = _0x4F0B - _0x46E5
-if _0x83F2.Magnitude > _0x44B5.KNIFE_SNAP + 0.5 then
-_0x46E5 = _0x4F0B - _0x83F2.Unit * _0x44B5.KNIFE_SNAP
-end
-end
-if (_0x4F0B - _0x46E5).Magnitude > 0.05 then
-_0x0A60[i] = CFrame.lookAt(_0x46E5, _0x4F0B)
-_0x42A9 = true
-end
-elseif _0x7B1B > _0x6374 then
-_0x6374, _0xD9D1 = _0x7B1B, i
-end
-end
-end
-local _0x85DE = _0x4F0B - _0x388E
-if _0xC10C > 0 and _0x85DE.Magnitude > 0.05 then
-_0x0A60[_0xC10C] = _0x85DE.Unit
-_0x42A9 = true
-end
-if _0xD9D1 > 0 then
-local _0x6C33 = (_0x85DE.Magnitude > 0.05) and _0x85DE.Unit or Vector3.new(0, 0, -1)
-_0x0A60[_0xD9D1] = (_0xCAF5[_0xD9D1] ==string.char(67,70,114,97,109,101)) and CFrame.lookAt(_0x4F0B, _0x4F0B + _0x6C33) or _0x4F0B
-_0x42A9 = true
-end
-if _0x42A9 then
-return _0xEC53(self, _0xD9BA, table.unpack(_0x0A60, 1, _0x0A60.n))
-end
-end
-end
-end
-return _0xEC53(self, _0xD9BA, ...)
-end
-return _0x2B2B(self, ...)
+
+Ux.track(UserInputService.TouchTap:Connect(function(_, processed)
+	if not isCurrentRun() or processed then return end
+	if state.knifeTp then
+		local char = safeChar()
+		local knife = char and char:FindFirstChild("Knife")
+		if knife then
+			Ux.executeKnifeTpStab(knife)
+		end
+		pcall(executeKnifeThrow, true)
+	elseif state.knifeAimbot and config.knifeMobileAuto then
+		pcall(executeKnifeThrow, false)
+	end
 end))
-end)
-if not _0xE3F7 then
-_0x1442 = false
-_0xDD01(string.char(91,117,100,97,93,32,97,105,109,32,104,111,111,107,32,102,97,105,108,101,100,58,32).. tostring(_0x5C24))
-return false
+
+-- Gun / Silent Aim / Bullet TP Helpers (100% Hitchance + Wallbang Origin Alignment)
+local function getGunOriginCFrame(mHRP)
+	local char = safeChar()
+	local hrp = safeHRP()
+	if (config.killMurderer or state.bulletTp) and mHRP then
+		local rootAttach = mHRP:FindFirstChild("RootAttachment")
+		if rootAttach then return rootAttach.WorldCFrame * CFrame.new(0, 1.5, 0) end
+		return mHRP.CFrame * CFrame.new(0, 1.5, 0)
+	end
+	if hrp then
+		local shoulder = hrp:FindFirstChild("GunShoulderAttachment")
+		if shoulder then return shoulder.WorldCFrame end
+		return CFrame.new(hrp.Position + Vector3.new(0, 1.2, 0))
+	end
+	return char and char:GetPivot() or CFrame.new()
 end
-return true
-endfunction _0x44B5.isDetachedProjectile(_0x9A43)
-if not _0x9A43 or not _0x9A43.Parent then return false end
-local _0xDA3C = _0x526D()
-local _0x4B80, _0xE220 = pcall(function() return _0x9A43:GetConnectedParts(true) end)
-if not _0x4B80 or type(_0xE220) ~=string.char(116,97,98,108,101)then return false end
-table.insert(_0xE220, _0x9A43)
-for _0xB7B4, _0xF69A in ipairs(_0xE220) do
-if _0xDA3C and _0xF69A:IsDescendantOf(_0xDA3C) then return false end
-local _0x37E3 = _0xF69A:FindFirstAncestorOfClass(string.char(77,111,100,101,108))
-if _0x37E3 and _0x37E3:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100)) then return false end
+
+local function findGunShootRemote(gun)
+	if not gun then return nil end
+	local shootRem = gun:FindFirstChild("Shoot", true)
+	if shootRem and (shootRem:IsA("RemoteEvent") or shootRem:IsA("RemoteFunction")) then
+		return shootRem
+	end
+	for _, d in ipairs(gun:GetDescendants()) do
+		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+			local ln = string.lower(d.Name)
+			if ln:find("shoot", 1, true) or ln:find("fire", 1, true) then
+				return d
+			end
+		end
+	end
+	local char = safeChar()
+	if char and LocalPlayer then
+		local wsChar = workspace:FindFirstChild(LocalPlayer.Name)
+		local wsGun = wsChar and wsChar:FindFirstChild("Gun")
+		local wsShoot = wsGun and wsGun:FindFirstChild("Shoot", true)
+		if wsShoot then return wsShoot end
+	end
+	return nil
 end
-return true
-endfunction _0x44B5.softenProjectile(_0x3DBC)
-local _0x318A = {}
-if _0x3DBC:IsA(string.char(66,97,115,101,80,97,114,116)) then table.insert(_0x318A, _0x3DBC) end
-for _0xB7B4, _0x7B1B in ipairs(_0x3DBC:GetDescendants()) do
-if _0x7B1B:IsA(string.char(66,97,115,101,80,97,114,116)) then table.insert(_0x318A, _0x7B1B) end
-end
-for _0xB7B4, _0xF69A in ipairs(_0x318A) do
-pcall(function() _0xF69A.CanCollide = false end)
-end
-endfunction _0x44B5.homeKnifeProjectile(_0x9A43, _0x0CA8)
-local _0x1E8C = os.clock() + 2.4
-local _0x2A1C, _0xB0A9 = 0, 0
-local _0x439E = _0x526D() and _0x526D():FindFirstChild(string.char(75,110,105,102,101))
-local _0x77C3 = _0x44B5.findKnifeDamageRemote(_0x439E)
-while _0x9A43 and _0x9A43.Parent and os.clock() < _0x1E8C and _0x26CB() and _0xC217.knifeTp and _0xB0A9 < 30 do
-if not _0x44B5.isDetachedProjectile(_0x9A43) then break end
-local _0x4764 = _0x0CA8.Character
-local _0x047D = _0x4764 and _0x4764:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0xF02E = _0x4764 and (_0x4764:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) or _0x4764:FindFirstChild(string.char(84,111,114,115,111)) or _0x047D)
-local _0x5BC5 = _0x4764 and _0x4764:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if not _0x047D or not _0x5BC5 or _0x5BC5.Health <= 0 then break end
-local _0x4DEF = _0xF02E.Position + Vector3.new(0, 0.2, 0)
-local _0x83F2 = _0x4DEF - _0x9A43.Position
-if not _0x9A43.Anchored then
-pcall(function()
-_0x9A43.CFrame = CFrame.new(_0x4DEF)
-_0x9A43.AssemblyLinearVelocity = (_0x83F2.Magnitude > 0.1 and _0x83F2.Unit or Vector3.new(0, -1, 0)) * 140
-end)
-end
-if os.clock() - _0x2A1C > 0.03 then
-_0x2A1C = os.clock()
-_0xB0A9 = _0xB0A9 + 1
-if _0x77C3 and _0x77C3:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-pcall(function() _0x77C3:FireServer(_0xF02E) end)
-pcall(function() _0x77C3:FireServer(_0x047D) end)
-end
-if _0x7B94 then
-pcall(function()
-_0x7B94(_0x9A43, _0xF02E, 0)
-_0x7B94(_0x9A43, _0xF02E, 1)
-_0x7B94(_0x9A43, _0x047D, 0)
-_0x7B94(_0x9A43, _0x047D, 1)
-end)
-end
-end
-_0x330D.Heartbeat:Wait()
-end
-end
-function _0x44B5.steerKnifeProjectile(_0xEBFC, _0x0CA8)
-local _0x1E8C = os.clock() + 1.6
-local _0x3A9F = _0xEBFC.Position
-while _0xEBFC and _0xEBFC.Parent and os.clock() < _0x1E8C and _0x26CB() and _0xC217.knifeAimbot do
-if not _0x44B5.isDetachedProjectile(_0xEBFC) then break end
-local _0x4764 = _0x0CA8.Character
-local _0x047D = _0x4764 and _0x4764:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0xF02E = _0x4764 and (_0x4764:FindFirstChild(string.char(85,112,112,101,114,84,111,114,115,111)) or _0x4764:FindFirstChild(string.char(84,111,114,115,111)) or _0x047D)
-local _0x5BC5 = _0x4764 and _0x4764:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if not _0xF02E or not _0x5BC5 or _0x5BC5.Health <= 0 then break end
-local _0x5C51 = _0xF02E.Position + Vector3.new(0, 0.25, 0)
-local _0x3BD2 = _0xEBFC.Positionlocal _0x07A1 = _0x3BD2 - _0x3A9F
-local _0x835F = (_0x07A1.Magnitude > 0.01) and math.clamp((_0x5C51 - _0x3A9F):Dot(_0x07A1) / _0x07A1:Dot(_0x07A1), 0, 1) or 1
-if (_0x3A9F + _0x07A1 * _0x835F - _0x5C51).Magnitude <= _0x44B5.KNIFE_HIT_RADIUS then
-local _0xDC97 = _0x1DA7()
-if not _0x5B41.knifeWallCheck or (_0xDC97 and _0xEA7E(_0xDC97.Position, _0x5C51, _0x4764)) then
-_0x44B5.guaranteeKnifeHit(_0x0CA8, nil)
-end
-break
-end
-_0x3A9F = _0x3BD2
-if not _0xEBFC.Anchored then
-local _0x83F2 = _0x5C51 - _0x3BD2
-local _0x672C = math.max(_0xEBFC.AssemblyLinearVelocity.Magnitude, _0x44B5.getKnifeSpeed())
-if _0x83F2.Magnitude > 0.05 then _0xEBFC.AssemblyLinearVelocity = _0x83F2.Unit * _0x672C end
-end
-_0x330D.Heartbeat:Wait()
-end
-end
-function _0x44B5.handleThrownKnife(_0x3DBC, _0x0CA8, blatant)
-local _0x9A43, _0x5140 = nil, os.clock()
-repeat
-if _0x3DBC:IsA(string.char(66,97,115,101,80,97,114,116)) then _0x9A43 = _0x3DBC else _0x9A43 = _0x3DBC:FindFirstChildWhichIsA(string.char(66,97,115,101,80,97,114,116), true) end
-if not _0x9A43 then _0x330D.Heartbeat:Wait() end
-until _0x9A43 or not _0x3DBC.Parent or os.clock() - _0x5140 > 0.4
-if not _0x9A43 or not _0x9A43.Parent then return endlocal _0xB6B5 = os.clock()
-while not _0x44B5.isDetachedProjectile(_0x9A43) do
-if not _0x9A43.Parent or os.clock() - _0xB6B5 > 0.35 then
-_0x44B5.warnOnce(string.char(107,110,105,102,101,65,116,116,97,99,104,101,100),string.char(91,117,100,97,93,32,116,104,114,111,119,110,32,107,110,105,102,101,32,115,116,97,121,101,100,32,97,116,116,97,99,104,101,100,32,116,111,32,97,32,99,104,97,114,97,99,116,101,114,59,32,115,116,101,101,114,105,110,103,32,115,107,105,112,112,101,100,32,115,111,32,121,111,117,114,32,99,104,97,114,97,99,116,101,114,32,105,115,32,110,111,116,32,109,111,118,101,100))
-return
-end
-_0x330D.Heartbeat:Wait()
-end
-_0x44B5.softenProjectile(_0x3DBC)
-local _0xEBFC = _0x9A43.AssemblyRootPart or _0x9A43
-if not blatant thendo
-local _0x6A1F, _0x8600 = _0xEBFC.Position, os.clock()
-task.wait(0.05)
-if not _0xEBFC.Parent then return end
-local _0x9B49 = (_0xEBFC.Position - _0x6A1F).Magnitude / math.max(os.clock() - _0x8600, 0.01)
-if _0x9B49 > 25 and _0x9B49 < 600 then
-local _0xD717 = (_0x44B5.learnedKnifeSpeed == nil)
-_0x44B5.learnedKnifeSpeed = _0x9B49
-if _0xD717 then _0xCB0E(string.format(string.char(91,117,100,97,93,32,107,110,105,102,101,32,115,112,101,101,100,32,109,101,97,115,117,114,101,100,58,32,37,46,48,102,32,115,116,117,100,115,47,115), _0x9B49)) end
-end
-end
-_0x44B5.steerKnifeProjectile(_0xEBFC, _0x0CA8)
-else
-_0x44B5.homeKnifeProjectile(_0xEBFC, _0x0CA8)
-end
-end
-_0x44B5.projHandled = setmetatable({}, { __mode =string.char(107)})
-_0x44B5.track(workspace.DescendantAdded:Connect(function(_0x7B1B)
-if not (_0xC217.knifeAimbot or _0xC217.knifeTp) then return end
-local _0xD46A = _0x44B5.lastThrowTarget
-if not _0xD46A or os.clock() - (_0x44B5.lastThrowAt or 0) > 1.5 then return end
-local _0x3DBC = _0x7B1B
-while _0x3DBC.Parent and _0x3DBC.Parent ~= workspace do _0x3DBC = _0x3DBC.Parent end
-if _0x3DBC.Parent ~= workspace or _0x44B5.projHandled[_0x3DBC] then return end
-local _0x013D = string.lower(_0x3DBC.Name)
-if not (_0x013D:find(string.char(107,110,105,102,101), 1, true) or _0x013D:find(string.char(98,108,97,100,101), 1, true) or _0x013D:find(string.char(104,97,110,100,108,101), 1, true)) then return end
-if _0x41E6:GetPlayerFromCharacter(_0x3DBC) then return end
-_0x44B5.projHandled[_0x3DBC] = true
-task.spawn(_0x44B5.handleThrownKnife, _0x3DBC, _0xD46A, _0xC217.knifeTp == true)
-end))_0x44B5.track(_0x330D.Heartbeat:Connect(function()
-if not _0x26CB() then return end
-local _0xE1E5 = _0x44B5.aim
-if not _0xC217.silentAim and not _0xC217.bulletTp and not _0xC217.knifeAimbot and not _0xC217.knifeTp then
-_0xE1E5.gunPos, _0xE1E5.gunOrigin, _0xE1E5.knifePos, _0xE1E5.knifeTarget = nil, nil, nil, nil
-return
-end
-local _0xF782 = os.clock()
-if _0xF782 - (_0x44B5.remoteScanAt or 0) > 0.35 then
-_0x44B5.remoteScanAt = _0xF782
-pcall(_0x44B5.refreshHookRemotes)
-pcall(_0x44B5.bindGunActivated)
-end
-_0xE1E5.t = _0xF782
-_0xE1E5.gunPos, _0xE1E5.gunOrigin, _0xE1E5.knifePos, _0xE1E5.knifeTarget = nil, nil, nil, nil
-if _0xC217.knifeAimbot or _0xC217.knifeTp then
-local _0x1DC9, _0x0CA8, _0x3BD2 = pcall(_0xC217.knifeTp and _0x44B5.getKnifeTpTarget or _0x44B5.getKnifeAimTarget)
-if _0x1DC9 and _0x0CA8 and _0x3BD2 then
-_0xE1E5.knifePos = _0x3BD2
-_0xE1E5.knifeTarget = _0x0CA8
-end
-local _0x3A75 = _0x1DA7()
-_0xE1E5.hrpPos = _0x3A75 and _0x3A75.Position or nil
-end
-end))_0x44B5.gunActivatedBound = setmetatable({}, { __mode =string.char(107)})_0x44B5.BIG_GUI_FRACTION = 0.35
-function _0x44B5.bigGuiArea()
-local _0x8C8A = workspace.CurrentCamera
-local _0xB2EA = _0x8C8A and _0x8C8A.ViewportSize or Vector2.new(1280, 720)
-return _0xB2EA.X * _0xB2EA.Y * _0x44B5.BIG_GUI_FRACTION
-endfunction _0x44B5.tapOnButton(_0x3BD2)
-local _0x89B8 = _0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(80,108,97,121,101,114,71,117,105))
-if not _0x89B8 or typeof(_0x3BD2) ~=string.char(86,101,99,116,111,114,50)then return false end
-local _0xDF20 = _0x44B5.bigGuiArea()
-for _0xB7B4, _0x9961 in ipairs(_0x89B8:GetGuiObjectsAtPosition(_0x3BD2.X, _0x3BD2.Y)) do
-if _0x9961:IsA(string.char(71,117,105,66,117,116,116,111,110)) and _0x44B5.isEffectivelyVisible(_0x9961) then
-local _0x835F = _0x9961.AbsoluteSize
-if _0x835F.X * _0x835F.Y < _0xDF20 then return true end
-end
-end
-return false
-endfunction _0x44B5.tapSunkByCatcher(_0x3BD2)
-local _0x89B8 = _0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(80,108,97,121,101,114,71,117,105))
-if not _0x89B8 or typeof(_0x3BD2) ~=string.char(86,101,99,116,111,114,50)then return false end
-local _0xDF20 = _0x44B5.bigGuiArea()
-local _0x92F4 = false
-for _0xB7B4, _0x9961 in ipairs(_0x89B8:GetGuiObjectsAtPosition(_0x3BD2.X, _0x3BD2.Y)) do
-local _0x9F06 = _0x9961:FindFirstAncestorOfClass(string.char(83,99,114,101,101,110,71,117,105))
-if _0x9F06 and _0x44B5.isOwnGuiName(_0x9F06.Name) then return false end
-if (_0x9961:IsA(string.char(71,117,105,66,117,116,116,111,110)) or _0x9961.Active) and _0x44B5.isEffectivelyVisible(_0x9961) then
-local _0x835F = _0x9961.AbsoluteSize
-if _0x835F.X * _0x835F.Y < _0xDF20 then return false end
-_0x92F4 = true
-end
-end
-return _0x92F4
-endfunction _0x44B5.tapLog(msg)
-if not (_0xC217.silentAim or _0xC217.bulletTp) then return end
-local _0xF782 = os.clock()
-if _0xF782 - (_0x44B5.tapLogAt or 0) < 0.5 then return end
-_0x44B5.tapLogAt = _0xF782
-_0xDD01(string.char(91,117,100,97,93,32,116,97,112,58,32).. tostring(msg))
-end
-function _0x44B5.onShootTap()
-if not _0x26CB() or (not _0xC217.silentAim and not _0xC217.bulletTp) then return end
-if not _0x5B41.silentAimTapShoot and not _0xC217.bulletTp then
-_0x44B5.tapLog(string.char(105,103,110,111,114,101,100,44,32,83,105,108,101,110,116,32,65,105,109,32,84,97,112,32,84,111,32,83,104,111,111,116,32,105,115,32,116,117,114,110,101,100,32,111,102,102,32,105,110,32,116,104,101,32,109,101,110,117))
-return
-end
-local _0xA41B = _0x526D()if not (_0xA41B and _0xA41B:FindFirstChild(string.char(71,117,110))) then
-_0x44B5.tapLog(string.char(105,103,110,111,114,101,100,44,32,116,104,101,32,103,117,110,32,105,115,32,110,111,116,32,105,110,32,121,111,117,114,32,104,97,110,100))
-return
-end
-if _0x44B5.tapOnButton(_0x44B5.lastTapPos) then
-_0x44B5.tapLog(string.char(105,103,110,111,114,101,100,44,32,105,116,32,108,97,110,100,101,100,32,111,110,32,97,32,115,109,97,108,108,32,118,105,115,105,98,108,101,32,71,85,73,32,98,117,116,116,111,110))
-return
-end
-local _0x8FB4 = os.clock()
-if _0x8FB4 - (_0x44B5.lastTapAt or 0) < 0.15 then return end
-_0x44B5.lastTapAt = _0x8FB4
-local _0x2F43 = _0x44B5.lastTapPos
-task.delay(0.1, function()
-if not _0x26CB() or (not _0xC217.silentAim and not _0xC217.bulletTp) then return end
-if _0x44B5.lastShotSeen >= _0x8FB4 then return end
-local _0x8F16, _0xB000 = _0x44B5.silentAimTarget()
-if not _0xB000 then
-_0x8F16 = nil
-_0xB000 = _0x44B5.screenCenterWorldPoint()
-end
-if not _0xB000 then
-_0x44B5.tapLog(string.char(110,111,32,99,97,109,101,114,97,32,111,114,32,110,111,32,112,111,105,110,116,32,117,110,100,101,114,32,116,104,101,32,115,99,114,101,101,110,32,99,101,110,116,101,114))
-return
-end
-local _0xC740, _0x14CE, _0x43DA = pcall(_0x44B5.fireGunShot, _0x8F16, _0xB000)
-if not _0xC740 then
-_0x44B5.tapLog(string.char(115,104,111,116,32,102,97,105,108,101,100,58,32).. tostring(_0x14CE))
-elseif not _0x14CE then
-_0x44B5.tapLog(string.char(115,104,111,116,32,110,111,116,32,115,101,110,116,58,32).. tostring(_0x43DA))
-else
-_0x44B5.tapLog(string.char(116,104,101,32,103,97,109,101,32,115,101,110,116,32,110,111,32,115,104,111,116,44,32,102,105,114,101,100,32,111,110,101,32,97,116,32).. (_0x8F16 andstring.char(116,104,101,32,109,117,114,100,101,114,101,114)orstring.char(116,104,101,32,115,99,114,101,101,110,32,99,101,110,116,101,114)))
-end
-end)
-end
-function _0x44B5.bindGunActivated()
-local function _0xC965(_0xEBFC)
-local _0x092E = _0xEBFC and _0xEBFC:FindFirstChild(string.char(71,117,110))
-if _0x092E and _0x092E:IsA(string.char(84,111,111,108)) and not _0x44B5.gunActivatedBound[_0x092E] then
-_0x44B5.gunActivatedBound[_0x092E] = true
-_0x44B5.track(_0x092E.Activated:Connect(function() _0x44B5.onShootTap() end))
-end
-end
-_0xC965(_0x526D())
-_0xC965(_0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(66,97,99,107,112,97,99,107)))
-end
-_0x44B5.track(_0xD581.TouchTap:Connect(function(positions, processed)
-if positions and positions[1] then _0x44B5.lastTapPos = positions[1] end
-if not processed then
-_0x44B5.onShootTap()
-elseif _0x44B5.tapSunkByCatcher(_0x44B5.lastTapPos) then
-_0x44B5.onShootTap()
-else
-_0x44B5.tapLog(string.char(105,103,110,111,114,101,100,44,32,116,104,101,32,101,110,103,105,110,101,32,115,97,121,115,32,97,32,71,85,73,32,116,111,111,107,32,105,116))
-end
-end))_0x44B5.TAP_MAX_TIME, _0x44B5.TAP_MAX_MOVE = 0.45, 35
-_0x44B5.touchDown = setmetatable({}, { __mode =string.char(107)})
-_0x44B5.track(_0xD581.InputBegan:Connect(function(input, processed)
-local _0x4A58 = input.UserInputType
-if _0x4A58 == Enum.UserInputType.Touch or _0x4A58 == Enum.UserInputType.MouseButton1 then
-_0x44B5.lastTapPos = Vector2.new(input.Position.X, input.Position.Y)
-end
-if _0x4A58 == Enum.UserInputType.Touch then
-_0x44B5.touchDown[input] = { _0xB409 = os.clock(), _0x3BD2 = Vector2.new(input.Position.X, input.Position.Y), processed = processed }
-end
-if not processed and _0x4A58 == Enum.UserInputType.MouseButton1 then
-_0x44B5.onShootTap()
-end
+
+Ux.SWEEP_BACK, Ux.SWEEP_FWD, Ux.SWEEP_MIN_SPEED = 3, 3, 2
+
+-- A moving target is hit by laying the shot segment along his running path: it starts
+-- outside his body behind his current position and ends past the predicted position.
+-- Recent positions per target. Measured movement is steadier than one replicated velocity sample.
+Ux.posHistory = setmetatable({}, { __mode = "k" })
+Ux.track(RunService.Heartbeat:Connect(function()
+	if not isCurrentRun() or not (state.silentAim or state.bulletTp or state.autoShootMurd or state.killMurderer) then return end
+	local now = os.clock()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr ~= LocalPlayer and plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local h = Ux.posHistory[hrp]
+			if not h then h = {} Ux.posHistory[hrp] = h end
+			table.insert(h, { t = now, p = hrp.Position })
+			while h[1] and now - h[1].t > 0.15 do table.remove(h, 1) end
+		end
+	end
 end))
-_0x44B5.track(_0xD581.InputEnded:Connect(function(input)
-if input.UserInputType ~= Enum.UserInputType.Touch then return end
-local _0xDF70 = _0x44B5.touchDown[input]
-if not _0xDF70 then return end
-_0x44B5.touchDown[input] = nil
-if not (_0xC217.silentAim or _0xC217.bulletTp) then return end
-local _0x684A = (Vector2.new(input.Position.X, input.Position.Y) - _0xDF70.pos).Magnitude
-if os.clock() - _0xDF70.t > _0x44B5.TAP_MAX_TIME or _0x684A > _0x44B5.TAP_MAX_MOVE then return end
-_0x44B5.lastTapPos = _0xDF70.pos
-if not _0xDF70.processed or _0x44B5.tapSunkByCatcher(_0xDF70.pos) then
-_0x44B5.onShootTap()
-end
-end))function _0x44B5.blatantShootMurderer()
-local _0xA41B = _0x526D()
-if not _0xA41B then return false end
-local _0x092E = _0xEF55(string.char(71,117,110)) or _0xA41B:FindFirstChild(string.char(71,117,110))
-if not _0x092E then return false end
-local _0xCB22 = _0x44B5.getMurdererPlayer()
-if not _0xCB22 or not _0x949C(_0xCB22, _0x8FDE) then return false end
-local _0x655A = _0xCB22.Character
-local _0xCA41 = _0x655A and _0x655A:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0x88D1 = _0x655A and _0x655A:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if not _0xCA41 or not _0x88D1 then return false end
-local _0xE751 = _0x092E:FindFirstChild(string.char(72,97,110,100,108,101))
-local _0x07A6 = _0xE751 and _0xE751:FindFirstChild(string.char(82,101,108,111,97,100))
-if _0x07A6 and _0x07A6:IsA(string.char(83,111,117,110,100)) and _0x07A6.Playing then return false end
-local _0xD045 = _0x08C4(_0x092E)
-if not _0xD045 then return false end
-local _0x3A51 = _0xB301(_0xCB22, _0x5B41.silentAimLead, true) or _0xCA41.Position
-local _0xF1F1 = _0xCA41:FindFirstChild(string.char(82,111,111,116,65,116,116,97,99,104,109,101,110,116))
-local _0x9221 = _0xF1F1 and (_0xF1F1.WorldCFrame * CFrame.new(0, 1.5, 0)) or (_0xCA41.CFrame * CFrame.new(0, 1.5, 0))
-if _0xD045:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-_0xD045:FireServer(_0x9221, CFrame.new(_0x3A51))
-elseif _0xD045:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110)) then
-task.spawn(function() pcall(function() _0xD045:InvokeServer(_0x9221, CFrame.new(_0x3A51)) end) end)
-end
-return true
-end_0x44B5.track(_0x330D.Heartbeat:Connect(function()
-if not _0x26CB() or not _0xC217.faceThreat then return end
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-if not _0xA41B or not _0xDC97 then return end
-pcall(function()
-local _0xFB1B = (_0xFA98 and _0xFA98 ~= _0x14F3.Name and _0x41E6:FindFirstChild(_0xFA98))
-or _0x1BB8(false, 0.1, false)
-local _0x047D = _0xFB1B and _0xFB1B.Character and _0xFB1B.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0x047D then
-local _0x8837 = Vector3.new(_0x047D.Position.X, _0xDC97.Position.Y, _0x047D.Position.Z)
-_0xDC97.CFrame = CFrame.lookAt(_0xDC97.Position, _0x8837)
-end
-end)
-end))local _0x405A = {}
-local _0x6ED4 = {}
-local function _0x584E(enable)
-local _0xA41B = _0x526D()
-if not _0xA41B then return end
-if enable then
-for _0xB7B4, _0x26C2 in ipairs({string.char(82,105,103,104,116,76,111,119,101,114,76,101,103),string.char(82,105,103,104,116,70,111,111,116),string.char(82,105,103,104,116,32,76,101,103)}) do
-local _0xF69A = _0xA41B:FindFirstChild(_0x26C2)
-if _0xF69A and _0xF69A:IsA(string.char(66,97,115,101,80,97,114,116)) and not _0x405A[_0xF69A] then
-_0x405A[_0xF69A] = { _0xB409 = _0xF69A.Transparency, _0x096E = _0xF69A.Name }
-_0xF69A.Transparency = 1
-for _0xB7B4, child in ipairs(_0xF69A:GetChildren()) do
-if child:IsA(string.char(68,101,99,97,108)) or child:IsA(string.char(83,112,101,99,105,97,108,77,101,115,104)) then
-child:SetAttribute(string.char(95,85,100,97,72,105,100,100,101,110), true)
-child.Transparency = (child:IsA(string.char(68,101,99,97,108))) and 1 or child.Transparency
-end
-end
-end
-end
-else
-for _0xF69A, _0xD89A in pairs(_0x405A) do
-if _0xF69A and _0xF69A.Parent then
-_0xF69A.Transparency = _0xD89A.t or 0
-end
-end
-table.clear(_0x405A)
-end
-end
-local function _0x0339(enable)
-local _0xA41B = _0x526D()
-if not _0xA41B then return end
-local _0x5C0F = _0xA41B:FindFirstChild(string.char(72,101,97,100))
-if not _0x5C0F or not _0x5C0F:IsA(string.char(66,97,115,101,80,97,114,116)) then return end
-if enable then
-if not _0x6ED4[_0x5C0F] then
-_0x6ED4[_0x5C0F] = _0x5C0F.Transparency
-end
-_0x5C0F.Transparency = 1
-for _0xB7B4, child in ipairs(_0x5C0F:GetDescendants()) do
-if child:IsA(string.char(68,101,99,97,108)) then
-child.Transparency = 1
-elseif child:IsA(string.char(83,112,101,99,105,97,108,77,101,115,104)) then
-child.Scale = Vector3.zero
-end
-end
-else
-if _0x6ED4[_0x5C0F] ~= nil then
-_0x5C0F.Transparency = _0x6ED4[_0x5C0F]
-_0x6ED4[_0x5C0F] = nil
-end
-for _0xB7B4, child in ipairs(_0x5C0F:GetDescendants()) do
-if child:IsA(string.char(68,101,99,97,108)) then
-child.Transparency = 0
-elseif child:IsA(string.char(83,112,101,99,105,97,108,77,101,115,104)) then
-child.Scale = Vector3.one
-end
-end
-end
-end
-local function _0x442A(toyName)
-pcall(function()
-local _0x04BC = _0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(66,97,99,107,112,97,99,107))
-local _0xA41B = _0x526D()
-local _0xDCDD = _0x5DFE()
-local _0xCD38 = (_0xA41B and _0xA41B:FindFirstChild(toyName)) or (_0x04BC and _0x04BC:FindFirstChild(toyName))
-if _0xCD38 and _0xCD38:IsA(string.char(84,111,111,108)) and _0xDCDD then
-_0xDCDD:EquipTool(_0xCD38)
-task.wait(0.05)
-_0xCD38:Activate()
-return
-end
-for _0xB7B4, _0x9B87 in ipairs(_0xCC33:GetDescendants()) do
-if _0x9B87:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-local _0x896B = string.lower(_0x9B87.Name)
-if _0x896B:find(string.char(116,111,121)) or _0x896B:find(string.char(98,111,109,98)) or _0x896B:find(string.char(115,110,111,119,98,97,108,108)) or _0x896B:find(string.char(115,112,114,97,121)) then
-pcall(function() _0x9B87:FireServer(toyName) end)
-end
-end
-end
-end)
-endlocal function _0x61EF(roleName)
-local _0x986D = _0x4543()
-local _0x1EA8 = _0x986D:FindFirstChild(string.char(95,82,111,108,101,78,111,116,105,102))
-if _0x1EA8 then _0x1EA8:Destroy() end
-local _0x9F06 = Instance.new(string.char(83,99,114,101,101,110,71,117,105))
-_0x9F06.Name =string.char(95,82,111,108,101,78,111,116,105,102)_0x9F06.ResetOnSpawn = false
-_0x9F06.IgnoreGuiInset = true
-_0x9F06.DisplayOrder = 150
-_0x9F06.Parent = _0x986D
-local _0x9776, _0x89DC =string.char(89,79,85,32,65,82,69,32,73,78,78,79,67,69,78,84), Color3.fromRGB(76, 215, 134)
-if roleName ==string.char(77,117,114,100,101,114,101,114)then
-_0x9776, _0x89DC =string.char(89,79,85,32,65,82,69,32,84,72,69,32,77,85,82,68,69,82,69,82), Color3.fromRGB(255, 65, 65)
-elseif roleName ==string.char(83,104,101,114,105,102,102)or roleName ==string.char(72,101,114,111)then
-_0x9776, _0x89DC =string.char(89,79,85,32,65,82,69,32,84,72,69,32,83,72,69,82,73,70,70), Color3.fromRGB(75, 145, 255)
-end
-local _0xED3B = Instance.new(string.char(70,114,97,109,101))
-_0xED3B.Size = UDim2.fromOffset(300, 52)
-_0xED3B.Position = UDim2.new(0.5, 0, 0, 68)
-_0xED3B.AnchorPoint = Vector2.new(0.5, 0)
-_0xED3B.BackgroundColor3 = Color3.fromRGB(14, 17, 25)
-_0xED3B.BorderSizePixel = 0
-_0xED3B.Parent = _0x9F06
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0xED3B).CornerRadius = UDim.new(0, 10)
-local _0x50AC = Instance.new(string.char(85,73,83,116,114,111,107,101))
-_0x50AC.Color = _0x89DC
-_0x50AC.Thickness = 1.4
-_0x50AC.Parent = _0xED3B
-local _0x194E = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0x194E.Size = UDim2.new(1, -16, 1, 0)
-_0x194E.Position = UDim2.fromOffset(8, 0)
-_0x194E.BackgroundTransparency = 1
-_0x194E.Text = _0x9776
-_0x194E.TextColor3 = _0x89DC
-_0x194E.TextSize = 16
-_0x194E.Font = Enum.Font.GothamBold
-_0x194E.Parent = _0xED3B
-task.delay(3, function()
-if _0x9F06 and _0x9F06.Parent then _0x9F06:Destroy() end
-end)
-end
-local _0xDC30 = nil
-local function _0x3CDC(emoteName)
-local _0x26C2 = tostring(emoteName orstring.char(100,97,98))
-local _0xEF5D = false
-pcall(function()
-local _0x220C = _0xCC33:FindFirstChild(string.char(82,101,109,111,116,101,115))
-local _0x4B5B = _0x220C and _0x220C:FindFirstChild(string.char(77,105,115,99))
-local _0x2E78 = _0x4B5B and _0x4B5B:FindFirstChild(string.char(80,108,97,121,69,109,111,116,101))
-if _0x2E78 and _0x2E78:IsA(string.char(66,105,110,100,97,98,108,101,69,118,101,110,116)) then
-_0x2E78:Fire(_0x26C2)
-_0xEF5D = true
-elseif _0x2E78 and _0x2E78:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-_0x2E78:FireServer(_0x26C2)
-_0xEF5D = true
-end
-end)
-if _0xEF5D then return end
-pcall(function()
-if not _0xDC30 or not _0xDC30.Parent then
-for _0xB7B4, _0x15D0 in ipairs(_0xCC33:GetDescendants()) do
-if _0x15D0:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) and string.find(string.lower(tostring(_0x15D0.Name)),string.char(101,109,111,116,101)) then
-_0xDC30 = _0x15D0
-break
-end
-end
-end
-if _0xDC30 then
-local _0x4B80 = pcall(function() _0xDC30:FireServer(_0x26C2) end)
-if not _0x4B80 then pcall(function() _0xDC30:FireServer({ EmoteName = _0x26C2 }) end) end
-end
-end)
-end
-local _0x883B = nil
-local function _0x5029()
-if not _0x14F3 then return nil end
-local _0xB88E = workspace:FindFirstChild(string.char(80,101,116,67,111,110,116,97,105,110,101,114))
-if _0xB88E then
-local _0xECAE = _0xB88E:FindFirstChild(string.char(82,67,67,97,114,115))
-if _0xECAE then
-local _0xDB88 = _0xECAE:FindFirstChild(_0x14F3.Name) or _0xECAE:FindFirstChild(_0x14F3.Name ..string.char(39,115,32,82,67,67,97,114))
-if _0xDB88 then return _0xDB88 end
-for _0xB7B4, _0x9961 in ipairs(_0xECAE:GetChildren()) do
-if _0x9961:IsA(string.char(77,111,100,101,108)) or _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) then return _0x9961 end
-end
-end
-end
-for _0xB7B4, _0x9961 in ipairs(workspace:GetDescendants()) do
-if _0x9961:IsA(string.char(77,111,100,101,108)) and string.find(string.lower(tostring(_0x9961.Name)),string.char(114,99,99,97,114), 1, true) then
-return _0x9961
-end
-end
-return nil
-end
-local function _0xE7EC()
-if _0x883B then _0x883B:Disconnect() _0x883B = nil end
-local _0x3A49 = _0x5029()
-if not _0x3A49 then return false end
-local _0xDCDD = _0x5DFE()
-local _0x06B2 = _0x3A49:IsA(string.char(66,97,115,101,80,97,114,116)) and _0x3A49 or _0x3A49:FindFirstChildWhichIsA(string.char(66,97,115,101,80,97,114,116), true)
-if not _0xDCDD or not _0x06B2 then return false end
-_0xDCDD.Sit = true
-_0x883B = _0x330D.Heartbeat:Connect(function()
-if not _0x26CB() or not _0xC217.rcActive or not _0x06B2 or not _0x06B2.Parent then
-if _0x883B then _0x883B:Disconnect() _0x883B = nil end
-return
-end
-pcall(function()
-local _0xA1B3 = _0x1DA7()
-if _0xA1B3 then
-_0xA1B3.CFrame = _0x06B2.CFrame * CFrame.new(0, 2.2, 0)
-_0xA1B3.AssemblyLinearVelocity = _0x06B2.AssemblyLinearVelocity
-end
-end)
-end)
-return true
-end
-local function _0x84BB()
-if _0x883B then _0x883B:Disconnect() _0x883B = nil end
-local _0xDCDD = _0x5DFE()
-if _0xDCDD then
-_0xDCDD.Sit = false
-pcall(function() _0xDCDD:ChangeState(Enum.HumanoidStateType.GettingUp) end)
-end
-end
-local function _0x1C2A()
-for _0xB7B4, _0x9961 in ipairs(workspace:GetDescendants()) do
-if _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) then
-local _0xF5E6 = string.lower(tostring(_0x9961.Name))
-if _0xF5E6 ==string.char(102,97,107,101,98,111,109,98)or _0xF5E6 ==string.char(112,114,97,110,107,98,111,109,98)or _0xF5E6:find(string.char(98,111,109,98), 1, true) then
-local _0xE3B9 = false
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16.Character and _0x9961:IsDescendantOf(_0x8F16.Character) then
-_0xE3B9 = true
-break
-end
-end
-if not _0xE3B9 then return _0x9961 end
-end
-end
-end
-return nil
-end_0x44B5.voteTarget = nil
-_0x44B5.voteVotedForSig = nil
-_0x44B5.votePadsVisible = false
-_0x44B5.votePadCache = {}
-_0x44B5.voteCards = nil
-local function _0x8A77(imgStr, _0x2069)
-if type(imgStr) ~=string.char(115,116,114,105,110,103)or imgStr ==""or imgStr ==string.char(114,98,120,97,115,115,101,116,105,100,58,47,47,48)then
-return false
-end
-local _0x8DED = string.lower(imgStr)
-if _0x8DED:find(string.char(116,121,112,101,61,97,118,97,116,97,114), 1, true) or _0x8DED:find(string.char(104,101,97,100,115,104,111,116), 1, true) then return false end
-if _0x8DED:find(string.char(115,104,105,114,116), 1, true) or _0x8DED:find(string.char(112,97,110,116,115), 1, true) then return false end
-if _0x2069 and _0x2069:IsA(string.char(71,117,105,79,98,106,101,99,116)) then
-local _0xD28C = _0x2069.AbsoluteSize
-if _0xD28C.X > 0 and _0xD28C.Y > 0 then
-if _0xD28C.X < 24 or _0xD28C.Y < 24 then return false end
-if _0xD28C.X / math.max(1, _0xD28C.Y) < 0.5 then return false end
-end
-end
-return true
-end
-function _0x44B5.isEffectivelyVisible(_0x2069)
-local _0x45C3 = _0x2069
-while _0x45C3 and _0x45C3 ~= game do
-if _0x45C3:IsA(string.char(71,117,105,79,98,106,101,99,116)) and not _0x45C3.Visible then return false end
-if _0x45C3:IsA(string.char(83,99,114,101,101,110,71,117,105)) and not _0x45C3.Enabled then return false end
-_0x45C3 = _0x45C3.Parent
-end
-return true
-end
-function _0x44B5.isOwnGuiName(_0x096E)
-return string.sub(_0x096E, 1, 4) ==string.char(95,85,100,97)or string.sub(_0x096E, 1, 3) ==string.char(85,100,97)or _0x096E ==string.char(95,82,111,108,101,78,111,116,105,102)end
-function _0x44B5.findVotePad(i)
-local _0x923B = _0x44B5.votePadCache[i]
-if _0x923B and _0x923B.Parent then return _0x923B end
-local _0xC8B2 = workspace:FindFirstChild(string.char(86,111,116,101,80,97,100).. i, true)
-_0x44B5.votePadCache[i] = _0xC8B2
-return _0xC8B2
-end
-function _0x44B5.cleanVoteText(_0x7ECC)
-_0x7ECC = tostring(_0x7ECC or"")
-_0x7ECC = _0x7ECC:gsub(string.char(60,91,94,62,93,42,62),"")
-_0x7ECC = _0x7ECC:gsub(string.char(94,37,115,43),""):gsub(string.char(37,115,43,36),"")
-return _0x7ECC
-end
-_0x44B5.cachedVotingContainer = nil
-_0x44B5.lastVoteGuiSearchAt = 0
-function _0x44B5.findLiveVotingGuiContainer()
-local _0x923B = _0x44B5.cachedVotingContainer
-if _0x923B and _0x923B.Parent and _0x44B5.isEffectivelyVisible(_0x923B) then
-return _0x923B
-end
-local _0xF782 = os.clock()
-if _0xF782 - _0x44B5.lastVoteGuiSearchAt < 1.2 then
-return nil
-end
-_0x44B5.lastVoteGuiSearchAt = _0xF782
-if not _0x14F3 then return nil end
-local _0x89B8 = _0x14F3:FindFirstChildOfClass(string.char(80,108,97,121,101,114,71,117,105))
-if not _0x89B8 then return nil end
-for _0xB7B4, _0x9F06 in ipairs(_0x89B8:GetChildren()) do
-if _0x9F06:IsA(string.char(83,99,114,101,101,110,71,117,105)) and _0x9F06.Enabled and not _0x44B5.isOwnGuiName(_0x9F06.Name) then
-for _0xB7B4, desc in ipairs(_0x9F06:GetDescendants()) do
-if desc:IsA(string.char(71,117,105,79,98,106,101,99,116)) then
-local _0x096E = string.lower(desc.Name)
-local _0xB49C = nil
-if _0x096E:find(string.char(109,97,112,118,111,116), 1, true) or _0x096E ==string.char(118,111,116,105,110,103)or _0x096E ==string.char(109,97,112,118,111,116,101)or _0x096E:find(string.char(118,111,116,101,109,97,112), 1, true) then
-_0xB49C = desc
-elseif (desc:IsA(string.char(84,101,120,116,76,97,98,101,108)) or desc:IsA(string.char(84,101,120,116,66,117,116,116,111,110))) and desc.Text ~=""and #desc.Text <= 40 then
-local _0xEA90 = string.lower(_0x44B5.cleanVoteText(desc.Text))
-if _0xEA90:find(string.char(118,111,116,101,32,102,111,114,32,97,32,109,97,112), 1, true) or _0xEA90:find(string.char(109,97,112,32,118,111,116,105,110,103), 1, true)
-or _0xEA90:find(string.char(118,111,116,101,32,102,111,114,32,110,101,120,116,32,109,97,112), 1, true) or _0xEA90:find(string.char(118,111,116,101,32,102,111,114,32,116,104,101,32,110,101,120,116,32,109,97,112), 1, true)
-or _0xEA90:find(string.char(99,104,111,111,115,101,32,97,32,109,97,112), 1, true) or _0xEA90:find(string.char(118,111,116,101,32,109,97,112), 1, true) then
-_0xB49C = desc.Parent or desc
-end
-end
-if _0xB49C and _0x44B5.isEffectivelyVisible(_0xB49C) then
-_0x44B5.cachedVotingContainer = _0xB49C
-return _0xB49C
-end
-end
-end
-end
-end
-_0x44B5.cachedVotingContainer = nil
-return nil
-end
-function _0x44B5.pickCardImage(_0xCAED)
-local _0x39DC, _0x209D = nil, -1
-local function _0xA210(_0x7B1B)
-if (_0x7B1B:IsA(string.char(73,109,97,103,101,76,97,98,101,108)) or _0x7B1B:IsA(string.char(73,109,97,103,101,66,117,116,116,111,110))) and _0x7B1B.Image ~=""then
-local _0x013D = string.lower(_0x7B1B.Name)
-if not _0x013D:find(string.char(115,104,105,114,116), 1, true) and not _0x013D:find(string.char(97,118,97,116,97,114), 1, true) and not _0x013D:find(string.char(99,104,101,99,107), 1, true)
-and _0x8A77(_0x7B1B.Image, _0x7B1B) then
-local _0xD28C = _0x7B1B.AbsoluteSize
-local _0x91BC = _0xD28C.X * _0xD28C.Y
-if _0x91BC > _0x209D then _0x39DC, _0x209D = _0x7B1B.Image, _0x91BC end
-end
-end
-end
-_0xA210(_0xCAED)
-for _0xB7B4, _0x7B1B in ipairs(_0xCAED:GetDescendants()) do _0xA210(_0x7B1B) end
-return _0x39DC
-end
-function _0x44B5.readGuiCard(child)
-if not child:IsA(string.char(71,117,105,79,98,106,101,99,116)) or not _0x44B5.isEffectivelyVisible(child) then return nil end
-local _0xB264, _0xE4A5, _0x40C7 = nil, nil, nil
-for _0xB7B4, _0x7B1B in ipairs(child:GetDescendants()) do
-if (_0x7B1B:IsA(string.char(84,101,120,116,76,97,98,101,108)) or _0x7B1B:IsA(string.char(84,101,120,116,66,117,116,116,111,110))) and _0x7B1B.Text ~=""and _0x44B5.isEffectivelyVisible(_0x7B1B) then
-local _0x17CB = _0x44B5.cleanVoteText(_0x7B1B.Text)
-local _0x8DED = string.lower(_0x17CB)
-local _0x8A37 = _0x17CB:match(string.char(94,40,37,100,43,41,36)) or _0x8DED:match(string.char(94,40,37,100,43,41,37,115,42,118,111,116,101,115,63,36)) or _0x8DED:match(string.char(94,118,111,116,101,115,63,58,63,37,115,42,40,37,100,43,41,36))
-if _0x8A37 then
-_0x40C7 = tonumber(_0x8A37)
-elseif #_0x17CB > 1 and #_0x17CB <= 32 and not _0x8DED:find(string.char(118,111,116,101,32,102,111,114), 1, true) and _0x8DED ~=string.char(118,111,116,101)and _0x8DED ~=string.char(118,111,116,101,115)and not _0x8DED:find(string.char(118,111,116,105,110,103), 1, true) then
-local _0xC2AF = string.lower(_0x7B1B.Name)
-if _0xC2AF:find(string.char(109,97,112), 1, true) or _0xC2AF:find(string.char(110,97,109,101), 1, true) then _0xE4A5 = _0x17CB end
-_0xB264 = _0x17CB
-end
-end
-end
-if child:IsA(string.char(84,101,120,116,66,117,116,116,111,110)) and child.Text ~=""then
-local _0x17CB = _0x44B5.cleanVoteText(child.Text)
-local _0x8DED = string.lower(_0x17CB)
-if not _0xB264 and #_0x17CB > 1 and #_0x17CB <= 32 and not _0x8DED:find(string.char(118,111,116,101), 1, true) and not _0x17CB:match(string.char(94,37,100,43,36)) then
-_0xB264 = _0x17CB
-end
-end
-_0xB264 = _0xE4A5 or _0xB264
-if not _0xB264 then return nil end
-return { x = child.AbsolutePosition.X, _0x26C2 = _0xB264, votes = _0x40C7, image = _0x44B5.pickCardImage(child) }
-end
-function _0x44B5.extractGuiVoteCards(guiContainer)
-if not guiContainer then return nil end
-local function _0xED86(parent, depth)
-local _0xE2EA, _0x3BD5 = {}, {}
-for _0xB7B4, child in ipairs(parent:GetChildren()) do
-local _0x7D41 = _0x44B5.readGuiCard(child)
-if _0x7D41 then
-local _0xD2A2 = string.lower(_0x7D41.name)
-if not _0x3BD5[_0xD2A2] then
-_0x3BD5[_0xD2A2] = true
-table.insert(_0xE2EA, _0x7D41)
-end
-end
-end
-if #_0xE2EA >= 2 then return _0xE2EA end
-if depth < 3 then
-for _0xB7B4, child in ipairs(parent:GetChildren()) do
-if child:IsA(string.char(71,117,105,79,98,106,101,99,116)) then
-local _0x6FD0 = _0xED86(child, depth + 1)
-if _0x6FD0 then return _0x6FD0 end
-end
-end
-end
-return nil
-end
-local _0xE2EA = _0xED86(guiContainer, 0)
-if not _0xE2EA then return nil end
-table.sort(_0xE2EA, function(_0x835F, _0xAE48) return _0x835F.x < _0xAE48.x end)
-local _0x3CE2 = {}
-for i = 1, math.min(3, #_0xE2EA) do
-_0x3CE2[i] = { _0x26C2 = _0xE2EA[i].name, votes = _0xE2EA[i].votes, image = _0xE2EA[i].image }
-end
-return _0x3CE2
-end
-function _0x44B5.readVotePad(_0xC8B2)
-local _0xC80B, _0x2FF1, _0x3BD5 = {}, {}, {}
-local function _0xB170(_0x7ECC, _0x7F2C)
-_0x7ECC = _0x44B5.cleanVoteText(_0x7ECC)
-if _0x7ECC ~=""and #_0x7ECC <= 45 and not _0x3BD5[_0x7ECC] then
-_0x3BD5[_0x7ECC] = true
-table.insert(_0xC80B, { _0x9776 = _0x7ECC, _0x7F2C = _0x7F2C })
-end
-end
-local function _0x32ED(id, _0x7F2C)
-id = tostring(id or"")
-if _0x8A77(id, nil) then
-table.insert(_0x2FF1, { id = id, _0x7F2C = _0x7F2C })
-end
-end
-local _0x68F8 = { _0xC8B2 }
-pcall(function()
-local _0x89B8 = _0x14F3 and _0x14F3:FindFirstChildOfClass(string.char(80,108,97,121,101,114,71,117,105))
-if _0x89B8 then
-for _0xB7B4, _0x9F06 in ipairs(_0x89B8:GetChildren()) do
-if _0x9F06:IsA(string.char(83,117,114,102,97,99,101,71,117,105)) and _0x9F06.Adornee and (_0x9F06.Adornee == _0xC8B2 or _0x9F06.Adornee:IsDescendantOf(_0xC8B2)) then
-table.insert(_0x68F8, _0x9F06)
-end
-end
-end
-end)
-local _0x096E = 0
-for _0xB7B4, _0xEBFC in ipairs(_0x68F8) do
-for _0xB7B4, _0x7B1B in ipairs(_0xEBFC:GetDescendants()) do
-_0x096E = _0x096E + 1
-if _0x096E > 250 then break end
-if _0x7B1B:IsA(string.char(84,101,120,116,76,97,98,101,108)) or _0x7B1B:IsA(string.char(84,101,120,116,66,117,116,116,111,110)) then
-_0xB170(_0x7B1B.Text, _0x7B1B.Name)
-elseif _0x7B1B:IsA(string.char(83,116,114,105,110,103,86,97,108,117,101)) then
-_0xB170(_0x7B1B.Value, _0x7B1B.Name)
-elseif _0x7B1B:IsA(string.char(73,109,97,103,101,76,97,98,101,108)) or _0x7B1B:IsA(string.char(73,109,97,103,101,66,117,116,116,111,110)) then
-_0x32ED(_0x7B1B.Image, _0x7B1B.Name)
-elseif _0x7B1B:IsA(string.char(68,101,99,97,108)) or _0x7B1B:IsA(string.char(84,101,120,116,117,114,101)) then
-_0x32ED(_0x7B1B.Texture, _0x7B1B.Name)
-end
-end
-end
-for _0x2B60, _0x15D0 in pairs(_0xC8B2:GetAttributes()) do
-if type(_0x15D0) ==string.char(115,116,114,105,110,103)then _0xB170(_0x15D0,string.char(64).. tostring(_0x2B60)) end
-end
-return _0xC80B, _0x2FF1
-end
-function _0x44B5.getVotePadPart(_0xC8B2)
-if not _0xC8B2 then return nil end
-if _0xC8B2:IsA(string.char(66,97,115,101,80,97,114,116)) then return _0xC8B2 end
-local _0x39DC, _0x309E = nil, -1
-for _0xB7B4, _0x7B1B in ipairs(_0xC8B2:GetDescendants()) do
-if _0x7B1B:IsA(string.char(66,97,115,101,80,97,114,116)) and _0x7B1B:FindFirstChildOfClass(string.char(84,111,117,99,104,84,114,97,110,115,109,105,116,116,101,114)) then return _0x7B1B end
-end
-for _0xB7B4, _0x7B1B in ipairs(_0xC8B2:GetDescendants()) do
-if _0x7B1B:IsA(string.char(66,97,115,101,80,97,114,116)) then
-local _0xC106 = _0x7B1B.Size.X * _0x7B1B.Size.Y * _0x7B1B.Size.Z
-if _0xC106 > _0x309E then _0x39DC, _0x309E = _0x7B1B, _0xC106 end
-end
-end
-return _0x39DC
-end
-function _0x44B5.collectPadInfos()
-local _0x7C96, _0x2D33 = {}, 0
-for i = 1, 3 do
-local _0xC8B2 = _0x44B5.findVotePad(i)
-if _0xC8B2 then
-_0x2D33 = _0x2D33 + 1
-local _0xC80B, _0x2FF1 = _0x44B5.readVotePad(_0xC8B2)
-_0x7C96[i] = { _0xC80B = _0xC80B, _0x2FF1 = _0x2FF1 }
-end
-end
-if _0x2D33 == 0 then return nil end
-local _0x2FDA, _0xE3CA = {}, {}
-for i = 1, 3 do
-local _0x6FD0 = _0x7C96[i]
-if _0x6FD0 then
-for _0xB7B4, _0xB409 in ipairs(_0x6FD0.texts) do
-local _0x2B60 = string.lower(_0xB409.text)
-_0x2FDA[_0x2B60] = (_0x2FDA[_0x2B60] or 0) + 1
-end
-for _0xB7B4, _0x1E66 in ipairs(_0x6FD0.images) do
-_0xE3CA[_0x1E66.id] = (_0xE3CA[_0x1E66.id] or 0) + 1
-end
-end
-end
-local _0xF9CE = { vote = true, votes = true, active = true, [string.char(118,111,116,101,115,58)] = true, [string.char(109,97,112,32,118,111,116,105,110,103)] = true }
-local _0x0DB7, _0x0FAF = {}, 0
-for i = 1, 3 do
-local _0x6FD0 = _0x7C96[i]
-if _0x6FD0 then
-local _0xD89A = {}
-for _0xB7B4, _0xB409 in ipairs(_0x6FD0.texts) do
-local _0x8DED = string.lower(_0xB409.text)
-local _0x8A37 = _0xB409.text:match(string.char(94,40,37,100,43,41,36)) or _0x8DED:match(string.char(94,40,37,100,43,41,37,115,42,118,111,116,101,115,63,36)) or _0x8DED:match(string.char(94,118,111,116,101,115,63,58,63,37,115,42,40,37,100,43,41,36))
-if _0x8A37 then
-_0xD89A.votes = _0xD89A.votes or tonumber(_0x8A37)
-elseif not _0xD89A.name and not _0xF9CE[_0x8DED] and not _0x8DED:find(string.char(97,100,111,114,110), 1, true) and (_0x2D33 < 2 or _0x2FDA[_0x8DED] < _0x2D33) then
-_0xD89A.name = _0xB409.text
-end
-end
-for _0xB7B4, _0x1E66 in ipairs(_0x6FD0.images) do
-if _0x2D33 < 2 or _0xE3CA[_0x1E66.id] < _0x2D33 then
-_0xD89A.image = _0x1E66.id
-break
-end
-end
-if _0xD89A.name then _0x0FAF = _0x0FAF + 1 end
-_0x0DB7[i] = _0xD89A
-end
-end
-if _0x0FAF < 2 then return nil end
-return _0x0DB7
-end
-function _0x44B5.collectVoteInfo()
-local _0xBB4D = _0x44B5.findLiveVotingGuiContainer()
-local _0xE2EA = _0xBB4D and _0x44B5.extractGuiVoteCards(_0xBB4D) or nil
-if _0xE2EA then
-local _0x1F34 = false
-for i = 1, #_0xE2EA do
-if not _0xE2EA[i].image then _0x1F34 = true end
-end
-if _0x1F34 then
-for i = 1, 3 do
-local _0xC8B2 = _0x44B5.findVotePad(i)
-if _0xC8B2 then
-local _0xC80B, _0x2FF1 = _0x44B5.readVotePad(_0xC8B2)
-if #_0x2FF1 == 1 then
-for _0xB7B4, _0xB409 in ipairs(_0xC80B) do
-local _0x8DED = string.lower(_0xB409.text)
-for _0xB7B4, _0x7D41 in ipairs(_0xE2EA) do
-if not _0x7D41.image and string.lower(_0x7D41.name) == _0x8DED then
-_0x7D41.image = _0x2FF1[1].id
-end
-end
-end
-end
-end
-end
-end
-return _0xE2EA, true
-end
-return _0x44B5.collectPadInfos(), false
-end
-function _0x44B5.resolveVotePad(_0x7611)
-local _0x013D = _0x44B5.voteCardNames and _0x44B5.voteCardNames[_0x7611]
-if _0x013D and _0x013D ~=""then
-local _0x8DED = string.lower(_0x013D)
-for i = 1, 3 do
-local _0xC8B2 = _0x44B5.findVotePad(i)
-if _0xC8B2 then
-local _0xC80B = _0x44B5.readVotePad(_0xC8B2)
-for _0xB7B4, _0xB409 in ipairs(_0xC80B) do
-if string.lower(_0xB409.text) == _0x8DED then return _0xC8B2 end
-end
-end
-end
-end
-return _0x44B5.findVotePad(_0x7611)
-end
-function _0x44B5.selectVoteCard(i)
-_0x44B5.voteTarget = i
-_0x44B5.voteVotedForSig = nil
-if _0x44B5.voteCards then
-for _0x7611, _0xCAED in ipairs(_0x44B5.voteCards) do
-pcall(function()
-_0xCAED.stroke.Color = (_0x7611 == i) and Color3.fromHex(string.char(57,66,57,54,68,66)) or Color3.fromHex(string.char(50,65,50,65,51,50))
-_0xCAED.stroke.Thickness = (_0x7611 == i) and 1.8 or 1
-end)
-end
-end
-_0xCB0E(string.char(91,117,100,97,93,32,109,97,112,32,118,111,116,101,58,32,99,104,111,115,101,32,112,97,100,32).. i)
-end
-local function _0xFE46()
-if _0xA716 then task.cancel(_0xA716) _0xA716 = nil end
-if _0x3D5E then
-pcall(function() _0x3D5E:Destroy() end)
-_0x3D5E = nil
-_0xC10B = nil
-end
-_0x44B5.voteCards = nil
-_0x44B5.voteSig = nil
-_0x44B5.voteCardNames = nil
-end
-local function _0x49A2()
-local _0x2B75 = Instance.new(string.char(83,99,114,101,101,110,71,117,105))
-_0x2B75.Name =string.char(95,85,100,97,77,97,112,86,111,116,101,78,111,116,105,102)_0x2B75.ResetOnSpawn = false
-_0x2B75.IgnoreGuiInset = true
-_0x2B75.DisplayOrder = 120
-_0x2B75.Parent = _0x4543()
-local _0xED3B = Instance.new(string.char(70,114,97,109,101))
-_0xED3B.Name =string.char(66,97,110,110,101,114)_0xED3B.Size = UDim2.fromOffset(318, 64)
-_0xED3B.Position = UDim2.new(0.5, 0, 0, 38)
-_0xED3B.AnchorPoint = Vector2.new(0.5, 0)
-_0xED3B.BackgroundColor3 = Color3.fromHex(string.char(48,69,48,69,49,50))
-_0xED3B.BackgroundTransparency = 0.1
-_0xED3B.BorderSizePixel = 0
-_0xED3B.Parent = _0x2B75
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0xED3B).CornerRadius = UDim.new(0, 8)
-local _0x13B9 = Instance.new(string.char(85,73,83,116,114,111,107,101))
-_0x13B9.Color = Color3.fromHex(string.char(50,69,50,69,51,56))
-_0x13B9.Thickness = 1
-_0x13B9.Parent = _0xED3B
-local _0x5C0F = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0x5C0F.BackgroundTransparency = 1
-_0x5C0F.Size = UDim2.new(1, -12, 0, 14)
-_0x5C0F.Position = UDim2.fromOffset(6, 3)
-_0x5C0F.Font = Enum.Font.GothamBold
-_0x5C0F.TextSize = 10
-_0x5C0F.TextColor3 = Color3.fromHex(string.char(66,49,69,52,70,65))
-_0x5C0F.TextXAlignment = Enum.TextXAlignment.Center
-_0x5C0F.Text =string.char(77,65,80,32,86,79,84,69,32,40,84,65,80,32,84,79,32,65,85,84,79,45,86,79,84,69,41)_0x5C0F.Parent = _0xED3B
-_0xC10B = _0x5C0F
-local _0xE2EA = {}
-for i = 1, 3 do
-local _0x9F0F = Instance.new(string.char(84,101,120,116,66,117,116,116,111,110))
-_0x9F0F.Name =string.char(80,97,100).. i
-_0x9F0F.Text =""_0x9F0F.AutoButtonColor = false
-_0x9F0F.Size = UDim2.fromOffset(98, 40)
-_0x9F0F.Position = UDim2.fromOffset(6 + (i - 1) * 104, 19)
-_0x9F0F.BackgroundColor3 = Color3.fromHex(string.char(49,54,49,54,49,66))
-_0x9F0F.BorderSizePixel = 0
-_0x9F0F.Parent = _0xED3B
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0x9F0F).CornerRadius = UDim.new(0, 6)
-local _0x8082 = Instance.new(string.char(85,73,83,116,114,111,107,101))
-_0x8082.Color = Color3.fromHex(string.char(50,65,50,65,51,50))
-_0x8082.Thickness = 1
-_0x8082.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-_0x8082.Parent = _0x9F0F
-local _0xEA5B = Instance.new(string.char(73,109,97,103,101,76,97,98,101,108))
-_0xEA5B.Size = UDim2.fromOffset(32, 32)
-_0xEA5B.Position = UDim2.fromOffset(4, 4)
-_0xEA5B.BackgroundColor3 = Color3.fromHex(string.char(50,48,50,48,50,56))
-_0xEA5B.BorderSizePixel = 0
-_0xEA5B.ScaleType = Enum.ScaleType.Crop
-_0xEA5B.Image =""_0xEA5B.Parent = _0x9F0F
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0xEA5B).CornerRadius = UDim.new(0, 5)
-local _0x14A7 = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0x14A7.BackgroundTransparency = 1
-_0x14A7.Size = UDim2.fromScale(1, 1)
-_0x14A7.Font = Enum.Font.GothamBold
-_0x14A7.TextSize = 11
-_0x14A7.TextColor3 = Color3.fromHex(string.char(57,66,57,54,68,66))
-_0x14A7.Text =string.char(35).. i
-_0x14A7.Parent = _0xEA5B
-local _0x5224 = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0x5224.BackgroundTransparency = 1
-_0x5224.Size = UDim2.new(1, -40, 0, 20)
-_0x5224.Position = UDim2.fromOffset(38, 3)
-_0x5224.Font = Enum.Font.GothamBold
-_0x5224.TextSize = 10
-_0x5224.TextXAlignment = Enum.TextXAlignment.Left
-_0x5224.TextTruncate = Enum.TextTruncate.AtEnd
-_0x5224.TextColor3 = Color3.fromHex(string.char(69,68,69,68,70,51))
-_0x5224.Text =string.char(77,97,112,32).. i
-_0x5224.Parent = _0x9F0F
-local _0x59FD = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0x59FD.BackgroundTransparency = 1
-_0x59FD.Size = UDim2.new(1, -40, 0, 14)
-_0x59FD.Position = UDim2.fromOffset(38, 22)
-_0x59FD.Font = Enum.Font.GothamMedium
-_0x59FD.TextSize = 9
-_0x59FD.TextXAlignment = Enum.TextXAlignment.Left
-_0x59FD.TextColor3 = Color3.fromHex(string.char(57,66,57,54,68,66))
-_0x59FD.Text =string.char(48,32,118,111,116,101,115)_0x59FD.Parent = _0x9F0F
-_0x9F0F.Activated:Connect(function() _0x44B5.selectVoteCard(i) end)
-_0xE2EA[i] = { _0x9F0F = _0x9F0F, _0x8082 = _0x8082, _0xEA5B = _0xEA5B, _0x14A7 = _0x14A7, _0x5224 = _0x5224, _0x59FD = _0x59FD }
-end
-_0x3D5E = _0x2B75
-_0x44B5.voteCards = _0xE2EA
-if _0x44B5.voteTarget then _0x44B5.selectVoteCard(_0x44B5.voteTarget) end
-end
-local function _0xA190()
-local _0xF782 = os.clock()
-local _0xFFAC = _0x9CE6(string.char(77,97,112))
-if (_0xFA98 and _0xFA98 ~="") or (_0x732B and _0x732B ~="") or _0xFFAC ~= nil then
-if _0x44B5.votePadsVisible or _0x3D5E or (_0x44B5.padArmedUntil or 0) > 0 then
-_0x44B5.votePadsVisible = false
-_0x44B5.voteTarget = nil
-_0x44B5.voteVotedForSig = nil
-_0x44B5.padArmedUntil = 0
-_0x44B5.cachedVotingContainer = nil
-_0xFE46()
-end
-return
-end
-if not _0x44B5.votePadsVisible and _0xF782 - (_0x44B5.votePadScanAt or 0) < 0.8 then return end
-_0x44B5.votePadScanAt = _0xF782
-local _0x0DB7, _0x03B3 = _0x44B5.collectVoteInfo()
-if not _0x03B3 then
-if _0x0DB7 then
-local _0x733D = {}
-for i = 1, 3 do _0x733D[i] = _0x0DB7[i] and _0x0DB7[i].name or""end
-local _0x9968 = table.concat(_0x733D,string.char(124))
-if _0x44B5.padBaseline == nil then
-_0x44B5.padBaseline = _0x9968
-elseif _0x9968 ~= _0x44B5.padBaseline then
-_0x44B5.padBaseline = _0x9968
-_0x44B5.padArmedUntil = _0xF782 + (tonumber(_0x5B41.voteWindow) or 16)
-end
-if _0xF782 > (_0x44B5.padArmedUntil or 0) then _0x0DB7 = nil end
-else
-_0x44B5.padBaseline =""end
-end
-if not _0x0DB7 then
-if _0x44B5.votePadsVisible then
-_0x44B5.votePadsVisible = false
-_0x44B5.voteTarget = nil
-_0x44B5.voteVotedForSig = nil
-end
-_0xFE46()
-return
-end
-_0x44B5.votePadsVisible = true
-if not _0x3D5E or not _0x3D5E.Parent or not _0x44B5.voteCards then
-_0xFE46()
-_0x49A2()
-end
-local _0x733D = {}
-for i = 1, 3 do _0x733D[i] = _0x0DB7[i] and _0x0DB7[i].name or""end
-local _0x5129 = table.concat(_0x733D,string.char(124))
-if _0x5129 ~= _0x44B5.voteSig then
-_0x44B5.voteSig = _0x5129
-_0x44B5.voteTarget = nil
-_0x44B5.voteVotedForSig = nil
-for _0xB7B4, _0x7D41 in ipairs(_0x44B5.voteCards) do
-_0x7D41.lastImg, _0x7D41.lastName = nil, nil
-pcall(function()
-_0x7D41.stroke.Color = Color3.fromHex(string.char(50,65,50,65,51,50))
-_0x7D41.stroke.Thickness = 1
-end)
-end
-end
-_0x44B5.voteCardNames = _0x733D
-for i = 1, 3 do
-local _0xCAED, _0xD89A = _0x44B5.voteCards[i], _0x0DB7[i]
-_0xCAED.btn.Visible = _0xD89A ~= nil
-if _0xD89A then
-local _0x013D = _0xD89A.name or (string.char(77,97,112,32).. i)
-if _0xCAED.lastName ~= _0x013D then
-_0xCAED.lastName = _0x013D
-_0xCAED.nameLbl.Text = _0x013D
-end
-local _0x4AD6 = _0xD89A.votes and (tostring(_0xD89A.votes) .. ((_0xD89A.votes == 1) andstring.char(32,118,111,116,101)orstring.char(32,118,111,116,101,115))) orstring.char(48,32,118,111,116,101,115)if _0xCAED.lastVotes ~= _0x4AD6 then
-_0xCAED.lastVotes = _0x4AD6
-_0xCAED.voteLbl.Text = _0x4AD6
-end
-local _0x1E66 = _0xD89A.image or""if _0xCAED.lastImg ~= _0x1E66 then
-_0xCAED.lastImg = _0x1E66
-_0xCAED.img.Image = _0x1E66
-_0xCAED.img.Visible = true
-_0xCAED.fallbackBadge.Visible = (_0x1E66 =="")
-end
-end
-end
-endfunction _0x44B5.autoVoteLoop(token)
-while _0x26CB() and _0xC217.autoVotePad and _0x44B5.autoVoteToken == token do
-if not _0xC217.mapVoteNotif then pcall(_0xA190) end
-local _0x7611 = _0x44B5.voteTarget
-local _0x6D0E = tostring(_0x44B5.voteSig or"") ..string.char(58).. tostring(_0x7611 or"")
-if not _0x7611 or not _0x44B5.votePadsVisible then
-task.wait(0.4)
-elseif _0x44B5.voteVotedForSig == _0x6D0E thentask.wait(0.5)
-else
-local _0xC8B2 = _0x44B5.resolveVotePad(_0x7611)
-local _0x9A43 = _0x44B5.getVotePadPart(_0xC8B2)
-local _0xDC97, _0xDCDD = _0x1DA7(), _0x5DFE()
-if _0x9A43 and _0xDC97 and _0xDCDD and _0xDCDD.Health > 0 then
-_0x44B5.voteVotedForSig = _0x6D0E
-local _0x0066 = _0x9A43.Position + Vector3.new(0, _0x9A43.Size.Y * 0.5 + 3.0, 0)pcall(function()
-_0xDC97.AssemblyLinearVelocity = Vector3.zero
-_0xDC97.AssemblyAngularVelocity = Vector3.zero
-_0xDC97.CFrame = CFrame.new(_0x0066)
-if _0x7B94 then
-_0x7B94(_0x9A43, _0xDC97, 0)
-_0x7B94(_0x9A43, _0xDC97, 1)
-end
-end)task.wait(0.55)
-if _0xC217.autoVotePad and _0x44B5.votePadsVisible and _0x44B5.voteTarget == _0x7611 then
-local _0xC3DE = _0x14F3.Character
-pcall(function() _0xDCDD.Health = 0 end)
-local _0x5140 = os.clock()
-repeat
-task.wait(0.15)
-local _0x582F = _0x5DFE()
-until not _0xC217.autoVotePad or (_0x14F3.Character ~= _0xC3DE and _0x1DA7() and _0x582F and _0x582F.Health > 0) or (os.clock() - _0x5140) > 8
-end
-else
-task.wait(0.4)
-end
-end
-end
-endlocal function _0xBA97()
-pcall(function()
-for _0xB7B4, _0x9961 in ipairs(workspace:GetDescendants()) do
-if _0x9961:IsA(string.char(68,101,99,97,108)) or _0x9961:IsA(string.char(84,101,120,116,117,114,101)) then
-_0x9961:Destroy()
-elseif _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) then
-_0x9961.Material = Enum.Material.SmoothPlastic
-end
-end
-end)
-end
-local function _0xF992()
-pcall(function()
-for _0xB7B4, _0x9961 in ipairs(workspace:GetDescendants()) do
-if _0x9961:IsA(string.char(80,97,114,116,105,99,108,101,69,109,105,116,116,101,114)) or _0x9961:IsA(string.char(84,114,97,105,108)) or _0x9961:IsA(string.char(66,101,97,109)) or _0x9961:IsA(string.char(83,109,111,107,101)) or _0x9961:IsA(string.char(70,105,114,101)) or _0x9961:IsA(string.char(83,112,97,114,107,108,101,115)) then
-_0x9961.Enabled = false
-end
-end
-end)
-end
-local function _0x2728()
-pcall(function()
-_0x2F72.GlobalShadows = false
-for _0xB7B4, _0x9961 in ipairs(workspace:GetDescendants()) do
-if _0x9961:IsA(string.char(66,97,115,101,80,97,114,116)) then
-_0x9961.CastShadow = false
-_0x9961.Reflectance = 0
-end
-end
-end)
-end
-local function _0x323D(enable)
-if not enable then return end
-_0xBA97()
-_0xF992()
-_0x2728()
-pcall(function()
-settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-end)
-end
-local function _0x49AC(fpsVal)
-local _0xD46A = math.clamp(tonumber(fpsVal) or 9999, 15, 9999)
-pcall(function()
-if type(setfpscap) ==string.char(102,117,110,99,116,105,111,110)then
-setfpscap(_0xD46A)
-elseif type(set_fps_cap) ==string.char(102,117,110,99,116,105,111,110)then
-set_fps_cap(_0xD46A)
-end
-end)
-endlocal _0x7C1B = _0x9F02.UDA_LIB_URL orstring.char(104,116,116,112,115,58,47,47,114,97,119,46,103,105,116,104,117,98,117,115,101,114,99,111,110,116,101,110,116,46,99,111,109,47,66,114,97,110,73,115,67,111,109,112,47,117,105,45,108,105,98,47,114,101,102,115,47,104,101,97,100,115,47,109,97,105,110,47,108,105,98)local _0xEDC6 = nil
-local _0x4B80, _0x79A1 = xpcall(function()
-local _0x9D32 = game:GetService(string.char(83,116,97,114,116,101,114,71,117,105))
-local function _0x378E(title, _0x9776)
-pcall(function()
-_0x9D32:SetCore(string.char(83,101,110,100,78,111,116,105,102,105,99,97,116,105,111,110), { Title = tostring(title), Text = tostring(_0x9776), Duration = 3 })
-end)
-end
-pcall(function()
-local _0xD689 = _0x9F02.library
-if type(_0xD689) ==string.char(116,97,98,108,101)and _0xD689.items and type(_0xD689.unload_menu) ==string.char(102,117,110,99,116,105,111,110)then
-_0xD689:unload_menu()
-end
-end)
-for _0xB7B4, _0x096E in ipairs({string.char(95,85,100,97,66,108,117,114),string.char(95,85,100,97,68,101,112,116,104,79,102,70,105,101,108,100),string.char(95,85,100,97,66,108,111,111,109),string.char(95,85,100,97,83,117,110,82,97,121,115),string.char(95,85,100,97,67,111,108,111,114,67,111,114,114,101,99,116,105,111,110),string.char(95,85,100,97,65,116,109,111,115,112,104,101,114,101)}) do
-pcall(function()
-local _0x46E5 = _0x2F72:FindFirstChild(_0x096E)
-if _0x46E5 then _0x46E5:Destroy() end
-end)
-end
-pcall(function()
-local _0x156A = workspace:FindFirstChild(string.char(95,85,100,97,71,114,111,117,110,100,70,111,103))
-if _0x156A then _0x156A:Destroy() end
-end)
-pcall(function()
-local _0x8E4C = workspace.CurrentCamera
-_0x44B5.snap = {
-fov = _0x8E4C and _0x8E4C.FieldOfView, zoom = _0x14F3.CameraMaxZoomDistance,
-brightness = _0x2F72.Brightness, exposure = _0x2F72.ExposureCompensation,
-clock = _0x2F72.ClockTime, fogEnd = _0x2F72.FogEnd, _0x2280 = _0x2F72.FogColor,
-ambient = _0x2F72.Ambient,
-}
-end)
-local _0xA223 = {}
-local function _0xE0D3(_0xAEBD)
-for _0xB7B4, parent in ipairs({ _0x2F72, workspace.CurrentCamera }) do
-if parent then
-for _0xB7B4, _0x1F4B in ipairs(parent:GetChildren()) do
-if _0x1F4B:IsA(string.char(66,108,117,114,69,102,102,101,99,116)) then _0xAEBD(_0x1F4B) end
-end
-end
-end
-end
-_0xE0D3(function(_0x1F4B) _0xA223[_0x1F4B] = true end)
-local function _0xFF09()
-_0xE0D3(function(_0x1F4B)
-local _0x096E = string.lower(_0x1F4B.Name)
-if (not _0xA223[_0x1F4B]) or _0x096E:find(string.char(98,108,117,114)) and (_0x096E:find(string.char(109,111,100,97,108)) or _0x096E:find(string.char(109,101,110,117)) or _0x096E:find(string.char(117,105)) or _0x096E:find(string.char(108,105,98)) or _0x096E:find(string.char(117,100,97))) then
-pcall(function()
-_0x1F4B.Enabled = false
-_0x1F4B.Size = 0
-end)
-end
-end)
-endlocal _0xA227 = {}
-for _0xB7B4, _0x357F in ipairs(_0x2CF7()) do
-for _0xB7B4, child in ipairs(_0x357F:GetChildren()) do
-if child:IsA(string.char(83,99,114,101,101,110,71,117,105)) then
-_0xA227[child] = true
-end
-end
-end
-assert(not _0x7C1B:find(string.char(89,79,85,82,95,85,83,69,82), 1, true),string.char(83,101,116,32,76,73,66,95,85,82,76,32,40,111,114,32,103,101,116,103,101,110,118,40,41,46,85,68,65,95,76,73,66,95,85,82,76,41,32,116,111,32,116,104,101,32,114,97,119,32,71,105,116,72,117,98,32,108,105,110,107,32,111,102,32,117,100,97,95,108,105,98,46,108,117,97))
-local _0x7F2C = _0x282B(_0x7C1B ..string.char(63,116,61).. tostring(os.time()))
-assert(type(_0x7F2C) ==string.char(115,116,114,105,110,103)and #_0x7F2C > 100,string.char(99,111,117,108,100,32,110,111,116,32,100,111,119,110,108,111,97,100,32,116,104,101,32,85,73,32,108,105,98,114,97,114,121))
-local _0xF573 = loadstring(_0x7F2C)()
-assert(_0xF573 and _0xF573.version ==string.char(117,100,97,45,109,111,98,105,108,101,45,52),string.char(79,108,100,32,111,114,32,119,114,111,110,103,32,108,105,98,114,97,114,121,32,108,111,97,100,101,100,32,40,118,101,114,115,105,111,110,61).. tostring(_0xF573 and _0xF573.version) ..string.char(41,46,32,67,104,101,99,107,32,116,104,101,32,108,105,98,32,102,105,108,101,32,111,110,32,71,105,116,72,117,98,46))
-local _0xC188 = {string.char(78,111,110,101)}
-for _0xB7B4, _0xF69A in ipairs(_0x41E6:GetPlayers()) do
-if _0xF69A ~= _0x14F3 then table.insert(_0xC188, _0xF69A.Name) end
-end
-_0xFEFF = _0xC188[2] orstring.char(78,111,110,101)local function _0x2786(val, currentState)
-if type(val) ==string.char(98,111,111,108,101,97,110)then
-return val
-elseif type(val) ==string.char(110,117,109,98,101,114)then
-return val ~= 0
-elseif type(val) ==string.char(116,97,98,108,101)then
-if type(val.Value) ==string.char(98,111,111,108,101,97,110)then return val.Value end
-if type(val.Enabled) ==string.char(98,111,111,108,101,97,110)then return val.Enabled end
-if type(val.State) ==string.char(98,111,111,108,101,97,110)then return val.State end
-elseif type(val) ==string.char(110,105,108)then
-return not (currentState and true or false)
-end
-return val and true or false
-end
-local _0x666E = {
-farmMode = function(val) _0x5B41.farmMode = val _0xAEF5() end,
-stealthAutoFarm = function(val)
-local _0xCF91 = _0x2786(val, _0x5B41.stealthAutoFarm)
-_0x5B41.stealthAutoFarm = _0xCF91
-_0xAEF5()
-if _0xCF91 then _0x6ABE()
-elseif not _0xC217.autoFarm then _0x4A63() _0x70A2(false) _0x67D0() _0xF14A() _0x0BD7() end
-end,
-autoFarm = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoFarm)
-_0xC217.autoFarm = _0xCF91
-_0xAEF5()
-if _0xCF91 then _0x6ABE()
-elseif not _0x5B41.stealthAutoFarm then _0x4A63() _0x70A2(false) _0x67D0() _0xF14A() _0x0BD7() end
-end,
-farmSpeed = function(val) _0x5B41.farmSpeed = tonumber(val) or 26 _0xAEF5() end,
-murdererSafeRadius = function(val) _0x5B41.murdererSafeRadius = tonumber(val) or 35 _0xAEF5() end,
-autoGrabGun = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoGrabGun)
-_0xC217.autoGrabGun = _0xCF91
-_0xAEF5()
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.autoGrabGun do
-pcall(function()
-local _0xDC97 = _0x1DA7()
-local _0x24E6 = _0x44B5.getGunDrop()
-if _0xDC97 and _0x24E6 then _0x24E6.CFrame = _0xDC97.CFrame end
-end)
-task.wait(0.12)
-end
-end)
-end
-end,
-dodgeKnife = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.dodgeKnife)
-_0xC217.dodgeKnife = _0xCF91
-_0xAEF5()
-if _0xCF91 then
-task.spawn(function()
-local _0xEDFA = 0
-while _0x26CB() and _0xC217.dodgeKnife do
-pcall(function()
-local _0xDC97 = _0x1DA7()
-local _0xF782 = os.clock()
-if not _0xDC97 then return end
-for _0xB7B4, child in ipairs(workspace:GetChildren()) do
-if child.Name ==string.char(84,104,114,111,119,105,110,103,75,110,105,102,101)then
-local _0x8F86 = child:FindFirstChild(string.char(66,108,97,100,101,80,111,115,105,116,105,111,110))
-if _0x8F86 and (_0x8F86.Position - _0xDC97.Position).Magnitude <= 15 and (_0xF782 - _0xEDFA) > 0.45 then
-_0xEDFA = _0xF782
-local _0x1445 = _0xDC97.CFrame
-_0xDC97.CFrame = _0x1445 * CFrame.new(0, 60, 0)
-task.wait(0.18)
-if _0x1DA7() then _0x1DA7().CFrame = _0x1445 end
-end
-end
-end
-end)
-task.wait(0.04)
-end
-end)
-end
-end,
-autoEndRound = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoEndRound)
-_0xC217.autoEndRound = _0xCF91
-_0xAEF5()
-end,
-tpLobby = function()
-local _0x83DE = _0xDECB()
-if _0x83DE then _0xB54E(_0x83DE) end
-end,
-tpMap = function()
-local _0x83DE = _0x2041()
-if _0x83DE then _0xB54E(_0x83DE) end
-end,
-auraDistance = function(val) _0x5B41.auraDistance = tonumber(val) or 20 _0xAEF5() end,
-killAura = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.killAura)
-_0xC217.killAura = _0xCF91
-if _0xCF91 then
-_0x44B5.auraGen = (_0x44B5.auraGen or 0) + 1
-local _0xFFF3 = _0x44B5.auraGen
-task.spawn(function()
-local _0x8C5F = 0
-local _0xDA74 = false
-while _0x26CB() and _0xC217.killAura and _0xFFF3 == _0x44B5.auraGen do
-pcall(function()
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-local _0xDCDD = _0x5DFE()
-if not _0xA41B or not _0xDC97 or not _0xDCDD or _0xDCDD.Health <= 0 then return end
-local _0x2C8C = math.max(2, tonumber(_0x5B41.auraDistance) or 20)
-local _0xDDC9 = {}
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16 ~= _0x14F3 and _0x8F16.Character and _0x949C(_0x8F16, _0x8FDE) then
-local _0x047D = _0x8F16.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0x5BC5 = _0x8F16.Character:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if _0x047D and _0x5BC5 and _0x5BC5.Health > 0 and (_0x047D.Position - _0xDC97.Position).Magnitude <= _0x2C8C then
-table.insert(_0xDDC9, _0x047D)
-end
-end
-end
-if #_0xDDC9 == 0 then
-if _0xDA74 then
-_0xDA74 = false
-_0x44B5.settleAfterKill()
-end
-return
-end
-_0xDA74 = true
-local _0x439E = _0xA41B:FindFirstChild(string.char(75,110,105,102,101))
-if not _0x439E then
-_0x439E = _0xEF55(string.char(75,110,105,102,101))
-if not _0x439E then return end
-task.wait(0.05)
-_0x439E = _0xA41B:FindFirstChild(string.char(75,110,105,102,101)) or _0x439E
-end
-local _0xF782 = os.clock()
-if _0xF782 - _0x8C5F >= 0.25 then
-_0x8C5F = _0xF782
-pcall(function() _0x439E:Activate() end)
-end
-local _0x0097 = _0x439E:FindFirstChild(string.char(69,118,101,110,116,115))
-local _0xACC2 = _0x0097 and _0x0097:FindFirstChild(string.char(72,97,110,100,108,101,84,111,117,99,104,101,100))
-local _0xE751 = _0x439E:FindFirstChild(string.char(72,97,110,100,108,101))
-for _0xB7B4, _0x047D in ipairs(_0xDDC9) do
-if _0xACC2 and _0xACC2:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) then
-pcall(function() _0xACC2:FireServer(_0x047D) end)
-end
-if _0x7B94 and _0xE751 then
-pcall(function()
-_0x7B94(_0x047D, _0xE751, 0)
-_0x7B94(_0x047D, _0xE751, 1)
-end)
-end
-end
-end)
-task.wait(0.05)
-end
-end)
-end
-end,
-killAuraCircle = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.killAuraCircle)
-_0xC217.killAuraCircle = _0xCF91
-if _0xCF91 then _0x9A72() else _0x5A78() end
-end,
-autoKillAll = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoKillAll)
-_0xC217.autoKillAll = _0xCF91
-_0xAEF5()
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.autoKillAll do
-pcall(function()
-local _0xA41B = _0x526D()
-local _0xDC97 = _0x1DA7()
-if not _0xA41B or not _0xDC97 then return end
-local _0x439E = _0xA41B:FindFirstChild(string.char(75,110,105,102,101)) or _0xEF55(string.char(75,110,105,102,101))
-if not _0x439E then return end
-pcall(function() _0x439E:Activate() end)
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if not _0xC217.autoKillAll then break end
-if _0x8F16 ~= _0x14F3 and _0x8F16.Character and _0x949C(_0x8F16, _0x8FDE) then
-local _0x047D = _0x8F16.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0x047D and _0x7B94 and _0x439E:FindFirstChild(string.char(72,97,110,100,108,101)) then
-pcall(function()
-_0x7B94(_0x047D, _0x439E.Handle, 0)
-_0x7B94(_0x047D, _0x439E.Handle, 1)
-end)
-end
-end
-end
-end)
-task.wait(0.15)
-end
-end)
-end
-end,
-knifeAimbot = function(val)
-_0xC217.knifeAimbot = _0x2786(val, _0xC217.knifeAimbot)
-if _0xC217.knifeAimbot and not _0x44B5.installAimHook() then
-_0xDD01(string.char(91,117,100,97,93,32,97,105,109,32,104,111,111,107,32,117,110,97,118,97,105,108,97,98,108,101,58,32,75,110,105,102,101,32,84,104,114,111,119,32,65,105,109,98,111,116,32,111,110,108,121,32,119,111,114,107,115,32,116,104,114,111,117,103,104,32,77,111,98,105,108,101,32,84,97,112,32,65,117,116,111,45,84,104,114,111,119))
-end
-end,
-knifeTp = function(val)
-_0xC217.knifeTp = _0x2786(val, _0xC217.knifeTp)
-if _0xC217.knifeTp then
-_0x44B5.installAimHook()
-local _0xA41B = _0x526D()
-if _0xA41B then _0x2B39(_0xA41B) end
-end
-end,
-knifeWallCheck = function(val)
-_0x5B41.knifeWallCheck = _0x2786(val, _0x5B41.knifeWallCheck)
-_0xAEF5()
-end,
-voteWindow = function(val) _0x5B41.voteWindow = math.clamp(math.floor(tonumber(val) or 16), 5, 90) end,
-espRoleStep = function(val) _0x5B41.espRoleStep = math.clamp(math.floor(tonumber(val) or 6), 3, 12) end,
-knifeMobileAuto = function(val)
-_0x5B41.knifeMobileAuto = _0x2786(val, _0x5B41.knifeMobileAuto)
-_0xAEF5()
-end,
-knifeLead = function(val)
-_0x5B41.knifeLead = tonumber(val) or 0.04
-_0xAEF5()
-end,
-silentAimFovOnly = function(val)
-_0x5B41.silentAimFovOnly = _0x2786(val, _0x5B41.silentAimFovOnly)
-_0xAEF5()
-end,
-silentAimLead = function(val)
-_0x5B41.silentAimLead = math.clamp(tonumber(val) or 0.14, 0, 0.5)
-_0xAEF5()
-end,
-silentAimPingComp = function(val)
-_0x5B41.silentAimPingComp = _0x2786(val, _0x5B41.silentAimPingComp)
-_0xAEF5()
-end,
-silentAimWallbang = function(val)
-_0x5B41.silentAimWallbang = _0x2786(val, _0x5B41.silentAimWallbang)
-_0xAEF5()
-end,
-silentAimHitChance = function(val)
-_0x5B41.silentAimHitChance = math.clamp(math.floor(tonumber(val) or 100), 1, 100)
-_0xAEF5()
-end,
-silentAimWallCheck = function(val)
-_0x5B41.silentAimWallCheck = _0x2786(val, _0x5B41.silentAimWallCheck)
-_0xAEF5()
-end,
-silentAimBlockOthers = function(val)
-_0x5B41.silentAimBlockOthers = _0x2786(val, _0x5B41.silentAimBlockOthers)
-_0xAEF5()
-end,
-silentAimSweep = function(val)
-_0x5B41.silentAimSweep = _0x2786(val, _0x5B41.silentAimSweep)
-_0xAEF5()
-end,
-silentAimSweepDist = function(val)
-_0x5B41.silentAimSweepDist = math.clamp(tonumber(val) or 15, 5, 300)
-_0xAEF5()
-end,
-fovEnabled = function(val)
-_0x5B41.fovEnabled = _0x2786(val, _0x5B41.fovEnabled)
-_0xAF56.Visible = _0x5B41.fovEnabled
-_0xAEF5()
-end,
-fovCenterLock = function(val)
-_0x5B41.fovCenterLock = _0x2786(val, _0x5B41.fovCenterLock)
-_0xAEF5()
-end,
-fovRadius = function(val)
-_0x5B41.fovRadius = tonumber(val) or 150
-_0xAEF5()
-end,
-fovStyle = function(val)
-_0x5B41.fovStyle = tostring(val orstring.char(80,117,108,115,101,32,82,105,110,103))
-_0xAEF5()
-end,
-fovMaterial = function(val)
-_0x5B41.fovMaterial = tostring(val orstring.char(83,111,108,105,100))
-_0xAEF5()
-end,
-fovThickness = function(val)
-_0x5B41.fovThickness = math.clamp(tonumber(val) or 1.8, 0.5, 6)
-_0xAEF5()
-end,
-fovSpinSpeed = function(val)
-_0x5B41.fovSpinSpeed = tonumber(val) or 2.6
-_0xAEF5()
-end,
-cursorEnabled = function(val)
-_0x5B41.cursorEnabled = _0x2786(val, _0x5B41.cursorEnabled)
-_0x6DE7.Visible = _0x5B41.cursorEnabled
-_0xAEF5()
-end,
-cursorStyle = function(val)
-_0x5B41.cursorStyle = tostring(val orstring.char(73,115,114,97,101,108,32,83,116,97,114))
-_0xAEF5()
-end,
-cursorSpinSpeed = function(val)
-_0x5B41.cursorSpinSpeed = tonumber(val) or 3.4
-_0xAEF5()
-end,
-cursorSize = function(val)
-_0x5B41.cursorSize = tonumber(val) or 38
-_0xAEF5()
-end,
-silentAim = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.silentAim)
-_0xC217.silentAim = _0xCF91
-if _0xCF91 and not _0x44B5.installAimHook() then
-_0xDD01(string.char(91,117,100,97,93,32,97,105,109,32,104,111,111,107,32,117,110,97,118,97,105,108,97,98,108,101,58,32,83,105,108,101,110,116,32,65,105,109,32,111,110,108,121,32,119,111,114,107,115,32,116,104,114,111,117,103,104,32,84,97,112,32,84,111,32,83,104,111,111,116))
-end
-end,
-bulletTp = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.bulletTp)
-_0xC217.bulletTp = _0xCF91
-if _0xCF91 then
-_0x5B41.silentAimWallbang = true
-_0x5B41.silentAimHitChance = 100
-_0x44B5.installAimHook()
-end
-end,
-silentAimTapShoot = function(val)
-_0x5B41.silentAimTapShoot = _0x2786(val, _0x5B41.silentAimTapShoot)
-end,
-silentAimMode = function(val) _0x5B41.silentAimMode = tostring(val orstring.char(71,117,97,114,97,110,116,101,101,100)) _0xAEF5() end,
-autoShootMode = function(val) _0x5B41.autoShootMode = tostring(val orstring.char(71,117,97,114,97,110,116,101,101,100)) _0xAEF5() end,
-autoShootWallCheck = function(val) _0x5B41.autoShootWallCheck = _0x2786(val, _0x5B41.autoShootWallCheck) _0xAEF5() end,
-silentAimBehind = function(val) _0x5B41.silentAimBehind = _0x2786(val, _0x5B41.silentAimBehind) _0xAEF5() end,
-killMurderer = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.killMurderer)
-_0xC217.killMurderer = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.killMurderer do
-pcall(_0x44B5.blatantShootMurderer)
-task.wait()
-end
-end)
-end
-end,
-autoShootMurd = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoShootMurd)
-_0xC217.autoShootMurd = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-local _0xB660 = 0
-while _0x26CB() and _0xC217.autoShootMurd do
-if not _0xC217.killMurderer and os.clock() - _0xB660 > 0.45 and _0x949C(_0x14F3, _0x8FDE) then
-local _0x791F = _0xC217.bulletTp or _0x5B41.autoShootMode ~=string.char(71,117,110,32,79,114,105,103,105,110)local _0x1D00, _0x0CA8, _0x3A51 = pcall(_0x44B5.getMurdererAimTarget, _0x5B41.autoShootWallCheck == true,
-_0x5B41.silentAimLead, _0x5B41.silentAimFovOnly == true, false, false, true)
-if _0x1D00 and _0x0CA8 and _0x3A51 then
-local _0xC740, _0x14CE = pcall(_0x8B05, _0x0CA8, _0x3A51, false, _0x791F)
-if _0xC740 and _0x14CE then _0xB660 = os.clock() end
-end
-end
-task.wait()
-end
-end)
-end
-end,
-faceThreat = function(val) _0xC217.faceThreat = _0x2786(val, _0xC217.faceThreat) end,
-resolverEnabled = function(val) _0xC217.resolverEnabled = _0x2786(val, _0xC217.resolverEnabled) end,espBox = function(val) _0x5B41.espBox = _0x2786(val, _0x5B41.espBox) _0xAEF5() end,
-espSkeleton = function(val)
-_0x5B41.espSkeleton = _0x2786(val, _0x5B41.espSkeleton)
-_0xAEF5()
-_0x44B5.skelToken = _0x44B5.skelToken + 1
-if _0x5B41.espSkeleton then _0xDC60() else _0x6108() end
-end,
-espSkeletonThickness = function(val)
-_0x5B41.espSkeletonThickness = math.clamp(tonumber(val) or 4.0, 0.5, 14)
-_0xAEF5()
-end,
-espSkeletonCurve = function(val)
-local _0x9CFD = math.clamp(math.floor(tonumber(val) or 4), 2, 10)
-if _0x9CFD == _0x5B41.espSkeletonCurve then return end
-_0x5B41.espSkeletonCurve = _0x9CFD
-_0xAEF5()
-if _0x5B41.espSkeleton then _0x44B5.requestSkeletonRebuild(0.35) end
-end,
-espSkeletonTransp = function(val)
-_0x5B41.espSkeletonTransp = math.clamp(tonumber(val) or 0.0, 0, 0.95)
-_0xAEF5()
-end,
-espTracers = function(val) _0x5B41.espTracers = _0x2786(val, _0x5B41.espTracers) _0xAEF5() end,
-espTracerOrigin = function(val)
-_0x5B41.espTracerOrigin = tostring(val orstring.char(70,114,111,109,32,79,110,32,84,111,112))
-_0xAEF5()
-end,
-espGun = function(val) _0x5B41.espGun = _0x2786(val, _0x5B41.espGun) _0xAEF5() end,
-espXray = function(val)
-_0x5B41.espXray = _0x2786(val, _0x5B41.espXray)
-_0xAEF5()
-_0x7903(_0x5B41.espXray)
-end,
-espName = function(val) _0x5B41.espName = _0x2786(val, _0x5B41.espName) _0xAEF5() end,
-espDistance = function(val) _0x5B41.espDistance = _0x2786(val, _0x5B41.espDistance) _0xAEF5() end,
-espRole = function(val) _0x5B41.espRole = _0x2786(val, _0x5B41.espRole) _0xAEF5() end,
-playerChams = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.playerChams)
-_0xC217.playerChams = _0xCF91
-if _0xCF91 then
-_0x298A()
-task.spawn(function()
-while _0x26CB() and _0xC217.playerChams do
-pcall(_0x298A)
-task.wait(0.4)
-end
-_0xECFE()
-end)
-else
-_0xECFE()
-end
-end,
-coinESP = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.coinESP)
-_0xC217.coinESP = _0xCF91
-_0x44B5.coinGen = (_0x44B5.coinGen or 0) + 1
-local _0xFFF3 = _0x44B5.coinGen
-if _0x44B5.coinAddConn then
-pcall(function() _0x44B5.coinAddConn:Disconnect() end)
-_0x44B5.coinAddConn = nil
-end
-if _0xCF91 then_0x44B5.coinDirty = true
-_0xDFA5 = 0
-_0x44B5.coinAddConn = _0x44B5.track(workspace.DescendantAdded:Connect(function(_0x2069)
-if not _0xC217.coinESP then return end
-local _0x096E = string.lower(_0x2069.Name)
-if _0x096E:find(string.char(99,111,105,110), 1, true) or _0x096E:find(string.char(103,101,109), 1, true) or _0x096E:find(string.char(99,97,110,100,121), 1, true) or _0x096E:find(string.char(116,111,107,101,110), 1, true) then
-_0x44B5.coinDirty = true
-_0xDFA5 = 0
-end
+
+function Ux.targetVelocity(hrp)
+	local replicated = hrp.AssemblyLinearVelocity
+	local h = Ux.posHistory[hrp]
+	if h and #h >= 2 then
+		local a, b = h[1], h[#h]
+		local dt = b.t - a.t
+		if dt > 0.05 and os.clock() - b.t < 0.1 then
+			local v = (b.p - a.p) / dt
+			-- A jump this large is a teleport, not movement.
+			if v.Magnitude < 120 then
+				-- Compare the first and second half of the window: a target that just changed
+				-- direction is not going where the full-window average says, so lead less.
+				local m = h[math.ceil(#h / 2)]
+				if m and m ~= a and m ~= b then
+					local va = Vector3.new(m.p.X - a.p.X, 0, m.p.Z - a.p.Z) / math.max(m.t - a.t, 0.01)
+					local vb = Vector3.new(b.p.X - m.p.X, 0, b.p.Z - m.p.Z) / math.max(b.t - m.t, 0.01)
+					if va.Magnitude > 3 and vb.Magnitude > 3 and va.Unit:Dot(vb.Unit) < 0.3 then
+						return Vector3.new(vb.X * 0.5, v.Y, vb.Z * 0.5)
+					end
+				end
+				return v
+			end
+		end
+	end
+	return replicated
+end
+
+-- The segment always starts outside the body and crosses the torso: a ray that begins
+-- inside a part does not register that part.
+function Ux.sweepShot(tHRP, predPos, originCF, clampToShooter)
+	local char = tHRP.Parent
+	local upper = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")) or tHRP
+	local base = upper.Position
+	local vel = Ux.targetVelocity(tHRP)
+	local rise = (math.abs(vel.Y) > 4) and math.clamp(vel.Y, -50, 50) * 0.6 or 0
+	local move = Vector3.new(vel.X, rise, vel.Z)
+	local speed = move.Magnitude
+	Ux.lastShotTarget = char and Players:GetPlayerFromCharacter(char)
+
+	local dir, ahead
+	local back = Ux.SWEEP_BACK
+	if speed >= Ux.SWEEP_MIN_SPEED and speed < 200 then
+		dir = move.Unit
+		ahead = math.clamp(speed * (getNetworkRttSeconds() + 0.1), Ux.SWEEP_FWD, 10)
+	else
+		local me = safeHRP()
+		local from = me and me.Position or originCF.Position
+		local flat = Vector3.new(base.X - from.X, 0, base.Z - from.Z)
+		dir = (flat.Magnitude > 0.1) and flat.Unit or tHRP.CFrame.LookVector
+		ahead = 1.5
+		if clampToShooter and flat.Magnitude > 0.1 then
+			-- Target right next to you: do not start the segment behind your own back.
+			back = math.clamp(flat.Magnitude - 0.5, 1.3, Ux.SWEEP_BACK)
+		end
+	end
+	local startPos = base - dir * back
+	local endPos = base + dir * ahead
+	Ux.lastShotInfo = string.format("speed %.1f, ahead %.1f, rtt %.0f ms", speed, ahead, getNetworkRttSeconds() * 1000)
+	return CFrame.lookAt(startPos, endPos), endPos, true
+end
+
+function Ux.logShotSent()
+	local now = os.clock()
+	if now - (Ux.shotSentLogAt or 0) < 0.8 then return end
+	Ux.shotSentLogAt = now
+	safeWarn("[uda] gun shot redirected: " .. tostring(Ux.lastShotInfo))
+	local target, info = Ux.lastShotTarget, Ux.lastShotInfo
+	if target then
+		task.delay(1.2, function()
+			local result = IsAlive(target, roles) and "MISS (target still alive)" or "HIT (target down)"
+			safeWarn("[uda] shot result: " .. result .. " | " .. tostring(info))
+		end)
+	end
+end
+
+local function fireAtTarget(targetPlr, predPos, blatant, forceTp)
+	if not targetPlr or not predPos or not targetPlr.Character then return false end
+	local tHRP = targetPlr.Character:FindFirstChild("HumanoidRootPart")
+	if not tHRP then return false end
+	local gun = Equip("Gun") or (safeChar() and safeChar():FindFirstChild("Gun"))
+	if not gun then return false end
+
+	local handle = gun:FindFirstChild("Handle")
+	if handle then
+		local reload = handle:FindFirstChild("Reload")
+		if reload and reload:IsA("Sound") and reload.Playing then return false end
+	end
+
+	local shootRem = findGunShootRemote(gun)
+	if not shootRem then return false end
+
+	local originCF, targetCF
+	if blatant or forceTp or state.bulletTp then
+		local o2, t2 = Ux.tpShot(targetPlr, predPos)
+		if not o2 then return false end
+		originCF, targetCF = o2, CFrame.new(t2)
+	else
+		originCF = getGunOriginCFrame(nil)
+		targetCF = CFrame.new(predPos)
+		local okB, o2, t2 = pcall(Ux.buildShot, targetPlr, predPos, originCF, "Gun Origin")
+		if okB and o2 and t2 then
+			originCF, targetCF = o2, CFrame.new(t2)
+		else
+			targetCF = CFrame.new(Ux.extendPast(originCF.Position, predPos))
+		end
+	end
+
+	pcall(function()
+		if shootRem:IsA("RemoteEvent") then
+			shootRem:FireServer(originCF, targetCF)
+		elseif shootRem:IsA("RemoteFunction") then
+			shootRem:InvokeServer(originCF, targetCF)
+		end
+	end)
+	Ux.logShotSent()
+	return true
+end
+
+-- ===== Aim core: hook + cached targets + tap-to-shoot + 100% Hitchance Bullet TP =====
+Ux.aim = { gunPos = nil, gunOrigin = nil, knifePos = nil, knifeTarget = nil, t = 0, originCF = nil }
+Ux.hookRemotes = {}
+Ux.lastShotSeen = 0
+Ux.loggedShapes = {}
+
+function Ux.refreshHookRemotes()
+	local reg = {}
+	local roots = {}
+	local char = safeChar()
+	local bp = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+	if char then table.insert(roots, char) end
+	if bp then table.insert(roots, bp) end
+	for _, root in ipairs(roots) do
+		local gun = root:FindFirstChild("Gun")
+		if gun then
+			local sh = findGunShootRemote(gun)
+			if sh then reg[sh] = "gun" end
+		end
+		local knife = root:FindFirstChild("Knife")
+		if knife then
+			local cands, named = {}, {}
+			for _, d in ipairs(knife:GetDescendants()) do
+				if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction")) and d.Name ~= "HandleTouched" then
+					table.insert(cands, d)
+					if Ux.isThrowRemoteName(d.Name) then table.insert(named, d) end
+				end
+			end
+			local useNamed = #named > 0
+			for _, d in ipairs(useNamed and named or cands) do
+				reg[d] = useNamed and "knife" or "knifeAny"
+			end
+		end
+	end
+	Ux.hookRemotes = reg
+end
+
+-- ===== Silent Aim core =====
+-- Sheriff Silent Aim (your Gun): redirects the gun shot to the murderer, only while he is on screen
+-- (and inside the FOV circle past 30 studs); otherwise the shot is left exactly as the game made it.
+-- Fired from your own gun, so a wall in the way blocks the bullet. Bullet TP: any target, shot starts at the target (goes through walls).
+function Ux.silentAimTarget()
+	if state.bulletTp then
+		-- Bullet TP: only a target inside the FOV circle. Nothing in the circle -> no target, the shot goes where the game aims (the middle).
+		local ok, p, v = pcall(Ux.getMurdererAimTarget, false, config.silentAimLead, false, true, true)
+		if ok and p and v then return p, v end
+		-- roles unknown (no murderer found): fall back to the best player in the circle; never when a murderer is known
+		if not Ux.getMurdererPlayer() then
+			local ok2, p2, v2 = pcall(findBestTargetInFov, false, config.silentAimLead, true)
+			if ok2 and p2 and v2 then return p2, v2 end
+		end
+		return nil, nil
+	end
+	local ok, p, v = pcall(Ux.getMurdererAimTarget, config.silentAimWallCheck == true, config.silentAimLead,
+		config.silentAimFovOnly == true, true, false, config.silentAimBehind ~= false)
+	if ok and p and v then return p, v end
+	return nil, nil
+end
+
+-- Same line of fire, carried 4 studs past the predicted point so the shot cannot end in front of him.
+function Ux.extendPast(originPos, aimPos)
+	local d = aimPos - originPos
+	if d.Magnitude < 0.5 then return aimPos end
+	return aimPos + d.Unit * 4
+end
+
+-- Where the target's torso is right now, as the client sees it.
+function Ux.currentTorsoPos(plr)
+	local char = plr and plr.Character
+	local upper = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or char:FindFirstChild("HumanoidRootPart"))
+	return upper and (upper.Position + Vector3.new(0, 0.25, 0)) or nil
+end
+
+-- A straight shot only cares about the part of the lead that is sideways to the line of fire;
+-- the part along it is irrelevant. The predicted point can be a few studs off the body when the
+-- target is close, so the sideways part is aimed between "where he is" and "where he will be"
+-- instead of fully at the guess. Returns the aim point and the sideways lead that was predicted.
+function Ux.hedgeAim(originPos, curPos, predPos)
+	if not curPos then return predPos, 0 end
+	local toCur = curPos - originPos
+	if toCur.Magnitude < 0.5 then return predPos, 0 end
+	local u = toCur.Unit
+	local delta = predPos - curPos
+	local along = u * delta:Dot(u)
+	local side = delta - along
+	local m = side.Magnitude
+	if m < 0.05 then return predPos, 0 end
+	local h = math.clamp(tonumber(config.silentAimHitHalfWidth) or 1.5, 0.5, 4)
+	-- Only the horizontal sideways part is hedged. A jump arc is predicted from known physics,
+	-- so its vertical part is kept in full instead of being pulled back toward his current height.
+	local sideV = Vector3.new(0, side.Y, 0)
+	local sideH = side - sideV
+	local mH = sideH.Magnitude
+	local aim = curPos + along + sideV
+	if mH > 0.05 then
+		aim = aim + sideH.Unit * (mH - math.min(mH * 0.5, h * 0.8))
+	end
+	if (aim - originPos).Magnitude < 1.5 then aim = curPos end
+	return aim, m
+end
+
+-- Sweep assist: the shot segment is laid along the target's own path (or along your line of fire
+-- when he stands still), starting just outside his body and crossing his torso. Lead error and
+-- jumps then matter much less, and a target right next to you cannot be missed by starting inside
+-- his body. It is only used when the line of sight is clear from your gun to him and along the
+-- whole segment, so a wall still blocks the shot. Returns nil when the plain shot should be used.
+function Ux.trySweepAssist(plr, gunOrigin)
+	Ux.sweepSkip = nil
+	if config.silentAimSweep == false then Ux.sweepSkip = "turned off" return nil end
+	local char = plr and plr.Character
+	local tHRP = char and char:FindFirstChild("HumanoidRootPart")
+	if not tHRP then Ux.sweepSkip = "no target body" return nil end
+	local gunPos = gunOrigin.Position
+	local range = math.clamp(tonumber(config.silentAimSweepDist) or 15, 5, 500)
+	if (tHRP.Position - gunPos).Magnitude > range then Ux.sweepSkip = "out of range" return nil end
+	local torso = Ux.currentTorsoPos(plr) or tHRP.Position
+	local o2, t2 = Ux.sweepShot(tHRP, torso, gunOrigin, true)
+	local startPos = o2.Position
+	local seen = false
+	for _, p in ipairs(Ux.shooterOrigins(gunPos)) do
+		if hasLineOfSight(p, torso, char) and hasLineOfSight(p, startPos, char) then
+			seen = true
+			break
+		end
+	end
+	if not seen then Ux.sweepSkip = "wall between you and him" return nil end
+	if not hasLineOfSight(startPos, t2, char) then Ux.sweepSkip = "wall along the shot path" return nil end
+	return o2, t2
+end
+
+function Ux.buildShot(plr, aimPos, gameOrigin, modeOverride)
+	Ux.lastShotTarget = plr
+	if plr and Ux.useTpShot(plr, modeOverride) then
+		local o, t = Ux.tpShot(plr, aimPos)
+		if o and t then
+			Ux.lastShotInfo = string.format("TP shot (origin at the target), rtt %.0f ms", getNetworkRttSeconds() * 1000)
+			return o, t
+		end
+	end
+	local origin = (typeof(gameOrigin) == "CFrame") and gameOrigin or getGunOriginCFrame(nil)
+	if plr then
+		local okS, so, st = pcall(Ux.trySweepAssist, plr, origin)
+		if okS and so and st then
+			Ux.lastShotInfo = "sweep assist | " .. tostring(Ux.lastShotInfo)
+			return so, st
+		end
+	end
+	if plr then
+		local torso = Ux.currentTorsoPos(plr)
+		if torso and not hasLineOfSight(origin.Position, torso, plr.Character) then
+			local okL, p = Ux.shooterHasLineOfSight(nil, torso, plr.Character)
+			if okL and p then origin = CFrame.lookAt(p, torso) end
+		end
+	end
+	local lateral = 0
+	if plr then
+		aimPos, lateral = Ux.hedgeAim(origin.Position, Ux.currentTorsoPos(plr), aimPos)
+	end
+	local dist = (aimPos - origin.Position).Magnitude
+	local los = "unknown"
+	if plr and plr.Character then
+		los = hasLineOfSight(origin.Position, aimPos, plr.Character) and "clear" or "BLOCKED by a wall"
+	end
+	if plr then aimPos = Ux.extendPast(origin.Position, aimPos) end
+	Ux.lastShotInfo = string.format("plain shot (sweep skipped: %s), distance %.0f studs, line of sight %s, lateral lead %.1f studs, rtt %.0f ms",
+		tostring(Ux.sweepSkip or "n/a"), dist, los, lateral, getNetworkRttSeconds() * 1000)
+	return origin, aimPos
+end
+
+function Ux.tapWorldPoint(screenPos)
+	local cam = workspace.CurrentCamera
+	if not cam or typeof(screenPos) ~= "Vector2" then return nil end
+	local ray = cam:ViewportPointToRay(screenPos.X, screenPos.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local char = safeChar()
+	params.FilterDescendantsInstances = char and { char } or {}
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+	return hit and hit.Position or (ray.Origin + ray.Direction * 500)
+end
+
+-- Where the game's own shot goes with no silent aim: the point under the aim center
+-- (screen center on touch devices, mouse position on PC).
+function Ux.screenCenterWorldPoint()
+	local cam = workspace.CurrentCamera
+	if not cam then return nil end
+	return Ux.tapWorldPoint(getAimScreenCenter())
+end
+
+function Ux.fireGunShot(plr, aimPos)
+	local char = safeChar()
+	local gun = Equip("Gun") or (char and char:FindFirstChild("Gun"))
+	if not gun then return false, "gun not found" end
+	if gun.Parent ~= char then
+		local deadline = os.clock() + 0.5
+		while gun.Parent ~= char and os.clock() < deadline do task.wait() end
+		if gun.Parent ~= char then return false, "gun did not equip" end
+		task.wait(0.1)
+	end
+	local handle = gun:FindFirstChild("Handle")
+	local reload = handle and handle:FindFirstChild("Reload")
+	if reload and reload:IsA("Sound") and reload.Playing then return false, "gun is reloading" end
+	local shootRem = findGunShootRemote(gun)
+	if not shootRem then return false, "shoot remote not found" end
+	local origin, target = Ux.buildShot(plr, aimPos, nil)
+	local targetCF = CFrame.new(target)
+	if shootRem:IsA("RemoteEvent") then
+		shootRem:FireServer(origin, targetCF)
+	else
+		shootRem:InvokeServer(origin, targetCF)
+	end
+	Ux.logShotSent()
+	return true
+end
+
+function Ux.looksLikeGunShoot(rem)
+	local ok, res = pcall(function()
+		local ln = string.lower(rem.Name)
+		if not (ln:find("shoot", 1, true) or ln:find("fire", 1, true)) then return false end
+		if not (rem:IsA("RemoteEvent") or rem:IsA("RemoteFunction")) then return false end
+		local gun = rem:FindFirstAncestor("Gun")
+		if not gun or not gun:IsA("Tool") then return false end
+		local bp = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+		if gun.Parent ~= safeChar() and not (bp and gun.Parent == bp) then return false end
+		return findGunShootRemote(gun) == rem
+	end)
+	return ok and res == true
+end
+
+function Ux.logShotNotRedirected(reason)
+	local now = os.clock()
+	if now - (Ux.shotLogAt or 0) < 0.8 then return end
+	Ux.shotLogAt = now
+	safeWarn("[uda] gun shot NOT redirected: " .. reason)
+end
+
+function Ux.installAimHook()
+	if silentAimHooked then return true end
+	if not hook_meta then return false end
+	if type(getnamecallmethod) ~= "function" then
+		Ux.warnOnce("nc", "[uda] getnamecallmethod is not available in this executor")
+		return false
+	end
+	silentAimHooked = true
+	local okHook, errHook = pcall(function()
+		local oldNamecall
+		local set_nc = (type(setnamecallmethod) == "function") and setnamecallmethod or nil
+		-- Any x:Method() run inside this hook overwrites the pending namecall method,
+		-- so it has to be restored before the original call is forwarded.
+		local function forward(self, m, ...)
+			if set_nc then
+				set_nc(m)
+				return oldNamecall(self, ...)
+			end
+			return self[m](self, ...)
+		end
+		oldNamecall = hook_meta(game, "__namecall", new_cclosure(function(self, ...)
+			local m = get_nc_method()
+			if (m == "FireServer" or m == "InvokeServer") and isCurrentRun() and not check_caller() then
+				local kind = Ux.hookRemotes[self]
+				if not kind and (state.silentAim or state.bulletTp) and Ux.looksLikeGunShoot(self) then
+					Ux.hookRemotes[self] = "gun"
+					kind = "gun"
+				end
+				if kind then
+					local aim = Ux.aim
+					local fresh = (os.clock() - aim.t) < 0.45
+					if kind == "gun" then
+						if state.silentAim or state.bulletTp then
+							Ux.lastShotSeen = os.clock()
+							local chance = math.clamp(tonumber(config.silentAimHitChance) or 100, 1, 100)
+							local rollPass = (chance >= 100) or (math.random(1, 100) <= chance)
+							local shotPlr, shotPos = nil, nil
+							if rollPass then
+								local okA, pl, ps = pcall(Ux.silentAimTarget)
+								if okA then shotPlr, shotPos = pl, ps end
+							end
+							if shotPos then
+								local firstArg = ...
+								local okB, origin, target = pcall(Ux.buildShot, shotPlr, shotPos, firstArg)
+								if okB and origin and target then
+									Ux.logShotSent()
+									return forward(self, m, origin, CFrame.new(target))
+								end
+							end
+							Ux.logShotNotRedirected(rollPass
+								and "murderer not found, not on screen, or past 30 studs and outside the FOV circle; shot left as the game made it"
+								or ("hit chance roll failed at " .. tostring(chance) .. "%"))
+							-- No target: the game's own shot goes out exactly as the game made it.
+						end
+					elseif state.knifeAimbot or state.knifeTp then
+						local args = table.pack(...)
+						local shape, simple = {}, true
+						for i = 1, args.n do
+							local ty = typeof(args[i])
+							shape[i] = ty
+							if ty ~= "CFrame" and ty ~= "Vector3" then simple = false end
+						end
+						if (kind == "knife" or kind == "knifeAny") and simple and args.n > 0 then
+							Ux.knifeShape = shape
+							Ux.learnedKnifeRemote = self
+						end
+						if fresh and aim.knifeTarget then
+							Ux.lastThrowAt, Ux.lastThrowTarget = os.clock(), aim.knifeTarget
+							if state.knifeTp then
+								local tSnap = aim.knifeTarget
+								task.delay(0.02, function() pcall(Ux.guaranteeKnifeHit, tSnap, nil) end)
+								task.delay(0.08, function() pcall(Ux.guaranteeKnifeHit, tSnap, nil) end)
+								task.delay(0.15, function() pcall(Ux.guaranteeKnifeHit, tSnap, nil) end)
+							end
+						end
+						if fresh and aim.knifePos and aim.hrpPos then
+							local hp, kp = aim.hrpPos, aim.knifePos
+							local align = (state.knifeAimbot and config.knifeOriginAlign == true) or state.knifeTp
+							local dirIdx, farIdx, farD = 0, 0, -1
+							local modified = false
+							for i = 1, args.n do
+								local v = args[i]
+								if shape[i] == "Vector3" then
+									if v.Magnitude > 0.92 and v.Magnitude < 1.08 then
+										dirIdx = i
+									else
+										local d = (v - hp).Magnitude
+										if d > farD then farD, farIdx = d, i end
+									end
+								elseif shape[i] == "CFrame" then
+									local d = (v.Position - hp).Magnitude
+									if d <= 8 then
+										local o = v.Position
+										if align then
+											local to = kp - o
+											if to.Magnitude > Ux.KNIFE_SNAP + 0.5 then
+												o = kp - to.Unit * Ux.KNIFE_SNAP
+											end
+										end
+										if (kp - o).Magnitude > 0.05 then
+											args[i] = CFrame.lookAt(o, kp)
+											modified = true
+										end
+									elseif d > farD then
+										farD, farIdx = d, i
+									end
+								end
+							end
+							local toTarget = kp - hp
+							if dirIdx > 0 and toTarget.Magnitude > 0.05 then
+								args[dirIdx] = toTarget.Unit
+								modified = true
+							end
+							if farIdx > 0 then
+								local dirU = (toTarget.Magnitude > 0.05) and toTarget.Unit or Vector3.new(0, 0, -1)
+								args[farIdx] = (shape[farIdx] == "CFrame") and CFrame.lookAt(kp, kp + dirU) or kp
+								modified = true
+							end
+							if modified then
+								return forward(self, m, table.unpack(args, 1, args.n))
+							end
+						end
+					end
+				end
+				return forward(self, m, ...)
+			end
+			return oldNamecall(self, ...)
+		end))
+	end)
+	if not okHook then
+		silentAimHooked = false
+		safeWarn("[uda] aim hook failed: " .. tostring(errHook))
+		return false
+	end
+	return true
+end
+
+-- A thrown knife may only be steered while its physics assembly contains nothing that belongs
+-- to a character. Writing velocity or CFrame to an assembly that includes your own character
+-- drags you along, which shows up as sliding and an invisible wall after a throw.
+function Ux.isDetachedProjectile(part)
+	if not part or not part.Parent then return false end
+	local myChar = safeChar()
+	local ok, parts = pcall(function() return part:GetConnectedParts(true) end)
+	if not ok or type(parts) ~= "table" then return false end
+	table.insert(parts, part)
+	for _, p in ipairs(parts) do
+		if myChar and p:IsDescendantOf(myChar) then return false end
+		local model = p:FindFirstAncestorOfClass("Model")
+		if model and model:FindFirstChildOfClass("Humanoid") then return false end
+	end
+	return true
+end
+
+-- The steered knife must not shove your own character on the way out of your hand.
+function Ux.softenProjectile(top)
+	local list = {}
+	if top:IsA("BasePart") then table.insert(list, top) end
+	for _, d in ipairs(top:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(list, d) end
+	end
+	for _, p in ipairs(list) do
+		pcall(function() p.CanCollide = false end)
+	end
+end
+
+-- Knife TP: snaps the projectile directly into the target through walls and fires the damage remote
+function Ux.homeKnifeProjectile(part, tPlr)
+	local deadline = os.clock() + 2.4
+	local lastTouch, touches = 0, 0
+	local knife = safeChar() and safeChar():FindFirstChild("Knife")
+	local dmgRem = Ux.findKnifeDamageRemote(knife)
+
+	while part and part.Parent and os.clock() < deadline and isCurrentRun() and state.knifeTp and touches < 30 do
+		if not Ux.isDetachedProjectile(part) then break end
+		local tChar = tPlr.Character
+		local tHRP = tChar and tChar:FindFirstChild("HumanoidRootPart")
+		local tUpper = tChar and (tChar:FindFirstChild("UpperTorso") or tChar:FindFirstChild("Torso") or tHRP)
+		local tHum = tChar and tChar:FindFirstChildOfClass("Humanoid")
+		if not tHRP or not tHum or tHum.Health <= 0 then break end
+
+		local targetPos = tUpper.Position + Vector3.new(0, 0.2, 0)
+		local to = targetPos - part.Position
+
+		if not part.Anchored then
+			pcall(function()
+				part.CFrame = CFrame.new(targetPos)
+				part.AssemblyLinearVelocity = (to.Magnitude > 0.1 and to.Unit or Vector3.new(0, -1, 0)) * 140
+			end)
+		end
+
+		if os.clock() - lastTouch > 0.03 then
+			lastTouch = os.clock()
+			touches = touches + 1
+			if dmgRem and dmgRem:IsA("RemoteEvent") then
+				pcall(function() dmgRem:FireServer(tUpper) end)
+				pcall(function() dmgRem:FireServer(tHRP) end)
+			end
+			if fire_touch then
+				pcall(function()
+					fire_touch(part, tUpper, 0)
+					fire_touch(part, tUpper, 1)
+					fire_touch(part, tHRP, 0)
+					fire_touch(part, tHRP, 1)
+				end)
+			end
+		end
+		RunService.Heartbeat:Wait()
+	end
+end
+
+function Ux.steerKnifeProjectile(root, tPlr)
+	local deadline = os.clock() + 1.6
+	local prev = root.Position
+	while root and root.Parent and os.clock() < deadline and isCurrentRun() and state.knifeAimbot do
+		if not Ux.isDetachedProjectile(root) then break end
+		local tChar = tPlr.Character
+		local tHRP = tChar and tChar:FindFirstChild("HumanoidRootPart")
+		local tUpper = tChar and (tChar:FindFirstChild("UpperTorso") or tChar:FindFirstChild("Torso") or tHRP)
+		local tHum = tChar and tChar:FindFirstChildOfClass("Humanoid")
+		if not tUpper or not tHum or tHum.Health <= 0 then break end
+		local aimAt = tUpper.Position + Vector3.new(0, 0.25, 0)
+		local pos = root.Position
+		-- Closest point of this frame's path, so a fast knife cannot skip past the target.
+		local seg = pos - prev
+		local a = (seg.Magnitude > 0.01) and math.clamp((aimAt - prev):Dot(seg) / seg:Dot(seg), 0, 1) or 1
+		if (prev + seg * a - aimAt).Magnitude <= Ux.KNIFE_HIT_RADIUS then
+			local hrp = safeHRP()
+			if not config.knifeWallCheck or (hrp and hasLineOfSight(hrp.Position, aimAt, tChar)) then
+				Ux.guaranteeKnifeHit(tPlr, nil)
+			end
+			break
+		end
+		prev = pos
+		if not root.Anchored then
+			local to = aimAt - pos
+			local spd = math.max(root.AssemblyLinearVelocity.Magnitude, Ux.getKnifeSpeed())
+			if to.Magnitude > 0.05 then root.AssemblyLinearVelocity = to.Unit * spd end
+		end
+		RunService.Heartbeat:Wait()
+	end
+end
+
+function Ux.handleThrownKnife(top, tPlr, blatant)
+	local part, t0 = nil, os.clock()
+	repeat
+		if top:IsA("BasePart") then part = top else part = top:FindFirstChildWhichIsA("BasePart", true) end
+		if not part then RunService.Heartbeat:Wait() end
+	until part or not top.Parent or os.clock() - t0 > 0.4
+	if not part or not part.Parent then return end
+
+	-- The knife can still be welded to your hand for a moment after the throw.
+	local waitStart = os.clock()
+	while not Ux.isDetachedProjectile(part) do
+		if not part.Parent or os.clock() - waitStart > 0.35 then
+			Ux.warnOnce("knifeAttached", "[uda] thrown knife stayed attached to a character; steering skipped so your character is not moved")
+			return
+		end
+		RunService.Heartbeat:Wait()
+	end
+	Ux.softenProjectile(top)
+	local root = part.AssemblyRootPart or part
+
+	if not blatant then
+		-- Measure before steering, otherwise the steering speed is what gets measured.
+		do
+			local p0, c0 = root.Position, os.clock()
+			task.wait(0.05)
+			if not root.Parent then return end
+			local sp = (root.Position - p0).Magnitude / math.max(os.clock() - c0, 0.01)
+			if sp > 25 and sp < 600 then
+				local first = (Ux.learnedKnifeSpeed == nil)
+				Ux.learnedKnifeSpeed = sp
+				if first then safePrint(string.format("[uda] knife speed measured: %.0f studs/s", sp)) end
+			end
+		end
+		Ux.steerKnifeProjectile(root, tPlr)
+	else
+		Ux.homeKnifeProjectile(root, tPlr)
+	end
+end
+
+Ux.projHandled = setmetatable({}, { __mode = "k" })
+
+Ux.track(workspace.DescendantAdded:Connect(function(d)
+	if not (state.knifeAimbot or state.knifeTp) then return end
+	local target = Ux.lastThrowTarget
+	if not target or os.clock() - (Ux.lastThrowAt or 0) > 1.5 then return end
+	local top = d
+	while top.Parent and top.Parent ~= workspace do top = top.Parent end
+	if top.Parent ~= workspace or Ux.projHandled[top] then return end
+	local nm = string.lower(top.Name)
+	if not (nm:find("knife", 1, true) or nm:find("blade", 1, true) or nm:find("handle", 1, true)) then return end
+	if Players:GetPlayerFromCharacter(top) then return end
+	Ux.projHandled[top] = true
+	task.spawn(Ux.handleThrownKnife, top, target, state.knifeTp == true)
 end))
-do
-local _0x306D, _0x811D = pcall(_0x14F2)
-if not _0x306D then _0x44B5.warnOnce(string.char(99,111,105,110,69,115,112,69,114,114),string.char(91,117,100,97,93,32,67,111,105,110,32,69,83,80,32,101,114,114,111,114,58,32).. tostring(_0x811D)) end
-end
-task.spawn(function()
-while _0x26CB() and _0xC217.coinESP and _0x44B5.coinGen == _0xFFF3 do
-local _0x306D, _0x811D = pcall(_0x14F2)
-if not _0x306D then _0x44B5.warnOnce(string.char(99,111,105,110,69,115,112,69,114,114),string.char(91,117,100,97,93,32,67,111,105,110,32,69,83,80,32,101,114,114,111,114,58,32).. tostring(_0x811D)) end
-task.wait(_0x44B5.coinDirty and 0.03 or 0.25)
-end
-if _0x44B5.coinGen == _0xFFF3 then _0x81DF() end
-end)
-else
-_0x81DF()
-end
-end,
-autoVotePad = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoVotePad)
-_0xC217.autoVotePad = _0xCF91
-if _0xCF91 then
-_0x44B5.voteVotedForSig = nil
-_0x44B5.autoVoteToken = (_0x44B5.autoVoteToken or 0) + 1
-local _0x01ED = _0x44B5.autoVoteToken
-task.spawn(function() pcall(_0x44B5.autoVoteLoop, _0x01ED) end)
-else
-_0x44B5.autoVoteToken = (_0x44B5.autoVoteToken or 0) + 1
-if not _0xC217.mapVoteNotif then _0xFE46() end
-end
-end,
-coinEspClosest = function(val) _0x5B41.coinEspClosest = _0x2786(val, _0x5B41.coinEspClosest) end,
-coinEspVisible = function(val) _0x5B41.coinEspVisible = _0x2786(val, _0x5B41.coinEspVisible) end,
-coinEspDistance = function(val) _0x5B41.coinEspDistance = math.clamp(tonumber(val) or 150, 20, 500) end,
-coinEspCount = function(val) _0x5B41.coinEspCount = math.clamp(math.floor(tonumber(val) or 8), 1, 24) end,
-trailEnabled = function(val)
-_0x5B41.trailEnabled = _0x2786(val, _0x5B41.trailEnabled)
-_0xAEF5()
-_0x0507()
-end,selectTarget = function(val) _0xFEFF = val end,
-flingPower = function(val) _0x5B41.flingPower = tonumber(val) or 950 _0xAEF5() end,
-spectateTarget = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.spectateTarget)
-_0xC217.spectateTarget = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.spectateTarget do
-pcall(function()
-local _0xB409 = _0xB6C0()
-local _0xDCDD = _0xB409 and _0xB409.Character and _0xB409.Character:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100))
-if _0xDCDD and workspace.CurrentCamera then
-workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-workspace.CurrentCamera.CameraSubject = _0xDCDD
-end
-end)
-task.wait(0.05)
-end
-local _0x5BCF = _0x5DFE()
-if _0x5BCF and workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject = _0x5BCF end
-end)
-else
-local _0x5BCF = _0x5DFE()
-if _0x5BCF and workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject = _0x5BCF end
-end
-end,
-loopGoToTarget = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.loopGoToTarget)
-_0xC217.loopGoToTarget = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.loopGoToTarget do
-pcall(function()
-local _0xDC97 = _0x1DA7()
-local _0xB409 = _0xB6C0()
-local _0x047D = _0xB409 and _0xB409.Character and _0xB409.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0xDC97 and _0x047D then _0xDC97.CFrame = _0x047D.CFrame end
-end)
-task.wait(0.04)
-end
-end)
-end
-end,
-flingTarget = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.flingTarget)
-_0xC217.flingTarget = _0xCF91
-if _0xCF91 then
-_0x9A2C()
-task.spawn(function()
-while _0x26CB() and _0xC217.flingTarget do
-pcall(function()
-local _0xDC97 = _0x1DA7()
-local _0xB409 = _0xB6C0()
-local _0x047D = _0xB409 and _0xB409.Character and _0xB409.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0xDC97 and _0x047D then
-local _0xE554 = tonumber(_0x5B41.flingPower) or 950
-_0xDC97.CFrame = _0x047D.CFrame * CFrame.new(0, 0, -1.2)
-_0xDC97.AssemblyAngularVelocity = Vector3.new(0, 99999, 0)
-_0xDC97.AssemblyLinearVelocity = Vector3.new(_0xE554, _0xE554 * 0.75, _0xE554)
-end
-end)
-task.wait(0.03)
-end
-if not _0xC217.touchFling then
-_0xF460()
-end
-end)
-elseif not _0xC217.touchFling then
-_0xF460()
-end
-end,
-touchFling = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.touchFling)
-_0xC217.touchFling = _0xCF91
-if _0xCF91 then
-_0x9A2C()
-elseif not _0xC217.flingTarget then
-_0xF460()
-end
-end,
-clickFling = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.clickFling)
-_0xC217.clickFling = _0xCF91
-if _0x8307 then _0x8307:Disconnect() _0x8307 = nil end
-if _0xCF91 then
-_0x8307 = _0xD581.InputBegan:Connect(function(input, _0x9EF5)
-if _0x9EF5 or not _0xC217.clickFling then return end
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-local _0x8C8A = workspace.CurrentCamera
-local _0xDC97 = _0x1DA7()
-if _0x8C8A and _0xDC97 then
-local _0xA1A6 = _0x8C8A:ViewportPointToRay(input.Position.X, input.Position.Y)
-local _0xB49C = workspace:Raycast(_0xA1A6.Origin, _0xA1A6.Direction * 500)
-if _0xB49C and _0xB49C.Instance then
-local _0x37E3 = _0xB49C.Instance:FindFirstAncestorOfClass(string.char(77,111,100,101,108))
-local _0x8F16 = _0x37E3 and _0x41E6:GetPlayerFromCharacter(_0x37E3)
-local _0x047D = _0x8F16 and _0x8F16 ~= _0x14F3 and _0x8F16.Character and _0x8F16.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0x047D then
-local _0xE554 = tonumber(_0x5B41.flingPower) or 950
-_0xDC97.CFrame = _0x047D.CFrame
-_0xDC97.AssemblyAngularVelocity = Vector3.new(0, 99999, 0)
-_0xDC97.AssemblyLinearVelocity = Vector3.new(_0xE554, _0xE554 * 0.75, _0xE554)
-end
-end
-end
-end
-end)
-end
-end,
-orbitTarget = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.orbitTarget)
-_0xC217.orbitTarget = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-local _0x05D1 = 0
-while _0x26CB() and _0xC217.orbitTarget do
-pcall(function()
-local _0xDC97 = _0x1DA7()
-local _0xB409 = _0xB6C0()
-local _0x047D = _0xB409 and _0xB409.Character and _0xB409.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0xDC97 and _0x047D then
-_0x05D1 = _0x05D1 + 0.08 * (tonumber(_0x5B41.orbitSpeed) or 4.5)
-local _0x6FD0 = tonumber(_0x5B41.orbitRadius) or 10
-local _0x3BD2 = _0x047D.Position + Vector3.new(math.cos(_0x05D1) * _0x6FD0, 0, math.sin(_0x05D1) * _0x6FD0)
-_0xDC97.CFrame = CFrame.lookAt(_0x3BD2, _0x047D.Position)
-end
-end)
-task.wait(0.02)
-end
-end)
-end
-end,
-bombTarget = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.bombTarget)
-_0xC217.bombTarget = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.bombTarget do
-pcall(function()
-local _0xD46A = _0xB6C0()
-local _0x047D = _0xD46A and _0xD46A.Character and _0xD46A.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-local _0xA522 = _0x1C2A()
-if _0x047D and _0xA522 then
-_0xA522.CFrame = _0x047D.CFrame
-_0xA522.AssemblyLinearVelocity = Vector3.new(650, 850, 650)
-end
-end)
-task.wait(0.06)
-end
-end)
-end
-end,
-tpTarget = function()
-local _0xDC97 = _0x1DA7()
-local _0xB409 = _0xB6C0()
-local _0x047D = _0xB409 and _0xB409.Character and _0xB409.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0xDC97 and _0x047D then _0xB54E(_0x047D.CFrame) end
-end,
-selectedEmote = function(val) _0x5B41.selectedEmote = tostring(val orstring.char(100,97,98)) _0xAEF5() end,
-playEmoteOnce = function() _0x3CDC(_0x5B41.selectedEmote) end,
-autoEmote = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoEmote)
-_0xC217.autoEmote = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.autoEmote do
-pcall(_0x3CDC, _0x5B41.selectedEmote orstring.char(100,97,98))
-task.wait(1.5)
-end
-end)
-end
-end,
-selectedToy = function(val) _0x5B41.selectedToy = tostring(val orstring.char(80,114,97,110,107,66,111,109,98)) _0xAEF5() end,
-useToyOnce = function() _0x442A(_0x5B41.selectedToy) end,
-autoToy = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.autoToy)
-_0xC217.autoToy = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.autoToy do
-_0x442A(_0x5B41.selectedToy)
-task.wait(1.2)
-end
-end)
-end
-end,
-fakeKorblox = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.fakeKorblox)
-_0xC217.fakeKorblox = _0xCF91
-_0x584E(_0xCF91)
-end,
-fakeHeadless = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.fakeHeadless)
-_0xC217.fakeHeadless = _0xCF91
-_0x0339(_0xCF91)
-end,
-walkSpeedVal = function(val) _0x5B41.walkSpeedVal = tonumber(val) or 16 _0xAEF5() end,
-walkSpeed = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.walkSpeed)
-_0xC217.walkSpeed = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.walkSpeed do
-_0xC2AE(_0x5B41.walkSpeedVal, nil)
-task.wait(0.05)
-end
-_0xC2AE(16, nil)
-end)
-else
-_0xC2AE(16, nil)
-end
-end,
-jumpPowerVal = function(val) _0x5B41.jumpPowerVal = tonumber(val) or 50 _0xAEF5() end,
-jumpPower = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.jumpPower)
-_0xC217.jumpPower = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.jumpPower do
-_0xC2AE(nil, _0x5B41.jumpPowerVal)
-task.wait(0.05)
-end
-_0xC2AE(nil, 50)
-end)
-else
-_0xC2AE(nil, 50)
-end
-end,
-infiniteJump = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.infiniteJump)
-_0xC217.infiniteJump = _0xCF91
-if _0xA2C5 then _0xA2C5:Disconnect() _0xA2C5 = nil end
-if _0xCF91 then
-_0xA2C5 = _0xD581.JumpRequest:Connect(function()
-local _0xDCDD = _0x5DFE()
-if _0xDCDD then _0xDCDD:ChangeState(Enum.HumanoidStateType.Jumping) end
-end)
-end
-end,
-noclip = function(val)
-if _0x8C6F and val ~= true then
-_0xC217.noclip = false
-_0x0BD7()
-return
-end
-local _0xCF91 = _0x2786(val, _0xC217.noclip)
-_0xC217.noclip = _0xCF91
-_0x2F24()
-if not _0xCF91 then
-_0x44B5.wasForced = false
-_0x0BD7()
-end
-end,
-invisibleFe = function(val)
-local _0xCF91 = _0x2786(val, _0x953F)
-_0x953F = _0xCF91
-if _0xCF91 then
-pcall(function()
-local _0xDC97 = _0x1DA7()
-local _0xA41B = _0x526D()
-if not _0xDC97 or not _0xA41B then return end
-local _0x789E = _0xDC97.CFrame
-_0xA41B:MoveTo(Vector3.new(-25, 6000, 100))
-task.wait(0.35)
-local _0xF06A = Instance.new(string.char(83,101,97,116))
-_0xF06A.Anchored = false
-_0xF06A.CanCollide = false
-_0xF06A.Name =string.char(105,110,118,105,115,99,104,97,105,114)_0xF06A.Transparency = 1
-_0xF06A.Position = Vector3.new(-25.95, 84, 3537.55)
-_0xF06A.Parent = workspace
-local _0xCAC7 = Instance.new(string.char(87,101,108,100))
-_0xCAC7.Part0 = _0xF06A
-_0xCAC7.Part1 = _0xDC97
-_0xCAC7.Parent = _0xF06A
-task.wait()
-_0xF06A.CFrame = _0x789E
-end)
-else
-local _0x1F6C = workspace:FindFirstChild(string.char(105,110,118,105,115,99,104,97,105,114))
-if _0x1F6C then pcall(function() _0x1F6C:Destroy() end) end
-end
-end,
-antiFling = function(val)
-_0xC217.antiFling = _0x2786(val, _0xC217.antiFling)
-_0x44B5.setAntiFling(_0xC217.antiFling)
-end,
-rideRcCar = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.rcActive)
-_0xC217.rcActive = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.rcActive do
-if _0x5029() then _0xE7EC() end
-task.wait(0.25)
-end
-_0x84BB()
-end)
-else
-_0x84BB()
-end
-end,
-roleNotif = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.roleNotif)
-_0xC217.roleNotif = _0xCF91
-_0xBE2D = nil
-if _0xCF91 and _0x14F3 then
-local _0x6FD0 = _0x2DF7(_0x14F3)
-if _0x6FD0 then
-_0xBE2D = _0x6FD0
-_0x61EF(_0x6FD0)
-end
-end
-end,
-renderOffFocus = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.renderOffFocus)
-_0xC217.renderOffFocus = _0xCF91
-if _0xA12E then _0xA12E:Disconnect() _0xA12E = nil end
-if _0xAB30 then _0xAB30:Disconnect() _0xAB30 = nil end
-if _0xCF91 then
-_0xA12E = _0xD581.WindowFocusReleased:Connect(function()
-if _0xC217.renderOffFocus then pcall(function() _0x330D:Set3dRenderingEnabled(false) end) end
-end)
-_0xAB30 = _0xD581.WindowFocused:Connect(function()
-pcall(function() _0x330D:Set3dRenderingEnabled(true) end)
-end)
-else
-pcall(function() _0x330D:Set3dRenderingEnabled(true) end)
-end
-end,
-mapVoteNotif = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.mapVoteNotif)
-_0xC217.mapVoteNotif = _0xCF91
-if _0xCF91 then
-task.spawn(function()
-while _0x26CB() and _0xC217.mapVoteNotif do
-pcall(_0xA190)
-task.wait(0.9)
-end
-_0xFE46()
-end)
-else
-_0xFE46()
-end
-end,optRemoveTextures = function()
-_0xBA97()
-_0x378E(string.char(79,112,116,105,109,105,122,101,114),string.char(82,101,109,111,118,101,100,32,116,101,120,116,117,114,101,115,32,38,32,100,101,99,97,108,115))
-end,
-optRemoveParticles = function()
-_0xF992()
-_0x378E(string.char(79,112,116,105,109,105,122,101,114),string.char(68,105,115,97,98,108,101,100,32,112,97,114,116,105,99,108,101,32,101,102,102,101,99,116,115))
-end,
-optRemoveShadows = function()
-_0x2728()
-_0x378E(string.char(79,112,116,105,109,105,122,101,114),string.char(68,105,115,97,98,108,101,100,32,115,104,97,100,111,119,115,32,38,32,114,101,102,108,101,99,116,105,111,110,115))
-end,
-optLowQuality = function(val)
-_0x5B41.optLowQuality = _0x2786(val, _0x5B41.optLowQuality)
-_0xAEF5()
-if _0x5B41.optLowQuality then _0x323D(true) end
-end,
-optFpsTarget = function(val)
-_0x5B41.optFpsTarget = tonumber(val) or 9999
-_0xAEF5()
-if _0x5B41.optFpsCapEnabled then _0x49AC(_0x5B41.optFpsTarget) end
-end,
-optFpsCapEnabled = function(val)
-_0x5B41.optFpsCapEnabled = _0x2786(val, _0x5B41.optFpsCapEnabled)
-_0xAEF5()
-if _0x5B41.optFpsCapEnabled then
-_0x49AC(_0x5B41.optFpsTarget)
-else
-_0x49AC(9999)
-end
-end,
-antiAfk = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.antiAfk)
-_0xC217.antiAfk = _0xCF91
-if _0x1E44 then _0x1E44:Disconnect() _0x1E44 = nil end
-if _0xCF91 and _0x14F3 then
-_0x1E44 = _0x14F3.Idled:Connect(function()
-if not _0xC217.antiAfk then return end
-pcall(function()
-_0x9896:CaptureController()
-_0x9896:ClickButton2(Vector2.new(0, 0), workspace.CurrentCamera and workspace.CurrentCamera.CFrame or CFrame.new())
-end)
-end)
-end
-end,
-antiScam = function(val)
-local _0xCF91 = _0x2786(val, _0xC217.antiScam)
-_0xC217.antiScam = _0xCF91
-if _0x44B5.antiScamConn then
-pcall(function() _0x44B5.antiScamConn:Disconnect() end)
-_0x44B5.antiScamConn = nil
-end
-if not _0xCF91 then return end
-local _0xF5FB = _0xCC33:FindFirstChild(string.char(84,114,97,100,101))
-local _0xDEA6 = _0xF5FB and _0xF5FB:FindFirstChild(string.char(68,101,99,108,105,110,101,84,114,97,100,101))
-local _0x7307 = _0xF5FB and _0xF5FB:FindFirstChild(string.char(85,112,100,97,116,101,84,114,97,100,101))
-if not (_0xDEA6 and _0xDEA6:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116)) and _0x7307 and _0x7307:IsA(string.char(82,101,109,111,116,101,69,118,101,110,116))) then
-_0xC217.antiScam = false
-_0xDD01(string.char(91,117,100,97,93,32,65,110,116,105,32,83,99,97,109,58,32,116,114,97,100,101,32,114,101,109,111,116,101,115,32,110,111,116,32,102,111,117,110,100,32,105,110,32,82,101,112,108,105,99,97,116,101,100,83,116,111,114,97,103,101,46,84,114,97,100,101))
-_0x378E(string.char(65,110,116,105,32,83,99,97,109),string.char(84,114,97,100,101,32,114,101,109,111,116,101,115,32,110,111,116,32,102,111,117,110,100))
-return
-end
-pcall(function() _0xDEA6:FireServer() end)
-_0x44B5.antiScamConn = _0x44B5.track(_0x7307.OnClientEvent:Connect(function()
-if not _0xC217.antiScam then return end
-pcall(function() _0xDEA6:FireServer() end)
-if os.clock() - (_0x44B5.antiScamNotifyAt or 0) > 5 then
-_0x44B5.antiScamNotifyAt = os.clock()
-_0x378E(string.char(65,110,116,105,32,83,99,97,109),string.char(68,101,99,108,105,110,101,100,32,97,32,116,114,97,100,101,32,117,112,100,97,116,101))
-end
+
+-- Targets for the hook, refreshed every frame while Silent Aim, Bullet TP, or Knife Aimbot/TP is on
+Ux.track(RunService.Heartbeat:Connect(function()
+	if not isCurrentRun() then return end
+	local aim = Ux.aim
+	if not state.silentAim and not state.bulletTp and not state.knifeAimbot and not state.knifeTp then
+		aim.gunPos, aim.gunOrigin, aim.knifePos, aim.knifeTarget = nil, nil, nil, nil
+		return
+	end
+	local now = os.clock()
+	if now - (Ux.remoteScanAt or 0) > 0.35 then
+		Ux.remoteScanAt = now
+		pcall(Ux.refreshHookRemotes)
+		pcall(Ux.bindGunActivated)
+	end
+	aim.t = now
+	aim.gunPos, aim.gunOrigin, aim.knifePos, aim.knifeTarget = nil, nil, nil, nil
+	if state.knifeAimbot or state.knifeTp then
+		local okK, tPlr, pos = pcall(state.knifeTp and Ux.getKnifeTpTarget or Ux.getKnifeAimTarget)
+		if okK and tPlr and pos then
+			aim.knifePos = pos
+			aim.knifeTarget = tPlr
+		end
+		local hrpNow = safeHRP()
+		aim.hrpPos = hrpNow and hrpNow.Position or nil
+	end
 end))
-end,
-rejoin = function()
-pcall(function()
-if _0x14F3 then _0x70D7:Teleport(game.PlaceId, _0x14F3) end
-end)
-end,
-serverHop = function()
-pcall(function()
-local _0x7C96 = _0x282B(string.format(string.char(104,116,116,112,115,58,47,47,103,97,109,101,115,46,114,111,98,108,111,120,46,99,111,109,47,118,49,47,103,97,109,101,115,47,37,100,47,115,101,114,118,101,114,115,47,80,117,98,108,105,99,63,115,111,114,116,79,114,100,101,114,61,65,115,99,38,108,105,109,105,116,61,49,48,48), game.PlaceId))
-if _0x7C96 and _0x14F3 then
-local _0x2037 = _0x3105:JSONDecode(_0x7C96)
-if _0x2037 and type(_0x2037.data) ==string.char(116,97,98,108,101)then
-for _0xB7B4, srv in ipairs(_0x2037.data) do
-if srv.id ~= game.JobId and (srv.playing or 0) < (srv.maxPlayers or 0) then
-_0x70D7:TeleportToPlaceInstance(game.PlaceId, srv.id, _0x14F3)
-return
+
+-- Tap / click to shoot: if the game's own shot did not go through the hook, send one ourselves.
+Ux.gunActivatedBound = setmetatable({}, { __mode = "k" })
+
+-- A GUI object that covers this share of the screen or more is a tap catcher (the game's
+-- "tap anywhere" layer), not a button the player meant to press.
+Ux.BIG_GUI_FRACTION = 0.35
+
+function Ux.bigGuiArea()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	return vp.X * vp.Y * Ux.BIG_GUI_FRACTION
 end
+
+-- Emote, inventory and other game buttons must not count as a shot. Full-screen catcher
+-- buttons do not count as buttons here, otherwise every tap would be ignored.
+function Ux.tapOnButton(pos)
+	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg or typeof(pos) ~= "Vector2" then return false end
+	local bigArea = Ux.bigGuiArea()
+	for _, obj in ipairs(pg:GetGuiObjectsAtPosition(pos.X, pos.Y)) do
+		if obj:IsA("GuiButton") and Ux.isEffectivelyVisible(obj) then
+			local a = obj.AbsoluteSize
+			if a.X * a.Y < bigArea then return true end
+		end
+	end
+	return false
 end
+
+-- The engine marks a tap as "processed" when any GUI took it. If the only things that took it
+-- are big game tap-catchers (nothing small and clickable, nothing of this script's own menu),
+-- it is still a tap in the world.
+function Ux.tapSunkByCatcher(pos)
+	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg or typeof(pos) ~= "Vector2" then return false end
+	local bigArea = Ux.bigGuiArea()
+	local sawBig = false
+	for _, obj in ipairs(pg:GetGuiObjectsAtPosition(pos.X, pos.Y)) do
+		local sg = obj:FindFirstAncestorOfClass("ScreenGui")
+		if sg and Ux.isOwnGuiName(sg.Name) then return false end
+		if (obj:IsA("GuiButton") or obj.Active) and Ux.isEffectivelyVisible(obj) then
+			local a = obj.AbsoluteSize
+			if a.X * a.Y < bigArea then return false end
+			sawBig = true
+		end
+	end
+	return sawBig
 end
+
+-- Tap diagnostics, only while Silent Aim or Bullet TP is on, at most one line per half second.
+function Ux.tapLog(msg)
+	if not (state.silentAim or state.bulletTp) then return end
+	local now = os.clock()
+	if now - (Ux.tapLogAt or 0) < 0.5 then return end
+	Ux.tapLogAt = now
+	safeWarn("[uda] tap: " .. tostring(msg))
 end
-if _0x14F3 then _0x70D7:Teleport(game.PlaceId, _0x14F3) end
-end)
-end,
-joinSmallServer = function()
-pcall(function()
-local _0x7C96 = _0x282B(string.format(string.char(104,116,116,112,115,58,47,47,103,97,109,101,115,46,114,111,98,108,111,120,46,99,111,109,47,118,49,47,103,97,109,101,115,47,37,100,47,115,101,114,118,101,114,115,47,80,117,98,108,105,99,63,115,111,114,116,79,114,100,101,114,61,65,115,99,38,108,105,109,105,116,61,49,48,48), game.PlaceId))
-if _0x7C96 and _0x14F3 then
-local _0x2037 = _0x3105:JSONDecode(_0x7C96)
-if _0x2037 and type(_0x2037.data) ==string.char(116,97,98,108,101)then
-local _0x36F9 = nil
-for _0xB7B4, srv in ipairs(_0x2037.data) do
-local _0xF968 = tonumber(srv.playing) or 0
-local _0x903B = tonumber(srv.maxPlayers) or 0
-if srv.id ~= game.JobId and _0xF968 > 0 and _0xF968 < _0x903B then
-if not _0x36F9 or _0xF968 < (tonumber(_0x36F9.playing) or 999999) then
-_0x36F9 = srv
+
+function Ux.onShootTap()
+	if not isCurrentRun() or (not state.silentAim and not state.bulletTp) then return end
+	if not config.silentAimTapShoot and not state.bulletTp then
+		Ux.tapLog("ignored, Silent Aim Tap To Shoot is turned off in the menu")
+		return
+	end
+	local char = safeChar()
+	-- Only while the gun is in your hand: a tap never pulls it out of the backpack.
+	if not (char and char:FindFirstChild("Gun")) then
+		Ux.tapLog("ignored, the gun is not in your hand")
+		return
+	end
+	if Ux.tapOnButton(Ux.lastTapPos) then
+		Ux.tapLog("ignored, it landed on a small visible GUI button")
+		return
+	end
+	local tapAt = os.clock()
+	if tapAt - (Ux.lastTapAt or 0) < 0.15 then return end
+	Ux.lastTapAt = tapAt
+	local tapPos = Ux.lastTapPos
+	task.delay(0.1, function()
+		if not isCurrentRun() or (not state.silentAim and not state.bulletTp) then return end
+		if Ux.lastShotSeen >= tapAt then return end
+		local plr, aimPos = Ux.silentAimTarget()
+		if not aimPos then
+			plr = nil
+			aimPos = Ux.screenCenterWorldPoint()
+		end
+		if not aimPos then
+			Ux.tapLog("no camera or no point under the screen center")
+			return
+		end
+		local okF, fired, why = pcall(Ux.fireGunShot, plr, aimPos)
+		if not okF then
+			Ux.tapLog("shot failed: " .. tostring(fired))
+		elseif not fired then
+			Ux.tapLog("shot not sent: " .. tostring(why))
+		else
+			Ux.tapLog("the game sent no shot, fired one at " .. (plr and "the murderer" or "the screen center"))
+		end
+	end)
 end
+
+function Ux.bindGunActivated()
+	local function bind(root)
+		local gun = root and root:FindFirstChild("Gun")
+		if gun and gun:IsA("Tool") and not Ux.gunActivatedBound[gun] then
+			Ux.gunActivatedBound[gun] = true
+			Ux.track(gun.Activated:Connect(function() Ux.onShootTap() end))
+		end
+	end
+	bind(safeChar())
+	bind(LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack"))
 end
-end
-if _0x36F9 then
-_0x70D7:TeleportToPlaceInstance(game.PlaceId, _0x36F9.id, _0x14F3)
-return
-end
-end
-end
-_0x378E(string.char(83,101,114,118,101,114,32,84,111,111,108,115),string.char(78,111,32,115,109,97,108,108,101,114,32,112,117,98,108,105,99,32,115,101,114,118,101,114,32,102,111,117,110,100))
-end)
-end,
-copyJobId = function()
-local _0xE11C = tostring(game.JobId or"")
-if _0x44A6 and _0xE11C ~=""then
-pcall(_0x44A6, _0xE11C)
-end
-_0x378E(string.char(74,111,98,32,73,68), _0xE11C ~=""and _0xE11C orstring.char(83,116,117,100,105,111,32,47,32,76,111,99,97,108))
-end,_0xAEF5 = function(val)
-_0x5B41.autoSaveEnabled = _0x2786(val, _0x5B41.autoSaveEnabled)
-_0xEF71()
-end,
-}local _0x8569 = {
-conns = {},
-fly = false, flySpeed = 60,
-_0xF8A0 = false, spinSpeed = 20,
-clickTp = false,
-camFov = false, camFovVal = 90,
-}
-local function _0x3502(_0x7D41) table.insert(_0x8569.conns, _0x7D41) return _0x7D41 end
-local function _0x76F1()
-local _0xDC97 = _0x1DA7()
-if _0xDC97 then
-for _0xB7B4, _0x096E in ipairs({string.char(95,85,100,97,70,108,121,66,86),string.char(95,85,100,97,70,108,121,66,71),string.char(95,85,100,97,70,108,121)}) do
-local _0x46E5 = _0xDC97:FindFirstChild(_0x096E)
-if _0x46E5 then _0x46E5:Destroy() end
-end
-end
-if _0x44B5.flyPlatformStood then
-_0x44B5.flyPlatformStood = false
-local _0xDCDD = _0x5DFE()
-if _0xDCDD then _0xDCDD.PlatformStand = false end
-end
-end
-local function _0xB450()
-local _0xDC97 = _0x1DA7()
-local _0x46E5 = _0xDC97 and _0xDC97:FindFirstChild(string.char(95,85,100,97,83,112,105,110))
-if _0x46E5 then _0x46E5:Destroy() end
-end
-function _0x44B5.getMoveVector(_0xDCDD, _0x8C8A)
-local _0x94DC = _0x44B5.controlModule
-if _0x94DC == nil or (_0x94DC == false and os.clock() - (_0x44B5.cmTried or 0) > 5) then
-_0x44B5.cmTried = os.clock()
-_0x44B5.controlModule = false
-pcall(function()
-local _0x20EF = _0x14F3:FindFirstChild(string.char(80,108,97,121,101,114,83,99,114,105,112,116,115))
-local _0x7096 = _0x20EF and _0x20EF:FindFirstChild(string.char(80,108,97,121,101,114,77,111,100,117,108,101))
-local _0xEC34 = _0x7096 and _0x7096:FindFirstChild(string.char(67,111,110,116,114,111,108,77,111,100,117,108,101))
-if _0xEC34 then _0x44B5.controlModule = require(_0xEC34) end
-end)
-_0x94DC = _0x44B5.controlModule
-end
-if _0x94DC then
-local _0x4B80, _0x15D0 = pcall(function() return _0x94DC:GetMoveVector() end)
-if _0x4B80 and typeof(_0x15D0) ==string.char(86,101,99,116,111,114,51)then return _0x15D0 end
-end
-local _0xA78D = _0xDCDD.MoveDirection
-if _0xA78D.Magnitude < 0.05 then return Vector3.zero end
-local _0x6B81, _0xF10A = _0x8C8A.CFrame.LookVector, _0x8C8A.CFrame.RightVector
-local _0x5923, _0x7F86 = Vector3.new(_0x6B81.X, 0, _0x6B81.Z), Vector3.new(_0xF10A.X, 0, _0xF10A.Z)
-local _0x606F = (_0x5923.Magnitude > 0.001) and _0xA78D:Dot(_0x5923.Unit) or 0
-local _0xAD9C = (_0x7F86.Magnitude > 0.001) and _0xA78D:Dot(_0x7F86.Unit) or 0
-return Vector3.new(_0xAD9C, 0, -_0x606F)
-end
-_0x3502(_0x330D.Heartbeat:Connect(function()
-if not _0x26CB() then return end
-if not _0x8569.camFov and not _0x8569.fly and not _0x8569.spin then return end
-local _0x8C8A = workspace.CurrentCamera
-if _0x8569.camFov and _0x8C8A then
-_0x8C8A.FieldOfView = _0x8569.camFovVal
-end
-if _0x8569.fly then
-local _0xDC97, _0xDCDD = _0x1DA7(), _0x5DFE()
-if _0xDC97 and _0xDCDD and _0xDCDD.Health > 0 and _0x8C8A then
-local _0xAB85 = _0xDC97:FindFirstChild(string.char(95,85,100,97,70,108,121,66,86))
-if not _0xAB85 then
-_0xAB85 = Instance.new(string.char(66,111,100,121,86,101,108,111,99,105,116,121))
-_0xAB85.Name =string.char(95,85,100,97,70,108,121,66,86)_0xAB85.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-_0xAB85.Velocity = Vector3.zero
-_0xAB85.Parent = _0xDC97
-end
-local _0xB862 = _0xDC97:FindFirstChild(string.char(95,85,100,97,70,108,121,66,71))
-if not _0xB862 then
-_0xB862 = Instance.new(string.char(66,111,100,121,71,121,114,111))
-_0xB862.Name =string.char(95,85,100,97,70,108,121,66,71)_0xB862.P = 9e4
-_0xB862.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
-_0xB862.CFrame = _0xDC97.CFrame
-_0xB862.Parent = _0xDC97
-end
-if not _0xDCDD.PlatformStand then _0xDCDD.PlatformStand = true end
-_0x44B5.flyPlatformStood = true
-local _0xA7BF = _0x44B5.getMoveVector(_0xDCDD, _0x8C8A)
-local _0x97A5, _0xB527 = -_0xA7BF.Z, _0xA7BF.X
-local _0x9083 = 0
-if _0xD581:IsKeyDown(Enum.KeyCode.E) then _0x9083 = _0x9083 + 1 end
-if _0xD581:IsKeyDown(Enum.KeyCode.Q) then _0x9083 = _0x9083 - 1 end
-if math.abs(_0x97A5) > 0.01 or math.abs(_0xB527) > 0.01 or _0x9083 ~= 0 then
-local _0xB1CE = _0x8C8A.CFrame
-_0xAB85.Velocity = (_0xB1CE.LookVector * _0x97A5 + ((_0xB1CE * CFrame.new(_0xB527, (_0x97A5 + _0x9083) * 0.2, 0)).Position - _0xB1CE.Position)) * _0x8569.flySpeed
-else
-_0xAB85.Velocity = Vector3.zero
-end
-_0xB862.CFrame = _0x8C8A.CFrame
-end
-end
-if _0x8569.spin then
-local _0xDC97 = _0x1DA7()
-if _0xDC97 then
-local _0x818F = _0xDC97:FindFirstChild(string.char(95,85,100,97,83,112,105,110))
-if not _0x818F then
-_0x818F = Instance.new(string.char(66,111,100,121,65,110,103,117,108,97,114,86,101,108,111,99,105,116,121))
-_0x818F.Name =string.char(95,85,100,97,83,112,105,110)_0x818F.MaxTorque = Vector3.new(0, math.huge, 0)
-_0x818F.P = 1e5
-_0x818F.Parent = _0xDC97
-end
-local _0x09AB = Vector3.new(0, _0x8569.spinSpeed, 0)
-if _0x818F.AngularVelocity ~= _0x09AB then _0x818F.AngularVelocity = _0x09AB end
-end
-end
+
+Ux.track(UserInputService.TouchTap:Connect(function(positions, processed)
+	if positions and positions[1] then Ux.lastTapPos = positions[1] end
+	if not processed then
+		Ux.onShootTap()
+	elseif Ux.tapSunkByCatcher(Ux.lastTapPos) then
+		Ux.onShootTap()
+	else
+		Ux.tapLog("ignored, the engine says a GUI took it")
+	end
 end))
-local _0xB78E = {}
-_0x3502(_0xD581.InputBegan:Connect(function(input, processed)
-if processed or not _0x8569.clickTp then return end
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-_0xB78E[input] = { _0x3BD2 = input.Position, _0xB409 = os.clock() }
-end
+
+-- The engine's TouchTap only fires for a perfectly still finger, so many real taps never reach it.
+-- A touch that ends within TAP_MAX_TIME seconds and moved less than TAP_MAX_MOVE pixels counts too.
+Ux.TAP_MAX_TIME, Ux.TAP_MAX_MOVE = 0.45, 35
+Ux.touchDown = setmetatable({}, { __mode = "k" })
+
+Ux.track(UserInputService.InputBegan:Connect(function(input, processed)
+	local ut = input.UserInputType
+	if ut == Enum.UserInputType.Touch or ut == Enum.UserInputType.MouseButton1 then
+		Ux.lastTapPos = Vector2.new(input.Position.X, input.Position.Y)
+	end
+	if ut == Enum.UserInputType.Touch then
+		Ux.touchDown[input] = { t = os.clock(), pos = Vector2.new(input.Position.X, input.Position.Y), processed = processed }
+	end
+	if not processed and ut == Enum.UserInputType.MouseButton1 then
+		Ux.onShootTap()
+	end
 end))
-_0x3502(_0xD581.InputEnded:Connect(function(input)
-local _0x7ECC = _0xB78E[input]
-_0xB78E[input] = nil
-if not _0x7ECC or not _0x8569.clickTp or not _0x26CB() then return end
-if (input.Position - _0x7ECC.pos).Magnitude > 12 or (os.clock() - _0x7ECC.t) > 0.3 then return end
-local _0x8C8A = workspace.CurrentCamera
-if not _0x8C8A then return end
-local _0xA1A6 = _0x8C8A:ScreenPointToRay(input.Position.X, input.Position.Y)
-local _0xBBA3 = RaycastParams.new()
-_0xBBA3.FilterType = Enum.RaycastFilterType.Exclude
-local _0xDFC7 = _0x526D()
-if _0xDFC7 then _0xBBA3.FilterDescendantsInstances = { _0xDFC7 } end
-local _0xB49C = workspace:Raycast(_0xA1A6.Origin, _0xA1A6.Direction * 2000, _0xBBA3)
-if _0xB49C then _0xB54E(CFrame.new(_0xB49C.Position)) end
+
+Ux.track(UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType ~= Enum.UserInputType.Touch then return end
+	local rec = Ux.touchDown[input]
+	if not rec then return end
+	Ux.touchDown[input] = nil
+	if not (state.silentAim or state.bulletTp) then return end
+	local moved = (Vector2.new(input.Position.X, input.Position.Y) - rec.pos).Magnitude
+	if os.clock() - rec.t > Ux.TAP_MAX_TIME or moved > Ux.TAP_MAX_MOVE then return end
+	Ux.lastTapPos = rec.pos
+	if not rec.processed or Ux.tapSunkByCatcher(rec.pos) then
+		Ux.onShootTap()
+	end
 end))
-local function _0xF565(itemName, _0xA82B)
-local _0x26C2 = _0x50C4(itemName)
-local _0x8F16 = _0x26C2 and _0x41E6:FindFirstChild(_0x26C2)
-local _0xDC97 = _0x8F16 and _0x8F16 ~= _0x14F3 and _0x8F16.Character and _0x8F16.Character:FindFirstChild(string.char(72,117,109,97,110,111,105,100,82,111,111,116,80,97,114,116))
-if _0xDC97 then
-_0xB54E(_0xDC97.CFrame)
-else
-_0x378E(string.char(117,100,97), _0xA82B ..string.char(32,110,111,116,32,102,111,117,110,100))
+
+-- Blatant murderer shooter
+function Ux.blatantShootMurderer()
+	local char = safeChar()
+	if not char then return false end
+	local gun = Equip("Gun") or char:FindFirstChild("Gun")
+	if not gun then return false end
+	local murd = Ux.getMurdererPlayer()
+	if not murd or not IsAlive(murd, roles) then return false end
+	local mChar = murd.Character
+	local mHRP = mChar and mChar:FindFirstChild("HumanoidRootPart")
+	local mHum = mChar and mChar:FindFirstChildOfClass("Humanoid")
+	if not mHRP or not mHum then return false end
+
+	local handle = gun:FindFirstChild("Handle")
+	local reload = handle and handle:FindFirstChild("Reload")
+	if reload and reload:IsA("Sound") and reload.Playing then return false end
+
+	local shootRem = findGunShootRemote(gun)
+	if not shootRem then return false end
+
+	local predPos = resolveTargetPosition(murd, config.silentAimLead, true) or mHRP.Position
+	local rootAttachment = mHRP:FindFirstChild("RootAttachment")
+	local originCF = rootAttachment and (rootAttachment.WorldCFrame * CFrame.new(0, 1.5, 0)) or (mHRP.CFrame * CFrame.new(0, 1.5, 0))
+
+	if shootRem:IsA("RemoteEvent") then
+		shootRem:FireServer(originCF, CFrame.new(predPos))
+	elseif shootRem:IsA("RemoteFunction") then
+		task.spawn(function() pcall(function() shootRem:InvokeServer(originCF, CFrame.new(predPos)) end) end)
+	end
+	return true
 end
-end
-_0x666E.orbitRadius = function(val) _0x5B41.orbitRadius = tonumber(val) or 10 _0xAEF5() end
-_0x666E.orbitSpeed = function(val) _0x5B41.orbitSpeed = tonumber(val) or 4.5 _0xAEF5() end
-_0x666E.flyEnabled = function(val)
-_0x8569.fly = (val == true)
-_0x44B5.flyOn = _0x8569.fly
-if not _0x8569.fly then _0x76F1() end
-end
-_0x666E.flySpeed = function(val) _0x8569.flySpeed = tonumber(val) or 60 end
-_0x666E.spinEnabled = function(val)
-_0x8569.spin = (val == true)
-_0x44B5.spinOn = _0x8569.spin
-if not _0x8569.spin then _0xB450() end
-end
-_0x666E.spinSpeed = function(val) _0x8569.spinSpeed = math.clamp(tonumber(val) or 20, 1, 100) end
-_0x666E.clickTp = function(val) _0x8569.clickTp = (val == true) end
-_0x666E.camFovEnabled = function(val) _0x8569.camFov = (val == true) end
-_0x666E.camFov = function(val) _0x8569.camFovVal = tonumber(val) or 90 end
-_0x666E.maxZoom = function(val)
-pcall(function() _0x14F3.CameraMaxZoomDistance = tonumber(val) or 128 end)
-end
-_0x666E.tpMurderer = function() _0xF565(string.char(75,110,105,102,101),string.char(77,117,114,100,101,114,101,114)) end
-_0x666E.tpSheriff = function() _0xF565(string.char(71,117,110),string.char(83,104,101,114,105,102,102)) end
-_0x666E.equipKnife = function()
-if not _0xEF55(string.char(75,110,105,102,101)) then _0x378E(string.char(117,100,97),string.char(78,111,32,107,110,105,102,101,32,116,111,32,101,113,117,105,112)) end
-end
-_0x666E.equipGun = function()
-if not _0xEF55(string.char(71,117,110)) then _0x378E(string.char(117,100,97),string.char(78,111,32,103,117,110,32,116,111,32,101,113,117,105,112)) end
-end
-_0x666E.resetChar = function()
-local _0xDCDD = _0x5DFE()
-if _0xDCDD then _0xDCDD.Health = 0 end
-end
-_0x666E.unloadUda = function()
-_0x9F02._UDA_RUN_TOKEN = {}
-for _0x2B60 in pairs(_0xC217) do _0xC217[_0x2B60] = false end
-_0x5B41.espBox, _0x5B41.espSkeleton, _0x5B41.espTracers, _0x5B41.espGun, _0x5B41.espXray = false, false, false, false, false
-_0x5B41.trailEnabled, _0x5B41.fovEnabled, _0x5B41.cursorEnabled = false, false, false
-_0x8569.fly, _0x8569.clickTp, _0x8569.camFov, _0x8569.spin = false, false, false, false
-_0x953F = false
-local function _0x0ABE(_0xAEBD, ...) pcall(_0xAEBD, ...) end
-_0x0ABE(_0x76F1)
-_0x0ABE(_0xB450)
-_0x0ABE(_0xF460)
-_0x0ABE(_0x84BB)
-_0x0ABE(_0x81DF)
-_0x0ABE(_0xECFE)
-_0x0ABE(_0x6108)
-_0x0ABE(_0x5A78)
-_0x0ABE(_0xFE46)
-_0x0ABE(_0x7903, false)
-_0x0ABE(_0x0507)
-_0x0ABE(_0x584E, false)
-_0x0ABE(_0x0339, false)
-_0x0ABE(_0xC2AE, 16, 50)
-_0x0ABE(_0x0BD7)
-_0x0ABE(_0x67D0)
-_0x0ABE(_0xF14A)
-_0x0ABE(_0x70A2, false)
-_0x0ABE(_0x3370)
-_0x0ABE(function() _0x330D:Set3dRenderingEnabled(true) end)
-_0x0ABE(function() if _0x0ADD then _0x0ADD:Destroy() _0x0ADD = nil end end)
-_0x0ABE(function()
-local _0xDCDD = _0x5DFE()
-if _0xDCDD and workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject = _0xDCDD end
-end)
-_0x0ABE(function()
-local _0x8C3A = workspace:FindFirstChild(string.char(105,110,118,105,115,99,104,97,105,114))
-if _0x8C3A then _0x8C3A:Destroy() end
-end)
-_0x0ABE(function()
-for _0xB7B4, _0x096E in ipairs({string.char(95,85,100,97,65,117,114,97,67,105,114,99,108,101,70,111,108,100,101,114),string.char(95,85,100,97,83,116,101,97,108,116,104,70,108,111,111,114),string.char(95,85,100,97,71,114,111,117,110,100,70,111,103)}) do
-local _0x46E5 = workspace:FindFirstChild(_0x096E)
-if _0x46E5 then _0x46E5:Destroy() end
-end
-end)
-_0x0ABE(function()
-for _0xB7B4, _0x096E in ipairs({string.char(95,85,100,97,66,108,117,114),string.char(95,85,100,97,68,101,112,116,104,79,102,70,105,101,108,100),string.char(95,85,100,97,66,108,111,111,109),string.char(95,85,100,97,83,117,110,82,97,121,115),string.char(95,85,100,97,67,111,108,111,114,67,111,114,114,101,99,116,105,111,110),string.char(95,85,100,97,65,116,109,111,115,112,104,101,114,101)}) do
-local _0x46E5 = _0x2F72:FindFirstChild(_0x096E)
-if _0x46E5 then _0x46E5:Destroy() end
-end
-end)
-_0x0ABE(function()
-local _0x1670 = _0x44B5.snap
-if not _0x1670 then return end
-_0x2F72.Brightness, _0x2F72.ExposureCompensation = _0x1670.brightness, _0x1670.exposure
-_0x2F72.ClockTime, _0x2F72.FogEnd = _0x1670.clock, _0x1670.fogEnd
-_0x2F72.FogColor, _0x2F72.Ambient = _0x1670.fogColor, _0x1670.ambient
-if _0x1670.fov and workspace.CurrentCamera then workspace.CurrentCamera.FieldOfView = _0x1670.fov end
-if _0x1670.zoom then _0x14F3.CameraMaxZoomDistance = _0x1670.zoom end
-end)
-for _0xB7B4, _0x7D41 in ipairs(_0x8569.conns) do _0x0ABE(function() _0x7D41:Disconnect() end) end
-for _0xB7B4, _0x7D41 in ipairs(_0xBDB9) do _0x0ABE(function() _0x7D41:Disconnect() end) end
-for _0xB7B4, _0x7D41 in ipairs({ _0xA2C5, _0xA12E, _0xAB30, _0x1E44, _0x8307, _0x883B, _0xCD09 }) do
-_0x0ABE(function() _0x7D41:Disconnect() end)
-end
-_0x0ABE(function() _0x5E01:Destroy() end)
-_0x0ABE(function() _0x951F:Destroy() end)
-_0x0ABE(function() if _0x44B5.dropdownGui then _0x44B5.dropdownGui:Destroy() end end)
-_0x0ABE(function() _0xF573:unload_menu() end)
-_0x9F02.library = nil_0x9F02._UDA_INSTANCE = nil
-endlocal _0x94B4 = (_0xD581.TouchEnabled and not _0xD581.KeyboardEnabled)
-or workspace.CurrentCamera.ViewportSize.X < 900
-or workspace.CurrentCamera.ViewportSize.Y < 600
-local _0x0240 = _0xF573:window({ _0x26C2 =string.char(117,100,97), suffix =""})local _0x7AA4 = true
-do
-local _0x7808 = _0x0240.toggle_menu
-if type(_0x7808) ==string.char(102,117,110,99,116,105,111,110)then
-_0x0240.toggle_menu = function(bool)
-_0x7AA4 = (bool == true)
-_0x7808(bool)
-_0xFF09()
-task.delay(0.1, _0xFF09)
-task.delay(0.5, _0xFF09)
-end
-end
-_0xFF09()
-end
-local _0xACD6 = true
-local _0x6FA7 = {}
-local function _0x0745(id, val)
-local _0xAEBD = _0x666E[id]
-if not _0xAEBD then return end
-local _0x0D7D, _0x8FD9 = pcall(_0xAEBD, val)
-if not _0x0D7D then _0xDD01(string.char(91,117,100,97,93,32,65,99,116,105,111,110,32,101,114,114,111,114,32,40).. tostring(id) ..string.char(41,58,32).. tostring(_0x8FD9)) end
-_0xAEF5()
-end
-local function _0xC965(id, isToggle)
-return function(val)
-if _0xACD6 then
-if isToggle and val == true then
-table.insert(_0x6FA7, function() _0x0745(id, true) end)
-end
-return
-end
-_0x0745(id, val)
-end
-end
-local function _0xA86F(id)
-if id ==string.char(97,117,116,111,83,97,118,101)then return _0x5B41.autoSaveEnabled end
-local _0x15D0 = _0xC217[id]
-if _0x15D0 == nil then _0x15D0 = _0x5B41[id] end
-return _0x15D0
-end
-local function _0x68DA(sec, title, id)
-local _0xF0D7 = _0xA86F(id) == true
-local _0xB409 = sec:toggle({ _0x26C2 = title, flag = id, _0xA86F = _0xF0D7, _0xCF91 = _0xF0D7, type =string.char(116,111,103,103,108,101), seperator = true, callback = _0xC965(id, true) })
-_0xF573.config_flags[id] = function(_0x15D0)
-_0x15D0 = (_0x15D0 == true)
-if (_0xB409.enabled == true) == _0x15D0 then
-if _0xC217[id] ~= nil then _0xC217[id] = _0x15D0 end
-return
-end
-_0xB409.enabled = _0x15D0
-_0xB409.set(_0x15D0)
-end
-return _0xB409
-end
-local _0x084D = Color3.fromRGB(155, 150, 219)
-local function _0x94F1(_0x15D0)
-local _0xD1CB = string.format(string.char(37,46,52,102), _0x15D0)
-_0xD1CB = _0xD1CB:gsub(string.char(48,43,36),""):gsub(string.char(37,46,36),"")
-return _0xD1CB
-end
-local _0x43D4 = nil
-_0x3502(_0xD581.InputChanged:Connect(function(input)
-local _0x7B1B = _0x43D4
-if not _0x7B1B then return end
-if input == _0x7B1B.input or (input.UserInputType == Enum.UserInputType.MouseMovement and _0x7B1B.input.UserInputType == Enum.UserInputType.MouseButton1) then
-_0x7B1B.move(input.Position.X)
-end
+
+-- Face Threat Loop
+Ux.track(RunService.Heartbeat:Connect(function()
+	if not isCurrentRun() or not state.faceThreat then return end
+	local char = safeChar()
+	local hrp = safeHRP()
+	if not char or not hrp then return end
+
+	pcall(function()
+		local threatPlr = (Murderer and Murderer ~= LocalPlayer.Name and Players:FindFirstChild(Murderer))
+			or findBestTargetInFov(false, 0.1, false)
+		local tHRP = threatPlr and threatPlr.Character and threatPlr.Character:FindFirstChild("HumanoidRootPart")
+		if tHRP then
+			local lookFlat = Vector3.new(tHRP.Position.X, hrp.Position.Y, tHRP.Position.Z)
+			hrp.CFrame = CFrame.lookAt(hrp.Position, lookFlat)
+		end
+	end)
 end))
-_0x3502(_0xD581.InputEnded:Connect(function(input)
-local _0x7B1B = _0x43D4
-if _0x7B1B and input == _0x7B1B.input then
-_0x43D4 = nil
-pcall(function() _0x7B1B.scroller.ScrollingEnabled = true end)
+
+-- Troll Tools: Fake Korblox & Headless, Toys, Emotes
+local korbloxSaved = {}
+local headlessSaved = {}
+
+local function setFakeKorblox(enable)
+	local char = safeChar()
+	if not char then return end
+	if enable then
+		for _, name in ipairs({ "RightLowerLeg", "RightFoot", "Right Leg" }) do
+			local p = char:FindFirstChild(name)
+			if p and p:IsA("BasePart") and not korbloxSaved[p] then
+				korbloxSaved[p] = { t = p.Transparency, n = p.Name }
+				p.Transparency = 1
+				for _, child in ipairs(p:GetChildren()) do
+					if child:IsA("Decal") or child:IsA("SpecialMesh") then
+						child:SetAttribute("_UdaHidden", true)
+						child.Transparency = (child:IsA("Decal")) and 1 or child.Transparency
+					end
+				end
+			end
+		end
+	else
+		for p, info in pairs(korbloxSaved) do
+			if p and p.Parent then
+				p.Transparency = info.t or 0
+			end
+		end
+		table.clear(korbloxSaved)
+	end
 end
-end))
-local function _0x924A(sec, title, id, mn, mx, _0x142E, suffix, def)
-suffix = suffix or""_0x142E = _0x142E or 1
-local _0x2807 = _0xC965(id, false)
-local _0x7A58 = tonumber(def) or tonumber(_0xA86F(id)) or mn
-local function _0xF2C9(_0x15D0)
-_0x15D0 = math.clamp(_0x15D0, mn, mx)
-_0x15D0 = math.floor((_0x15D0 - mn) / _0x142E + 0.5) * _0x142E + mn
-return math.clamp(tonumber(_0x94F1(_0x15D0)) or mn, mn, mx)
+
+local function setFakeHeadless(enable)
+	local char = safeChar()
+	if not char then return end
+	local head = char:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then return end
+	if enable then
+		if not headlessSaved[head] then
+			headlessSaved[head] = head.Transparency
+		end
+		head.Transparency = 1
+		for _, child in ipairs(head:GetDescendants()) do
+			if child:IsA("Decal") then
+				child.Transparency = 1
+			elseif child:IsA("SpecialMesh") then
+				child.Scale = Vector3.zero
+			end
+		end
+	else
+		if headlessSaved[head] ~= nil then
+			head.Transparency = headlessSaved[head]
+			headlessSaved[head] = nil
+		end
+		for _, child in ipairs(head:GetDescendants()) do
+			if child:IsA("Decal") then
+				child.Transparency = 0
+			elseif child:IsA("SpecialMesh") then
+				child.Scale = Vector3.one
+			end
+		end
+	end
 end
-_0x7A58 = _0xF2C9(_0x7A58)
-local _0x9054 = Instance.new(string.char(70,114,97,109,101))
-_0x9054.Name =string.char(0)_0x9054.BackgroundTransparency = 1
-_0x9054.BorderSizePixel = 0
-_0x9054.Size = UDim2.new(1, 0, 0, 42)
-_0x9054.Parent = sec.items[string.char(101,108,101,109,101,110,116,115)]
-local _0xA82B = Instance.new(string.char(84,101,120,116,76,97,98,101,108))
-_0xA82B.Name =string.char(0)_0xA82B.BackgroundTransparency = 1
-_0xA82B.Position = UDim2.new(0, 5, 0, 0)
-_0xA82B.Size = UDim2.new(1, -75, 0, 20)
-_0xA82B.Font = Enum.Font.GothamMedium
-_0xA82B.TextSize = _0x94B4 and 13 or 15
-_0xA82B.TextColor3 = Color3.fromRGB(245, 245, 245)
-_0xA82B.TextXAlignment = Enum.TextXAlignment.Left
-_0xA82B.TextTruncate = Enum.TextTruncate.AtEnd
-_0xA82B.Text = title
-_0xA82B.Parent = _0x9054
-local _0x9B70 = Instance.new(string.char(84,101,120,116,66,111,120))
-_0x9B70.Name =string.char(0)_0x9B70.AnchorPoint = Vector2.new(1, 0)
-_0x9B70.Position = UDim2.new(1, 0, 0, 0)
-_0x9B70.Size = UDim2.new(0, 68, 0, 20)
-_0x9B70.BackgroundColor3 = Color3.fromRGB(33, 33, 35)
-_0x9B70.BorderSizePixel = 0
-_0x9B70.Font = Enum.Font.GothamMedium
-_0x9B70.TextSize = _0x94B4 and 12 or 14
-_0x9B70.TextColor3 = Color3.fromRGB(215, 215, 220)
-_0x9B70.ClearTextOnFocus = true
-_0x9B70.TextTruncate = Enum.TextTruncate.AtEnd
-_0x9B70.Parent = _0x9054
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0x9B70).CornerRadius = UDim.new(0, 4)
-local _0xBE5E = Instance.new(string.char(84,101,120,116,66,117,116,116,111,110))
-_0xBE5E.Name =string.char(0)_0xBE5E.Text =""_0xBE5E.AutoButtonColor = false
-_0xBE5E.BackgroundTransparency = 1
-_0xBE5E.BorderSizePixel = 0
-_0xBE5E.Position = UDim2.new(0, 5, 0, 22)
-_0xBE5E.Size = UDim2.new(1, -12, 0, 20)
-_0xBE5E.Parent = _0x9054
-local _0xB1BC = Instance.new(string.char(70,114,97,109,101))
-_0xB1BC.Name =string.char(0)_0xB1BC.AnchorPoint = Vector2.new(0, 0.5)
-_0xB1BC.Position = UDim2.new(0, 0, 0.5, 0)
-_0xB1BC.Size = UDim2.new(1, 0, 0, 4)
-_0xB1BC.BackgroundColor3 = Color3.fromRGB(33, 33, 35)
-_0xB1BC.BorderSizePixel = 0
-_0xB1BC.Parent = _0xBE5E
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0xB1BC).CornerRadius = UDim.new(0, 999)
-local _0xB284 = Instance.new(string.char(70,114,97,109,101))
-_0xB284.Name =string.char(0)_0xB284.Size = UDim2.new(0, 0, 1, 0)
-_0xB284.BackgroundColor3 = _0x084D
-_0xB284.BorderSizePixel = 0
-_0xB284.Parent = _0xB1BC
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0xB284).CornerRadius = UDim.new(0, 999)
-local _0x1B9D = Instance.new(string.char(70,114,97,109,101))
-_0x1B9D.Name =string.char(0)_0x1B9D.AnchorPoint = Vector2.new(0.5, 0.5)
-_0x1B9D.Position = UDim2.new(1, 0, 0.5, 0)
-_0x1B9D.Size = UDim2.fromOffset(14, 14)
-_0x1B9D.BackgroundColor3 = Color3.fromRGB(244, 244, 244)
-_0x1B9D.BorderSizePixel = 0
-_0x1B9D.Parent = _0xB284
-Instance.new(string.char(85,73,67,111,114,110,101,114), _0x1B9D).CornerRadius = UDim.new(0, 999)
-local _0x401B = Instance.new(string.char(70,114,97,109,101))
-_0x401B.Name =string.char(0)_0x401B.BackgroundColor3 = Color3.fromRGB(36, 36, 37)
-_0x401B.BorderSizePixel = 0
-_0x401B.Size = UDim2.new(1, 0, 0, 1)
-_0x401B.Parent = sec.items[string.char(101,108,101,109,101,110,116,115)]
-local function _0xA267()
-local _0x835F = (mx > mn) and ((_0x7A58 - mn) / (mx - mn)) or 0
-_0xB284.Size = UDim2.new(_0x835F, 0, 1, 0)
-_0x9B70.Text = _0x94F1(_0x7A58) .. suffix
+
+local function triggerToy(toyName)
+	pcall(function()
+		local bp = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+		local char = safeChar()
+		local hum = safeHum()
+		local tool = (char and char:FindFirstChild(toyName)) or (bp and bp:FindFirstChild(toyName))
+		if tool and tool:IsA("Tool") and hum then
+			hum:EquipTool(tool)
+			task.wait(0.05)
+			tool:Activate()
+			return
+		end
+		for _, rem in ipairs(ReplicatedStorage:GetDescendants()) do
+			if rem:IsA("RemoteEvent") then
+				local ln = string.lower(rem.Name)
+				if ln:find("toy") or ln:find("bomb") or ln:find("snowball") or ln:find("spray") then
+					pcall(function() rem:FireServer(toyName) end)
+				end
+			end
+		end
+	end)
 end
-local function _0x8D66(_0x15D0, silent)
-_0x15D0 = tonumber(_0x15D0)
-if not _0x15D0 then _0xA267() return end
-_0x7A58 = _0xF2C9(_0x15D0)
-_0xA267()
-_0xF573.flags[id] = _0x7A58
-if not silent then _0x2807(_0x7A58) end
+
+-- Role & Map Vote Banners
+local function showRoleBanner(roleName)
+	local guiParent = getSafeGuiParent()
+	local existing = guiParent:FindFirstChild("_RoleNotif")
+	if existing then existing:Destroy() end
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "_RoleNotif"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	sg.DisplayOrder = 150
+	sg.Parent = guiParent
+
+	local text, color = "YOU ARE INNOCENT", Color3.fromRGB(76, 215, 134)
+	if roleName == "Murderer" then
+		text, color = "YOU ARE THE MURDERER", Color3.fromRGB(255, 65, 65)
+	elseif roleName == "Sheriff" or roleName == "Hero" then
+		text, color = "YOU ARE THE SHERIFF", Color3.fromRGB(75, 145, 255)
+	end
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromOffset(300, 52)
+	frame.Position = UDim2.new(0.5, 0, 0, 68)
+	frame.AnchorPoint = Vector2.new(0.5, 0)
+	frame.BackgroundColor3 = Color3.fromRGB(14, 17, 25)
+	frame.BorderSizePixel = 0
+	frame.Parent = sg
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+
+	local st = Instance.new("UIStroke")
+	st.Color = color
+	st.Thickness = 1.4
+	st.Parent = frame
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -16, 1, 0)
+	lbl.Position = UDim2.fromOffset(8, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = text
+	lbl.TextColor3 = color
+	lbl.TextSize = 16
+	lbl.Font = Enum.Font.GothamBold
+	lbl.Parent = frame
+
+	task.delay(3, function()
+		if sg and sg.Parent then sg:Destroy() end
+	end)
 end
-_0xBE5E.InputBegan:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-local _0x9FA0 = sec.items[string.char(115,99,114,111,108,108,105,110,103)]
-pcall(function() _0x9FA0.ScrollingEnabled = false end)
-local function _0xEA99(x)
-local _0x8313 = _0xBE5E.AbsoluteSize.X
-if _0x8313 <= 0 then return end
-_0x8D66(mn + (mx - mn) * math.clamp((x - _0xBE5E.AbsolutePosition.X) / _0x8313, 0, 1))
+
+local _cachedEmoteRemote = nil
+local function fireEmote(emoteName)
+	local name = tostring(emoteName or "dab")
+	local firedBindable = false
+	pcall(function()
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		local misc = remotes and remotes:FindFirstChild("Misc")
+		local pe = misc and misc:FindFirstChild("PlayEmote")
+		if pe and pe:IsA("BindableEvent") then
+			pe:Fire(name)
+			firedBindable = true
+		elseif pe and pe:IsA("RemoteEvent") then
+			pe:FireServer(name)
+			firedBindable = true
+		end
+	end)
+	if firedBindable then return end
+	pcall(function()
+		if not _cachedEmoteRemote or not _cachedEmoteRemote.Parent then
+			for _, v in ipairs(ReplicatedStorage:GetDescendants()) do
+				if v:IsA("RemoteEvent") and string.find(string.lower(tostring(v.Name)), "emote") then
+					_cachedEmoteRemote = v
+					break
+				end
+			end
+		end
+		if _cachedEmoteRemote then
+			local ok = pcall(function() _cachedEmoteRemote:FireServer(name) end)
+			if not ok then pcall(function() _cachedEmoteRemote:FireServer({ EmoteName = name }) end) end
+		end
+	end)
 end
-_0x43D4 = { input = input, _0xEA99 = _0xEA99, _0x9FA0 = _0x9FA0 }
-_0xEA99(input.Position.X)
+
+local rcRideConnection = nil
+local function findRCCar()
+	if not LocalPlayer then return nil end
+	local pet = workspace:FindFirstChild("PetContainer")
+	if pet then
+		local cars = pet:FindFirstChild("RCCars")
+		if cars then
+			local owned = cars:FindFirstChild(LocalPlayer.Name) or cars:FindFirstChild(LocalPlayer.Name .. "'s RCCar")
+			if owned then return owned end
+			for _, obj in ipairs(cars:GetChildren()) do
+				if obj:IsA("Model") or obj:IsA("BasePart") then return obj end
+			end
+		end
+	end
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("Model") and string.find(string.lower(tostring(obj.Name)), "rccar", 1, true) then
+			return obj
+		end
+	end
+	return nil
 end
-end)
-_0x9B70.FocusLost:Connect(function()
-local _0x096E = tonumber(string.match(_0x9B70.Text,string.char(37,45,63,37,100,42,37,46,63,37,100,43)))
-if _0x096E then _0x8D66(_0x096E) else _0xA267() end
-end)
-_0xA267()
-_0xF573.flags[id] = _0x7A58
-_0xF573.config_flags[id] = function(_0x15D0) _0x8D66(_0x15D0) end
-endlocal function _0x2F51(sec, title, id, items, def, actionId)
-local _0x2807 = _0xC965(actionId or id, false)
-return sec:dropdown({
-_0x26C2 = title,
-flag = id,
-items = items,
-_0xA86F = def or _0xA86F(id) or items[1],
-multi = false,
-callback = function(_0x15D0)
-if _0x15D0 ~= nil then _0x2807(_0x15D0) end
-end,
-})
+
+local function MountRCCar()
+	if rcRideConnection then rcRideConnection:Disconnect() rcRideConnection = nil end
+	local car = findRCCar()
+	if not car then return false end
+	local hum = safeHum()
+	local body = car:IsA("BasePart") and car or car:FindFirstChildWhichIsA("BasePart", true)
+	if not hum or not body then return false end
+	hum.Sit = true
+	rcRideConnection = RunService.Heartbeat:Connect(function()
+		if not isCurrentRun() or not state.rcActive or not body or not body.Parent then
+			if rcRideConnection then rcRideConnection:Disconnect() rcRideConnection = nil end
+			return
+		end
+		pcall(function()
+			local h = safeHRP()
+			if h then
+				h.CFrame = body.CFrame * CFrame.new(0, 2.2, 0)
+				h.AssemblyLinearVelocity = body.AssemblyLinearVelocity
+			end
+		end)
+	end)
+	return true
 end
-local function _0xFA80(sec, title, id)
-local _0xB409
-_0xB409 = sec:toggle({
-_0x26C2 = title, flag =string.char(98,116,110,95).. id, _0xA86F = false, type =string.char(116,111,103,103,108,101), seperator = true,
-callback = function(val)
-if val == true and not _0xACD6 then
-_0x0745(id, true)
-task.defer(function()
-pcall(function()
-_0xB409.enabled = false
-_0xB409.set(false)
-end)
-end)
+
+local function DismountRCCar()
+	if rcRideConnection then rcRideConnection:Disconnect() rcRideConnection = nil end
+	local hum = safeHum()
+	if hum then
+		hum.Sit = false
+		pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
+	end
 end
-end,
-})
-return _0xB409
+
+local function findDroppedBomb()
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			local lower = string.lower(tostring(obj.Name))
+			if lower == "fakebomb" or lower == "prankbomb" or lower:find("bomb", 1, true) then
+				local held = false
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr.Character and obj:IsDescendantOf(plr.Character) then
+						held = true
+						break
+					end
+				end
+				if not held then return obj end
+			end
+		end
+	end
+	return nil
 end
-local function _0xCBA3(page, leftName, rightName)
-local _0x279A = page:column({})
-local _0x960A = page:column({})
-return _0x279A:section({ _0x26C2 = leftName, _0xA86F = true }), _0x960A:section({ _0x26C2 = rightName, _0xA86F = true })
-endlocal _0x46BB = _0x0240:home({ discord =string.char(64,117,100,56,97)})
-_0x0240:seperator({ _0x26C2 =string.char(71,97,109,101,112,108,97,121)})
-local _0x4A9F, _0x914F, _0x88A6 = _0x0240:tab({ _0x26C2 =string.char(67,111,109,98,97,116), tabs = {string.char(65,105,109),string.char(87,101,97,112,111,110,115),string.char(70,97,114,109)} })
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0x88A6,string.char(65,117,116,111,32,70,97,114,109),string.char(81,117,105,99,107,32,65,99,116,105,111,110,115))
-_0x2F51(_0x3CF6,string.char(70,97,114,109,32,77,111,100,101),string.char(102,97,114,109,77,111,100,101), {string.char(78,101,97,114,101,115,116,32,43,32,88,80,32,70,97,114,109),string.char(78,101,97,114,101,115,116),string.char(82,97,110,100,111,109,105,122,101)})
-_0x68DA(_0x3CF6,string.char(83,116,101,97,108,116,104,32,65,117,116,111,32,70,97,114,109),string.char(115,116,101,97,108,116,104,65,117,116,111,70,97,114,109))
-_0x68DA(_0x3CF6,string.char(65,117,116,111,32,70,97,114,109),string.char(97,117,116,111,70,97,114,109))
-_0x924A(_0x3CF6,string.char(70,97,114,109,32,83,112,101,101,100),string.char(102,97,114,109,83,112,101,101,100), 10, 80, 1,string.char(32,115,47,115))
-_0x924A(_0x3CF6,string.char(77,117,114,100,101,114,101,114,32,83,97,102,101,32,82,97,100,105,117,115),string.char(109,117,114,100,101,114,101,114,83,97,102,101,82,97,100,105,117,115), 15, 100, 5,string.char(32,115,116))
-_0x68DA(_0x3CF6,string.char(65,117,116,111,32,69,110,100,32,82,111,117,110,100),string.char(97,117,116,111,69,110,100,82,111,117,110,100))
-_0xFA80(_0xF10A,string.char(84,80,32,76,111,98,98,121),string.char(116,112,76,111,98,98,121))
-_0xFA80(_0xF10A,string.char(84,80,32,77,97,112),string.char(116,112,77,97,112))
-_0xFA80(_0xF10A,string.char(84,80,32,84,111,32,77,117,114,100,101,114,101,114),string.char(116,112,77,117,114,100,101,114,101,114))
-_0xFA80(_0xF10A,string.char(84,80,32,84,111,32,83,104,101,114,105,102,102),string.char(116,112,83,104,101,114,105,102,102))
-_0xFA80(_0xF10A,string.char(69,113,117,105,112,32,75,110,105,102,101),string.char(101,113,117,105,112,75,110,105,102,101))
-_0xFA80(_0xF10A,string.char(69,113,117,105,112,32,71,117,110),string.char(101,113,117,105,112,71,117,110))
-_0xFA80(_0xF10A,string.char(82,101,115,101,116,32,67,104,97,114,97,99,116,101,114),string.char(114,101,115,101,116,67,104,97,114))
+
+-- ===== Compact Top Map Vote Notification & Single-Stand Auto Vote =====
+Ux.voteTarget = nil
+Ux.voteVotedForSig = nil
+Ux.votePadsVisible = false
+Ux.votePadCache = {}
+Ux.voteCards = nil
+
+local function isValidMapThumbnail(imgStr, inst)
+	if type(imgStr) ~= "string" or imgStr == "" or imgStr == "rbxassetid://0" then
+		return false
+	end
+	local low = string.lower(imgStr)
+	if low:find("type=avatar", 1, true) or low:find("headshot", 1, true) then return false end
+	if low:find("shirt", 1, true) or low:find("pants", 1, true) then return false end
+	if inst and inst:IsA("GuiObject") then
+		local sz = inst.AbsoluteSize
+		if sz.X > 0 and sz.Y > 0 then
+			if sz.X < 24 or sz.Y < 24 then return false end
+			if sz.X / math.max(1, sz.Y) < 0.5 then return false end
+		end
+	end
+	return true
 end
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0x914F,string.char(75,105,108,108,32,38,32,71,117,110),string.char(75,110,105,102,101))
-_0x924A(_0x3CF6,string.char(65,117,114,97,32,68,105,115,116,97,110,99,101),string.char(97,117,114,97,68,105,115,116,97,110,99,101), 5, 60, 1,string.char(32,115,116))
-_0x68DA(_0x3CF6,string.char(75,105,108,108,32,65,117,114,97),string.char(107,105,108,108,65,117,114,97))
-_0x68DA(_0x3CF6,string.char(75,105,108,108,32,65,117,114,97,32,67,105,114,99,108,101,32,40,82,101,100,41),string.char(107,105,108,108,65,117,114,97,67,105,114,99,108,101))
-_0x68DA(_0x3CF6,string.char(65,117,116,111,32,75,105,108,108,32,65,108,108),string.char(97,117,116,111,75,105,108,108,65,108,108))
-_0x68DA(_0x3CF6,string.char(65,117,116,111,32,71,114,97,98,32,71,117,110),string.char(97,117,116,111,71,114,97,98,71,117,110))
-_0x68DA(_0xF10A,string.char(75,110,105,102,101,32,84,80,32,40,70,79,86,32,83,116,97,98,32,38,32,84,104,114,111,119,41),string.char(107,110,105,102,101,84,112))
-_0x68DA(_0xF10A,string.char(75,110,105,102,101,32,84,104,114,111,119,32,65,105,109,98,111,116),string.char(107,110,105,102,101,65,105,109,98,111,116))
-_0x68DA(_0xF10A,string.char(75,110,105,102,101,32,87,97,108,108,32,67,104,101,99,107),string.char(107,110,105,102,101,87,97,108,108,67,104,101,99,107))
-_0x68DA(_0xF10A,string.char(77,111,98,105,108,101,32,84,97,112,32,65,117,116,111,45,84,104,114,111,119),string.char(107,110,105,102,101,77,111,98,105,108,101,65,117,116,111))
-_0x924A(_0xF10A,string.char(75,110,105,102,101,32,80,114,101,100,105,99,116,105,111,110,32,76,101,97,100),string.char(107,110,105,102,101,76,101,97,100), 0, 0.6, 0.02,string.char(115))
-_0x68DA(_0xF10A,string.char(68,111,100,103,101,32,84,104,114,111,119,110,32,75,110,105,102,101),string.char(100,111,100,103,101,75,110,105,102,101))
+
+function Ux.isEffectivelyVisible(inst)
+	local cur = inst
+	while cur and cur ~= game do
+		if cur:IsA("GuiObject") and not cur.Visible then return false end
+		if cur:IsA("ScreenGui") and not cur.Enabled then return false end
+		cur = cur.Parent
+	end
+	return true
 end
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0x4A9F,string.char(83,105,108,101,110,116,32,65,105,109,32,38,32,83,104,111,111,116,105,110,103),string.char(70,79,86,32,38,32,67,114,111,115,115,104,97,105,114))
-_0x68DA(_0x3CF6,string.char(83,104,101,114,105,102,102,32,83,105,108,101,110,116,32,65,105,109,32,40,71,117,110,41),string.char(115,105,108,101,110,116,65,105,109))
-_0x2F51(_0x3CF6,string.char(83,105,108,101,110,116,32,65,105,109,32,77,111,100,101),string.char(115,105,108,101,110,116,65,105,109,77,111,100,101), {string.char(71,117,97,114,97,110,116,101,101,100),string.char(72,121,98,114,105,100),string.char(71,117,110,32,79,114,105,103,105,110)})
-_0x68DA(_0x3CF6,string.char(66,117,108,108,101,116,32,84,80,32,40,67,108,105,99,107,44,32,73,110,32,70,79,86,41),string.char(98,117,108,108,101,116,84,112))
-_0x68DA(_0x3CF6,string.char(65,117,116,111,32,83,104,111,111,116,32,77,117,114,100,101,114,101,114),string.char(97,117,116,111,83,104,111,111,116,77,117,114,100))
-_0x2F51(_0x3CF6,string.char(65,117,116,111,32,83,104,111,111,116,32,77,111,100,101),string.char(97,117,116,111,83,104,111,111,116,77,111,100,101), {string.char(71,117,97,114,97,110,116,101,101,100),string.char(71,117,110,32,79,114,105,103,105,110)})
-_0x68DA(_0x3CF6,string.char(65,117,116,111,32,83,104,111,111,116,32,78,101,101,100,115,32,76,105,110,101,32,79,102,32,83,105,103,104,116),string.char(97,117,116,111,83,104,111,111,116,87,97,108,108,67,104,101,99,107))
-_0x68DA(_0x3CF6,string.char(75,105,108,108,32,77,117,114,100,101,114,101,114,32,40,66,108,97,116,97,110,116,41),string.char(107,105,108,108,77,117,114,100,101,114,101,114))
-_0x68DA(_0x3CF6,string.char(83,105,108,101,110,116,32,65,105,109,32,84,97,112,32,84,111,32,83,104,111,111,116),string.char(115,105,108,101,110,116,65,105,109,84,97,112,83,104,111,111,116))
-_0x68DA(_0x3CF6,string.char(83,105,108,101,110,116,32,65,105,109,32,82,101,115,112,101,99,116,32,70,79,86),string.char(115,105,108,101,110,116,65,105,109,70,111,118,79,110,108,121))
-_0x68DA(_0x3CF6,string.char(65,105,109,32,65,116,32,77,117,114,100,101,114,101,114,32,66,101,104,105,110,100,32,77,101,32,40,67,108,111,115,101,41),string.char(115,105,108,101,110,116,65,105,109,66,101,104,105,110,100))
-_0x68DA(_0x3CF6,string.char(83,105,108,101,110,116,32,65,105,109,32,87,97,108,108,32,67,104,101,99,107),string.char(115,105,108,101,110,116,65,105,109,87,97,108,108,67,104,101,99,107))
-_0x924A(_0x3CF6,string.char(83,105,108,101,110,116,32,65,105,109,32,76,101,97,100),string.char(115,105,108,101,110,116,65,105,109,76,101,97,100), 0, 0.5, 0.02,string.char(115))
-_0x68DA(_0x3CF6,string.char(80,105,110,103,32,67,111,109,112,101,110,115,97,116,105,111,110,32,40,72,105,103,104,32,80,105,110,103,41),string.char(115,105,108,101,110,116,65,105,109,80,105,110,103,67,111,109,112))
-_0x924A(_0x3CF6,string.char(83,105,108,101,110,116,32,65,105,109,32,72,105,116,32,67,104,97,110,99,101),string.char(115,105,108,101,110,116,65,105,109,72,105,116,67,104,97,110,99,101), 1, 100, 1,string.char(37), 100)
-_0x68DA(_0x3CF6,string.char(83,119,101,101,112,32,65,115,115,105,115,116,32,40,71,117,110,32,79,114,105,103,105,110,32,47,32,72,121,98,114,105,100,41),string.char(115,105,108,101,110,116,65,105,109,83,119,101,101,112))
-_0x924A(_0x3CF6,string.char(83,119,101,101,112,32,65,115,115,105,115,116,32,82,97,110,103,101),string.char(115,105,108,101,110,116,65,105,109,83,119,101,101,112,68,105,115,116), 5, 300, 5,string.char(32,115,116), 15)
-_0x68DA(_0xF10A,string.char(83,104,111,119,32,70,79,86,32,67,105,114,99,108,101),string.char(102,111,118,69,110,97,98,108,101,100))
-_0x924A(_0xF10A,string.char(70,79,86,32,82,97,100,105,117,115),string.char(102,111,118,82,97,100,105,117,115), 30, 400, 5,string.char(32,112,120))
-_0x68DA(_0xF10A,string.char(76,111,99,107,32,70,79,86,32,67,101,110,116,101,114,32,40,77,111,98,105,108,101,41),string.char(102,111,118,67,101,110,116,101,114,76,111,99,107))
-_0x924A(_0xF10A,string.char(70,79,86,32,83,116,114,111,107,101,32,84,104,105,99,107,110,101,115,115),string.char(102,111,118,84,104,105,99,107,110,101,115,115), 0.5, 6, 0.2,string.char(32,112,120))
-_0x2F51(_0xF10A,string.char(70,79,86,32,67,105,114,99,108,101,32,83,116,121,108,101),string.char(102,111,118,83,116,121,108,101), {string.char(80,117,108,115,101,32,82,105,110,103),string.char(68,97,115,104,101,100,32,82,105,110,103),string.char(68,105,97,109,111,110,100),string.char(66,114,97,99,107,101,116,32,66,111,120),string.char(68,111,116,32,83,99,97,110),string.char(72,101,120,32,82,97,100,97,114),string.char(67,114,111,115,115,104,97,105,114,32,86,111,114,116,101,120)})
-_0x2F51(_0xF10A,string.char(70,79,86,32,77,97,116,101,114,105,97,108),string.char(102,111,118,77,97,116,101,114,105,97,108), {string.char(83,111,108,105,100),string.char(78,101,111,110),string.char(71,108,97,115,115),string.char(67,104,114,111,109,101),string.char(80,108,97,115,109,97),string.char(71,104,111,115,116)})
-_0x924A(_0xF10A,string.char(70,79,86,32,83,112,105,110,32,83,112,101,101,100),string.char(102,111,118,83,112,105,110,83,112,101,101,100), 0, 10, 0.2)
-_0x68DA(_0xF10A,string.char(67,114,111,115,115,104,97,105,114),string.char(99,117,114,115,111,114,69,110,97,98,108,101,100))
-_0x2F51(_0xF10A,string.char(67,114,111,115,115,104,97,105,114,32,83,116,121,108,101),string.char(99,117,114,115,111,114,83,116,121,108,101), {string.char(83,112,105,110,32,67,114,111,115,115),string.char(73,115,114,97,101,108,32,83,116,97,114),string.char(78,118,105,100,105,97,32,69,109,98,108,101,109)})
-_0x924A(_0xF10A,string.char(67,114,111,115,115,104,97,105,114,32,83,105,122,101),string.char(99,117,114,115,111,114,83,105,122,101), 16, 90, 2,string.char(32,112,120))
-_0x924A(_0xF10A,string.char(67,114,111,115,115,104,97,105,114,32,83,112,105,110,32,83,112,101,101,100),string.char(99,117,114,115,111,114,83,112,105,110,83,112,101,101,100), 0, 10, 0.2)
-endlocal _0x5152, _0xE9A6, _0x23DB = _0x0240:tab({ _0x26C2 =string.char(80,108,97,121,101,114), tabs = {string.char(77,111,118,101,109,101,110,116),string.char(84,97,114,103,101,116),string.char(84,114,111,108,108)} })
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0x5152,string.char(83,112,101,101,100,32,38,32,74,117,109,112),string.char(80,104,121,115,105,99,115))
-_0x68DA(_0x3CF6,string.char(67,117,115,116,111,109,32,87,97,108,107,83,112,101,101,100),string.char(119,97,108,107,83,112,101,101,100))
-_0x924A(_0x3CF6,string.char(87,97,108,107,83,112,101,101,100),string.char(119,97,108,107,83,112,101,101,100,86,97,108), 16, 150, 1)
-_0x68DA(_0x3CF6,string.char(67,117,115,116,111,109,32,74,117,109,112,80,111,119,101,114),string.char(106,117,109,112,80,111,119,101,114))
-_0x924A(_0x3CF6,string.char(74,117,109,112,80,111,119,101,114),string.char(106,117,109,112,80,111,119,101,114,86,97,108), 50, 250, 5)
-_0x68DA(_0x3CF6,string.char(73,110,102,105,110,105,116,101,32,74,117,109,112),string.char(105,110,102,105,110,105,116,101,74,117,109,112))
-_0x68DA(_0x3CF6,string.char(70,108,121),string.char(102,108,121,69,110,97,98,108,101,100))
-_0x924A(_0x3CF6,string.char(70,108,121,32,83,112,101,101,100),string.char(102,108,121,83,112,101,101,100), 10, 250, 5)
-_0x68DA(_0xF10A,string.char(78,111,99,108,105,112),string.char(110,111,99,108,105,112))
-_0x68DA(_0xF10A,string.char(84,97,112,32,47,32,67,108,105,99,107,32,84,101,108,101,112,111,114,116),string.char(99,108,105,99,107,84,112))
-_0x68DA(_0xF10A,string.char(83,112,105,110,98,111,116),string.char(115,112,105,110,69,110,97,98,108,101,100))
-_0x924A(_0xF10A,string.char(83,112,105,110,32,83,112,101,101,100),string.char(115,112,105,110,83,112,101,101,100), 1, 100, 1)
-_0x68DA(_0xF10A,string.char(70,97,99,101,32,84,104,114,101,97,116),string.char(102,97,99,101,84,104,114,101,97,116))
-_0x68DA(_0xF10A,string.char(77,111,116,105,111,110,32,82,101,115,111,108,118,101,114),string.char(114,101,115,111,108,118,101,114,69,110,97,98,108,101,100))
-_0x68DA(_0xF10A,string.char(65,110,116,105,32,65,70,75),string.char(97,110,116,105,65,102,107))
+
+function Ux.isOwnGuiName(n)
+	return string.sub(n, 1, 4) == "_Uda" or string.sub(n, 1, 3) == "Uda" or n == "_RoleNotif"
 end
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0xE9A6,string.char(84,97,114,103,101,116,32,83,101,108,101,99,116,105,111,110),string.char(84,97,114,103,101,116,32,65,99,116,105,111,110,115))
-_0xEDC6 = _0x2F51(_0x3CF6,string.char(84,97,114,103,101,116,32,80,108,97,121,101,114),string.char(115,101,108,101,99,116,84,97,114,103,101,116), _0xC188, _0xFEFF)
-_0x68DA(_0x3CF6,string.char(83,112,101,99,116,97,116,101,32,84,97,114,103,101,116),string.char(115,112,101,99,116,97,116,101,84,97,114,103,101,116))
-_0x68DA(_0x3CF6,string.char(76,111,111,112,32,71,111,84,111,32,84,97,114,103,101,116),string.char(108,111,111,112,71,111,84,111,84,97,114,103,101,116))
-_0xFA80(_0x3CF6,string.char(84,101,108,101,112,111,114,116,32,84,111,32,84,97,114,103,101,116),string.char(116,112,84,97,114,103,101,116))
-_0x68DA(_0xF10A,string.char(70,108,105,110,103,32,84,97,114,103,101,116),string.char(102,108,105,110,103,84,97,114,103,101,116))
-_0x924A(_0xF10A,string.char(70,108,105,110,103,32,80,111,119,101,114),string.char(102,108,105,110,103,80,111,119,101,114), 100, 3000, 50)
-_0x68DA(_0xF10A,string.char(79,114,98,105,116,32,84,97,114,103,101,116),string.char(111,114,98,105,116,84,97,114,103,101,116))
-_0x924A(_0xF10A,string.char(79,114,98,105,116,32,82,97,100,105,117,115),string.char(111,114,98,105,116,82,97,100,105,117,115), 3, 40, 1,string.char(32,115,116))
-_0x924A(_0xF10A,string.char(79,114,98,105,116,32,83,112,101,101,100),string.char(111,114,98,105,116,83,112,101,101,100), 1, 15, 0.5)
-_0x68DA(_0xF10A,string.char(66,111,109,98,32,84,97,114,103,101,116),string.char(98,111,109,98,84,97,114,103,101,116))
+
+function Ux.findVotePad(i)
+	local cached = Ux.votePadCache[i]
+	if cached and cached.Parent then return cached end
+	local pad = workspace:FindFirstChild("VotePad" .. i, true)
+	Ux.votePadCache[i] = pad
+	return pad
 end
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0x23DB,string.char(70,108,105,110,103,32,38,32,65,112,112,101,97,114,97,110,99,101),string.char(69,109,111,116,101,115,32,38,32,84,111,121,115))
-_0x68DA(_0x3CF6,string.char(84,111,117,99,104,32,70,108,105,110,103),string.char(116,111,117,99,104,70,108,105,110,103))
-_0x68DA(_0x3CF6,string.char(65,110,116,105,32,70,108,105,110,103),string.char(97,110,116,105,70,108,105,110,103))
-_0x68DA(_0x3CF6,string.char(84,97,112,32,47,32,67,108,105,99,107,32,70,108,105,110,103),string.char(99,108,105,99,107,70,108,105,110,103))
-_0x68DA(_0x3CF6,string.char(73,110,118,105,115,105,98,108,101,32,40,70,69,41),string.char(105,110,118,105,115,105,98,108,101,70,101))
-_0x68DA(_0x3CF6,string.char(70,97,107,101,32,75,111,114,98,108,111,120),string.char(102,97,107,101,75,111,114,98,108,111,120))
-_0x68DA(_0x3CF6,string.char(70,97,107,101,32,72,101,97,100,108,101,115,115),string.char(102,97,107,101,72,101,97,100,108,101,115,115))
-_0x68DA(_0x3CF6,string.char(82,105,100,101,32,82,67,32,67,97,114),string.char(114,105,100,101,82,99,67,97,114))
-_0x2F51(_0xF10A,string.char(69,109,111,116,101),string.char(115,101,108,101,99,116,101,100,69,109,111,116,101), {string.char(100,97,98),string.char(102,108,111,115,115),string.char(122,111,109,98,105,101),string.char(122,101,110),string.char(110,105,110,106,97),string.char(115,105,116),string.char(104,101,97,100,108,101,115,115),string.char(119,97,118,101),string.char(99,104,101,101,114),string.char(108,97,117,103,104)})
-_0xFA80(_0xF10A,string.char(80,108,97,121,32,69,109,111,116,101,32,79,110,99,101),string.char(112,108,97,121,69,109,111,116,101,79,110,99,101))
-_0x68DA(_0xF10A,string.char(76,111,111,112,32,69,109,111,116,101),string.char(97,117,116,111,69,109,111,116,101))
-_0x2F51(_0xF10A,string.char(84,111,121),string.char(115,101,108,101,99,116,101,100,84,111,121), {string.char(80,114,97,110,107,66,111,109,98),string.char(83,110,111,119,98,97,108,108),string.char(83,112,114,97,121,80,97,105,110,116),string.char(71,71,83,105,103,110),string.char(80,105,122,122,97),string.char(73,99,101,67,114,101,97,109),string.char(84,101,100,100,121,66,101,97,114)})
-_0xFA80(_0xF10A,string.char(85,115,101,32,84,111,121,32,79,110,99,101),string.char(117,115,101,84,111,121,79,110,99,101))
-_0x68DA(_0xF10A,string.char(76,111,111,112,32,84,111,121),string.char(97,117,116,111,84,111,121))
-end_0x0240:seperator({ _0x26C2 =string.char(86,105,115,117,97,108,115)})
-local _0x63FB, _0xD58A = _0x0240:tab({ _0x26C2 =string.char(86,105,115,117,97,108,115), tabs = {string.char(69,83,80),string.char(87,111,114,108,100)} })
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0x63FB,string.char(80,108,97,121,101,114,32,69,83,80),string.char(87,111,114,108,100,32,38,32,67,97,109,101,114,97))
-_0x68DA(_0x3CF6,string.char(69,83,80,32,66,111,120),string.char(101,115,112,66,111,120))
-_0x68DA(_0x3CF6,string.char(67,117,114,118,101,100,32,83,107,101,108,101,116,111,110,32,69,83,80),string.char(101,115,112,83,107,101,108,101,116,111,110))
-_0x924A(_0x3CF6,string.char(83,107,101,108,101,116,111,110,32,84,104,105,99,107,110,101,115,115),string.char(101,115,112,83,107,101,108,101,116,111,110,84,104,105,99,107,110,101,115,115), 0.5, 14, 0.5,string.char(32,112,120))
-_0x924A(_0x3CF6,string.char(83,107,101,108,101,116,111,110,32,67,117,114,118,101,32,83,109,111,111,116,104,110,101,115,115),string.char(101,115,112,83,107,101,108,101,116,111,110,67,117,114,118,101), 2, 10, 1)
-_0x924A(_0x3CF6,string.char(83,107,101,108,101,116,111,110,32,84,114,97,110,115,112,97,114,101,110,99,121),string.char(101,115,112,83,107,101,108,101,116,111,110,84,114,97,110,115,112), 0, 0.9, 0.05)
-_0x68DA(_0x3CF6,string.char(69,83,80,32,84,114,97,99,101,114,115),string.char(101,115,112,84,114,97,99,101,114,115))
-_0x2F51(_0x3CF6,string.char(84,114,97,99,101,114,32,79,114,105,103,105,110),string.char(101,115,112,84,114,97,99,101,114,79,114,105,103,105,110), {string.char(70,114,111,109,32,79,110,32,84,111,112),string.char(70,114,111,109,32,65,108,108,32,87,97,121,115)})
-_0x68DA(_0x3CF6,string.char(69,83,80,32,78,97,109,101),string.char(101,115,112,78,97,109,101))
-_0x68DA(_0x3CF6,string.char(69,83,80,32,68,105,115,116,97,110,99,101),string.char(101,115,112,68,105,115,116,97,110,99,101))
-_0x68DA(_0x3CF6,string.char(69,83,80,32,82,111,108,101),string.char(101,115,112,82,111,108,101))
-_0x68DA(_0x3CF6,string.char(80,108,97,121,101,114,32,67,104,97,109,115),string.char(112,108,97,121,101,114,67,104,97,109,115))
-_0x68DA(_0xF10A,string.char(71,117,110,32,68,114,111,112,32,69,83,80),string.char(101,115,112,71,117,110))
-_0x68DA(_0xF10A,string.char(67,111,105,110,32,69,83,80),string.char(99,111,105,110,69,83,80))
-_0x68DA(_0xF10A,string.char(67,111,105,110,32,69,83,80,58,32,67,108,111,115,101,115,116),string.char(99,111,105,110,69,115,112,67,108,111,115,101,115,116))
-_0x68DA(_0xF10A,string.char(67,111,105,110,32,69,83,80,58,32,86,105,115,105,98,108,101),string.char(99,111,105,110,69,115,112,86,105,115,105,98,108,101))
-_0x924A(_0xF10A,string.char(67,108,111,115,101,115,116,32,67,111,105,110,32,67,111,117,110,116),string.char(99,111,105,110,69,115,112,67,111,117,110,116), 1, 24, 1)
-_0x924A(_0xF10A,string.char(67,111,105,110,32,69,83,80,32,68,105,115,116,97,110,99,101),string.char(99,111,105,110,69,115,112,68,105,115,116,97,110,99,101), 20, 500, 10,string.char(32,115,116))
-_0x68DA(_0xF10A,string.char(87,97,108,108,32,88,45,82,97,121),string.char(101,115,112,88,114,97,121))
-_0x68DA(_0xF10A,string.char(87,97,108,107,32,84,114,97,105,108,115),string.char(116,114,97,105,108,69,110,97,98,108,101,100))
-_0x68DA(_0xF10A,string.char(82,111,108,101,32,78,111,116,105,102,105,99,97,116,105,111,110,32,66,97,110,110,101,114),string.char(114,111,108,101,78,111,116,105,102))
-_0x68DA(_0xF10A,string.char(77,97,112,32,86,111,116,101,32,78,111,116,105,102,105,99,97,116,105,111,110),string.char(109,97,112,86,111,116,101,78,111,116,105,102))
-_0x68DA(_0xF10A,string.char(65,117,116,111,32,86,111,116,101,32,77,97,112),string.char(97,117,116,111,86,111,116,101,80,97,100))
+
+function Ux.cleanVoteText(s)
+	s = tostring(s or "")
+	s = s:gsub("<[^>]*>", "")
+	s = s:gsub("^%s+", ""):gsub("%s+$", "")
+	return s
 end
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0xD58A,string.char(80,111,115,116,32,80,114,111,99,101,115,115,105,110,103),string.char(65,116,109,111,115,112,104,101,114,101,32,38,32,67,97,109,101,114,97))
-local _0x2280 = Color3.fromRGB(165, 180, 210)
-local _0x751B = Color3.fromRGB(120, 130, 150)
-local function _0x90AB(cls, _0x26C2)
-local _0x1F4B = _0x2F72:FindFirstChild(_0x26C2)
-if not _0x1F4B then
-_0x1F4B = Instance.new(cls)
-_0x1F4B.Name = _0x26C2
-_0x1F4B.Parent = _0x2F72
+
+Ux.cachedVotingContainer = nil
+Ux.lastVoteGuiSearchAt = 0
+
+function Ux.findLiveVotingGuiContainer()
+	local cached = Ux.cachedVotingContainer
+	if cached and cached.Parent and Ux.isEffectivelyVisible(cached) then
+		return cached
+	end
+
+	local now = os.clock()
+	if now - Ux.lastVoteGuiSearchAt < 1.2 then
+		return nil
+	end
+	Ux.lastVoteGuiSearchAt = now
+
+	if not LocalPlayer then return nil end
+	local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return nil end
+
+	for _, sg in ipairs(pg:GetChildren()) do
+		if sg:IsA("ScreenGui") and sg.Enabled and not Ux.isOwnGuiName(sg.Name) then
+			for _, desc in ipairs(sg:GetDescendants()) do
+				if desc:IsA("GuiObject") then
+					local n = string.lower(desc.Name)
+					local hit = nil
+					if n:find("mapvot", 1, true) or n == "voting" or n == "mapvote" or n:find("votemap", 1, true) then
+						hit = desc
+					elseif (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Text ~= "" and #desc.Text <= 40 then
+						local txt = string.lower(Ux.cleanVoteText(desc.Text))
+						if txt:find("vote for a map", 1, true) or txt:find("map voting", 1, true)
+							or txt:find("vote for next map", 1, true) or txt:find("vote for the next map", 1, true)
+							or txt:find("choose a map", 1, true) or txt:find("vote map", 1, true) then
+							hit = desc.Parent or desc
+						end
+					end
+					if hit and Ux.isEffectivelyVisible(hit) then
+						Ux.cachedVotingContainer = hit
+						return hit
+					end
+				end
+			end
+		end
+	end
+	Ux.cachedVotingContainer = nil
+	return nil
 end
-return _0x1F4B
+
+function Ux.pickCardImage(card)
+	local best, bestArea = nil, -1
+	local function consider(d)
+		if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and d.Image ~= "" then
+			local nm = string.lower(d.Name)
+			if not nm:find("shirt", 1, true) and not nm:find("avatar", 1, true) and not nm:find("check", 1, true)
+				and isValidMapThumbnail(d.Image, d) then
+				local sz = d.AbsoluteSize
+				local area = sz.X * sz.Y
+				if area > bestArea then best, bestArea = d.Image, area end
+			end
+		end
+	end
+	consider(card)
+	for _, d in ipairs(card:GetDescendants()) do consider(d) end
+	return best
 end
-local function _0xCD67()
-local _0xF0D7 = _0x5B41.atmoEnabled or _0x5B41.groundFogEnabled
-if not _0xF0D7 then
-local _0x835F = _0x2F72:FindFirstChild(string.char(95,85,100,97,65,116,109,111,115,112,104,101,114,101))
-if _0x835F then _0x835F:Destroy() end
-return
+
+function Ux.readGuiCard(child)
+	if not child:IsA("GuiObject") or not Ux.isEffectivelyVisible(child) then return nil end
+	local mapName, hinted, voteNum = nil, nil, nil
+	for _, d in ipairs(child:GetDescendants()) do
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" and Ux.isEffectivelyVisible(d) then
+			local clean = Ux.cleanVoteText(d.Text)
+			local low = string.lower(clean)
+			local num = clean:match("^(%d+)$") or low:match("^(%d+)%s*votes?$") or low:match("^votes?:?%s*(%d+)$")
+			if num then
+				voteNum = tonumber(num)
+			elseif #clean > 1 and #clean <= 32 and not low:find("vote for", 1, true) and low ~= "vote" and low ~= "votes" and not low:find("voting", 1, true) then
+				local dn = string.lower(d.Name)
+				if dn:find("map", 1, true) or dn:find("name", 1, true) then hinted = clean end
+				mapName = clean
+			end
+		end
+	end
+	if child:IsA("TextButton") and child.Text ~= "" then
+		local clean = Ux.cleanVoteText(child.Text)
+		local low = string.lower(clean)
+		if not mapName and #clean > 1 and #clean <= 32 and not low:find("vote", 1, true) and not clean:match("^%d+$") then
+			mapName = clean
+		end
+	end
+	mapName = hinted or mapName
+	if not mapName then return nil end
+	return { x = child.AbsolutePosition.X, name = mapName, votes = voteNum, image = Ux.pickCardImage(child) }
 end
-local _0x835F = _0x90AB(string.char(65,116,109,111,115,112,104,101,114,101),string.char(95,85,100,97,65,116,109,111,115,112,104,101,114,101))
-_0x835F.Density = _0x5B41.groundFogEnabled and _0x5B41.groundFogDensity or _0x5B41.atmoDensity
-_0x835F.Offset = _0x5B41.groundFogEnabled and (_0x5B41.groundFogHeight / 30) or _0x5B41.atmoOffset
-_0x835F.Color = _0x2280
-_0x835F.Decay = _0x751B
+
+function Ux.extractGuiVoteCards(guiContainer)
+	if not guiContainer then return nil end
+	local function level(parent, depth)
+		local cards, seen = {}, {}
+		for _, child in ipairs(parent:GetChildren()) do
+			local c = Ux.readGuiCard(child)
+			if c then
+				local key = string.lower(c.name)
+				if not seen[key] then
+					seen[key] = true
+					table.insert(cards, c)
+				end
+			end
+		end
+		if #cards >= 2 then return cards end
+		if depth < 3 then
+			for _, child in ipairs(parent:GetChildren()) do
+				if child:IsA("GuiObject") then
+					local r = level(child, depth + 1)
+					if r then return r end
+				end
+			end
+		end
+		return nil
+	end
+	local cards = level(guiContainer, 0)
+	if not cards then return nil end
+	table.sort(cards, function(a, b) return a.x < b.x end)
+	local out = {}
+	for i = 1, math.min(3, #cards) do
+		out[i] = { name = cards[i].name, votes = cards[i].votes, image = cards[i].image }
+	end
+	return out
 end
-local function _0xAE9B()
-local _0xAE48 = _0x90AB(string.char(66,108,111,111,109,69,102,102,101,99,116),string.char(95,85,100,97,66,108,111,111,109))
-_0xAE48.Enabled = _0x5B41.bloomEnabled == true
-_0xAE48.Intensity = _0x5B41.bloomIntensity
-_0xAE48.Size = _0x5B41.bloomSize
-_0xAE48.Threshold = _0x5B41.bloomThreshold
+
+function Ux.readVotePad(pad)
+	local texts, images, seen = {}, {}, {}
+	local function addText(s, src)
+		s = Ux.cleanVoteText(s)
+		if s ~= "" and #s <= 45 and not seen[s] then
+			seen[s] = true
+			table.insert(texts, { text = s, src = src })
+		end
+	end
+	local function addImg(id, src)
+		id = tostring(id or "")
+		if isValidMapThumbnail(id, nil) then
+			table.insert(images, { id = id, src = src })
+		end
+	end
+
+	local containers = { pad }
+	pcall(function()
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg then
+			for _, sg in ipairs(pg:GetChildren()) do
+				if sg:IsA("SurfaceGui") and sg.Adornee and (sg.Adornee == pad or sg.Adornee:IsDescendantOf(pad)) then
+					table.insert(containers, sg)
+				end
+			end
+		end
+	end)
+
+	local n = 0
+	for _, root in ipairs(containers) do
+		for _, d in ipairs(root:GetDescendants()) do
+			n = n + 1
+			if n > 250 then break end
+			if d:IsA("TextLabel") or d:IsA("TextButton") then
+				addText(d.Text, d.Name)
+			elseif d:IsA("StringValue") then
+				addText(d.Value, d.Name)
+			elseif d:IsA("ImageLabel") or d:IsA("ImageButton") then
+				addImg(d.Image, d.Name)
+			elseif d:IsA("Decal") or d:IsA("Texture") then
+				addImg(d.Texture, d.Name)
+			end
+		end
+	end
+	for k, v in pairs(pad:GetAttributes()) do
+		if type(v) == "string" then addText(v, "@" .. tostring(k)) end
+	end
+	return texts, images
 end
-local function _0x619E()
-local _0x9F53 = _0x90AB(string.char(83,117,110,82,97,121,115,69,102,102,101,99,116),string.char(95,85,100,97,83,117,110,82,97,121,115))
-_0x9F53.Enabled = _0x5B41.sunRaysEnabled == true
-_0x9F53.Intensity = _0x5B41.sunRaysIntensity
-_0x9F53.Spread = _0x5B41.sunRaysSpread
+
+function Ux.getVotePadPart(pad)
+	if not pad then return nil end
+	if pad:IsA("BasePart") then return pad end
+	local best, bestVol = nil, -1
+	for _, d in ipairs(pad:GetDescendants()) do
+		if d:IsA("BasePart") and d:FindFirstChildOfClass("TouchTransmitter") then return d end
+	end
+	for _, d in ipairs(pad:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local vol = d.Size.X * d.Size.Y * d.Size.Z
+			if vol > bestVol then best, bestVol = d, vol end
+		end
+	end
+	return best
 end
-local function _0xD765()
-local _0x9979 = _0x90AB(string.char(66,108,117,114,69,102,102,101,99,116),string.char(95,85,100,97,66,108,117,114))
-_0x9979.Enabled = _0x5B41.blurEnabled == true
-_0x9979.Size = _0x5B41.blurSize
+
+function Ux.collectPadInfos()
+	local raw, found = {}, 0
+	for i = 1, 3 do
+		local pad = Ux.findVotePad(i)
+		if pad then
+			found = found + 1
+			local texts, images = Ux.readVotePad(pad)
+			raw[i] = { texts = texts, images = images }
+		end
+	end
+	if found == 0 then return nil end
+
+	local textCount, imgCount = {}, {}
+	for i = 1, 3 do
+		local r = raw[i]
+		if r then
+			for _, t in ipairs(r.texts) do
+				local k = string.lower(t.text)
+				textCount[k] = (textCount[k] or 0) + 1
+			end
+			for _, im in ipairs(r.images) do
+				imgCount[im.id] = (imgCount[im.id] or 0) + 1
+			end
+		end
+	end
+
+	local skip = { vote = true, votes = true, active = true, ["votes:"] = true, ["map voting"] = true }
+	local infos, named = {}, 0
+	for i = 1, 3 do
+		local r = raw[i]
+		if r then
+			local info = {}
+			for _, t in ipairs(r.texts) do
+				local low = string.lower(t.text)
+				local num = t.text:match("^(%d+)$") or low:match("^(%d+)%s*votes?$") or low:match("^votes?:?%s*(%d+)$")
+				if num then
+					info.votes = info.votes or tonumber(num)
+				elseif not info.name and not skip[low] and not low:find("adorn", 1, true) and (found < 2 or textCount[low] < found) then
+					info.name = t.text
+				end
+			end
+			for _, im in ipairs(r.images) do
+				if found < 2 or imgCount[im.id] < found then
+					info.image = im.id
+					break
+				end
+			end
+			if info.name then named = named + 1 end
+			infos[i] = info
+		end
+	end
+	if named < 2 then return nil end
+	return infos
 end
-local function _0xE798()
-local _0x7B1B = _0x90AB(string.char(68,101,112,116,104,79,102,70,105,101,108,100,69,102,102,101,99,116),string.char(95,85,100,97,68,101,112,116,104,79,102,70,105,101,108,100))
-_0x7B1B.Enabled = _0x5B41.dofEnabled == true
-_0x7B1B.FocusDistance = _0x5B41.dofFocusDistance
-_0x7B1B.InFocusRadius = _0x5B41.dofInFocusRadius
-_0x7B1B.FarIntensity = _0x5B41.dofFarIntensity
+
+function Ux.collectVoteInfo()
+	local liveGui = Ux.findLiveVotingGuiContainer()
+	local cards = liveGui and Ux.extractGuiVoteCards(liveGui) or nil
+	if cards then
+		local needPad = false
+		for i = 1, #cards do
+			if not cards[i].image then needPad = true end
+		end
+		if needPad then
+			for i = 1, 3 do
+				local pad = Ux.findVotePad(i)
+				if pad then
+					local texts, images = Ux.readVotePad(pad)
+					if #images == 1 then
+						for _, t in ipairs(texts) do
+							local low = string.lower(t.text)
+							for _, c in ipairs(cards) do
+								if not c.image and string.lower(c.name) == low then
+									c.image = images[1].id
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return cards, true
+	end
+	return Ux.collectPadInfos(), false
 end
-local function _0x61F0()
-local _0x2724 = _0x90AB(string.char(67,111,108,111,114,67,111,114,114,101,99,116,105,111,110,69,102,102,101,99,116),string.char(95,85,100,97,67,111,108,111,114,67,111,114,114,101,99,116,105,111,110))
-_0x2724.Saturation = _0x5B41.lightSaturation
-_0x2724.Contrast = _0x5B41.lightContrast
-_0x2724.TintColor = _0x751B
+
+function Ux.resolveVotePad(idx)
+	local nm = Ux.voteCardNames and Ux.voteCardNames[idx]
+	if nm and nm ~= "" then
+		local low = string.lower(nm)
+		for i = 1, 3 do
+			local pad = Ux.findVotePad(i)
+			if pad then
+				local texts = Ux.readVotePad(pad)
+				for _, t in ipairs(texts) do
+					if string.lower(t.text) == low then return pad end
+				end
+			end
+		end
+	end
+	return Ux.findVotePad(idx)
 end
-local _0x67DC = {
-[string.char(67,108,101,97,114,32,65,116,109,111,115,112,104,101,114,101)] = { clock = 14, bright = 2.2, exp = 0.1, fogEnd = 1200, sat = 0.05, con = 0.05, atmo = 0.25 },
-[string.char(71,111,108,100,101,110,32,83,117,110,115,101,116)] = { clock = 18.2, bright = 2.6, exp = 0.25, fogEnd = 900, sat = 0.25, con = 0.12, atmo = 0.38 },
-[string.char(77,105,100,110,105,103,104,116,32,78,101,111,110)] = { clock = 1.5, bright = 1.1, exp = -0.1, fogEnd = 700, sat = 0.35, con = 0.2, atmo = 0.45 },
-[string.char(79,118,101,114,99,97,115,116,32,70,111,103)] = { clock = 11, bright = 1.5, exp = 0, fogEnd = 350, sat = -0.2, con = -0.05, atmo = 0.65 },
-[string.char(72,105,103,104,32,67,111,110,116,114,97,115,116,32,80,114,111)] = { clock = 13, bright = 2.8, exp = 0.2, fogEnd = 2500, sat = 0.15, con = 0.25, atmo = 0.1 },
-}
-_0x666E.bloomEnabled = function(_0x15D0) _0x5B41.bloomEnabled = _0x15D0 == true _0xAE9B() end
-_0x666E.bloomIntensity = function(_0x15D0) _0x5B41.bloomIntensity = _0x15D0 _0xAE9B() end
-_0x666E.bloomSize = function(_0x15D0) _0x5B41.bloomSize = _0x15D0 _0xAE9B() end
-_0x666E.bloomThreshold = function(_0x15D0) _0x5B41.bloomThreshold = _0x15D0 _0xAE9B() end
-_0x666E.sunRaysEnabled = function(_0x15D0) _0x5B41.sunRaysEnabled = _0x15D0 == true _0x619E() end
-_0x666E.sunRaysIntensity = function(_0x15D0) _0x5B41.sunRaysIntensity = _0x15D0 _0x619E() end
-_0x666E.sunRaysSpread = function(_0x15D0) _0x5B41.sunRaysSpread = _0x15D0 _0x619E() end
-_0x666E.blurEnabled = function(_0x15D0) _0x5B41.blurEnabled = _0x15D0 == true _0xD765() end
-_0x666E.blurSize = function(_0x15D0) _0x5B41.blurSize = _0x15D0 _0xD765() end
-_0x666E.dofEnabled = function(_0x15D0) _0x5B41.dofEnabled = _0x15D0 == true _0xE798() end
-_0x666E.dofFocusDistance = function(_0x15D0) _0x5B41.dofFocusDistance = _0x15D0 _0xE798() end
-_0x666E.dofInFocusRadius = function(_0x15D0) _0x5B41.dofInFocusRadius = _0x15D0 _0xE798() end
-_0x666E.dofFarIntensity = function(_0x15D0) _0x5B41.dofFarIntensity = _0x15D0 _0xE798() end
-_0x666E.atmoEnabled = function(_0x15D0) _0x5B41.atmoEnabled = _0x15D0 == true _0xCD67() end
-_0x666E.atmoDensity = function(_0x15D0) _0x5B41.atmoDensity = _0x15D0 _0xCD67() end
-_0x666E.atmoOffset = function(_0x15D0) _0x5B41.atmoOffset = _0x15D0 _0xCD67() end
-_0x666E.groundFogEnabled = function(_0x15D0) _0x5B41.groundFogEnabled = _0x15D0 == true _0xCD67() end
-_0x666E.groundFogDensity = function(_0x15D0) _0x5B41.groundFogDensity = _0x15D0 _0xCD67() end
-_0x666E.groundFogHeight = function(_0x15D0) _0x5B41.groundFogHeight = _0x15D0 _0xCD67() end
-_0x666E.lightBrightness = function(_0x15D0) _0x5B41.lightBrightness = _0x15D0 _0x2F72.Brightness = _0x15D0 end
-_0x666E.lightExposure = function(_0x15D0) _0x5B41.lightExposure = _0x15D0 _0x2F72.ExposureCompensation = _0x15D0 end
-_0x666E.lightClockTime = function(_0x15D0) _0x5B41.lightClockTime = _0x15D0 _0x2F72.ClockTime = _0x15D0 end
-_0x666E.lightFogEnd = function(_0x15D0) _0x5B41.lightFogEnd = _0x15D0 _0x2F72.FogEnd = _0x15D0 end
-_0x666E.lightSaturation = function(_0x15D0) _0x5B41.lightSaturation = _0x15D0 _0x61F0() end
-_0x666E.lightContrast = function(_0x15D0) _0x5B41.lightContrast = _0x15D0 _0x61F0() end
-_0x666E.lightingPreset = function(_0x26C2)
-_0x5B41.lightingPreset = _0x26C2
-local _0xF69A = _0x67DC[_0x26C2]
-if not _0xF69A then return end
-_0x5B41.lightClockTime = _0xF69A.clock
-_0x5B41.lightBrightness = _0xF69A.bright
-_0x5B41.lightExposure = _0xF69A.exp
-_0x5B41.lightFogEnd = _0xF69A.fogEnd
-_0x5B41.lightSaturation = _0xF69A.sat
-_0x5B41.lightContrast = _0xF69A.con
-_0x5B41.atmoDensity = _0xF69A.atmo
-_0x2F72.ClockTime = _0xF69A.clock
-_0x2F72.Brightness = _0xF69A.bright
-_0x2F72.ExposureCompensation = _0xF69A.exp
-_0x2F72.FogEnd = _0xF69A.fogEnd
-_0x61F0()
-_0xCD67()
+
+function Ux.selectVoteCard(i)
+	Ux.voteTarget = i
+	Ux.voteVotedForSig = nil
+	if Ux.voteCards then
+		for idx, card in ipairs(Ux.voteCards) do
+			pcall(function()
+				card.stroke.Color = (idx == i) and Color3.fromHex("9B96DB") or Color3.fromHex("2A2A32")
+				card.stroke.Thickness = (idx == i) and 1.8 or 1
+			end)
+		end
+	end
+	safePrint("[uda] map vote: chose pad " .. i)
 end
-_0x68DA(_0x3CF6,string.char(66,108,111,111,109),string.char(98,108,111,111,109,69,110,97,98,108,101,100))
-_0x924A(_0x3CF6,string.char(66,108,111,111,109,32,73,110,116,101,110,115,105,116,121),string.char(98,108,111,111,109,73,110,116,101,110,115,105,116,121), 0, 4, 0.05)
-_0x924A(_0x3CF6,string.char(66,108,111,111,109,32,83,105,122,101),string.char(98,108,111,111,109,83,105,122,101), 4, 56, 1)
-_0x924A(_0x3CF6,string.char(66,108,111,111,109,32,84,104,114,101,115,104,111,108,100),string.char(98,108,111,111,109,84,104,114,101,115,104,111,108,100), 0.1, 2, 0.05)
-_0x68DA(_0x3CF6,string.char(83,117,110,32,82,97,121,115),string.char(115,117,110,82,97,121,115,69,110,97,98,108,101,100))
-_0x924A(_0x3CF6,string.char(83,117,110,32,82,97,121,115,32,73,110,116,101,110,115,105,116,121),string.char(115,117,110,82,97,121,115,73,110,116,101,110,115,105,116,121), 0, 1, 0.02)
-_0x924A(_0x3CF6,string.char(83,117,110,32,82,97,121,115,32,83,112,114,101,97,100),string.char(115,117,110,82,97,121,115,83,112,114,101,97,100), 0, 1, 0.05)
-_0x68DA(_0x3CF6,string.char(66,108,117,114),string.char(98,108,117,114,69,110,97,98,108,101,100))
-_0x924A(_0x3CF6,string.char(66,108,117,114,32,83,105,122,101),string.char(98,108,117,114,83,105,122,101), 1, 40, 1)
-_0x68DA(_0x3CF6,string.char(68,101,112,116,104,32,111,102,32,70,105,101,108,100),string.char(100,111,102,69,110,97,98,108,101,100))
-_0x924A(_0x3CF6,string.char(68,79,70,32,70,111,99,117,115,32,68,105,115,116,97,110,99,101),string.char(100,111,102,70,111,99,117,115,68,105,115,116,97,110,99,101), 5, 200, 1,string.char(32,115,116))
-_0x924A(_0x3CF6,string.char(68,79,70,32,73,110,45,70,111,99,117,115,32,82,97,100,105,117,115),string.char(100,111,102,73,110,70,111,99,117,115,82,97,100,105,117,115), 1, 80, 1,string.char(32,115,116))
-_0x924A(_0x3CF6,string.char(68,79,70,32,70,97,114,32,73,110,116,101,110,115,105,116,121),string.char(100,111,102,70,97,114,73,110,116,101,110,115,105,116,121), 0, 1, 0.05)
-_0x2F51(_0xF10A,string.char(76,105,103,104,116,105,110,103,32,80,114,101,115,101,116),string.char(108,105,103,104,116,105,110,103,80,114,101,115,101,116), {string.char(67,108,101,97,114,32,65,116,109,111,115,112,104,101,114,101),string.char(71,111,108,100,101,110,32,83,117,110,115,101,116),string.char(77,105,100,110,105,103,104,116,32,78,101,111,110),string.char(79,118,101,114,99,97,115,116,32,70,111,103),string.char(72,105,103,104,32,67,111,110,116,114,97,115,116,32,80,114,111)})
-_0x924A(_0xF10A,string.char(66,114,105,103,104,116,110,101,115,115),string.char(108,105,103,104,116,66,114,105,103,104,116,110,101,115,115), 0, 6, 0.1)
-_0x924A(_0xF10A,string.char(69,120,112,111,115,117,114,101),string.char(108,105,103,104,116,69,120,112,111,115,117,114,101), -2, 2, 0.05)
-_0x924A(_0xF10A,string.char(67,108,111,99,107,32,84,105,109,101),string.char(108,105,103,104,116,67,108,111,99,107,84,105,109,101), 0, 24, 0.25,string.char(32,104))
-_0x924A(_0xF10A,string.char(70,111,103,32,69,110,100),string.char(108,105,103,104,116,70,111,103,69,110,100), 50, 3000, 25,string.char(32,115,116))
-_0x924A(_0xF10A,string.char(83,97,116,117,114,97,116,105,111,110),string.char(108,105,103,104,116,83,97,116,117,114,97,116,105,111,110), -1, 1, 0.05)
-_0x924A(_0xF10A,string.char(67,111,110,116,114,97,115,116),string.char(108,105,103,104,116,67,111,110,116,114,97,115,116), -1, 1, 0.05)
-_0x68DA(_0xF10A,string.char(65,116,109,111,115,112,104,101,114,101),string.char(97,116,109,111,69,110,97,98,108,101,100))
-_0x924A(_0xF10A,string.char(65,116,109,111,115,112,104,101,114,101,32,68,101,110,115,105,116,121),string.char(97,116,109,111,68,101,110,115,105,116,121), 0, 1, 0.02)
-_0x924A(_0xF10A,string.char(65,116,109,111,115,112,104,101,114,101,32,79,102,102,115,101,116),string.char(97,116,109,111,79,102,102,115,101,116), 0, 1, 0.02)
-_0x68DA(_0xF10A,string.char(71,114,111,117,110,100,32,70,111,103),string.char(103,114,111,117,110,100,70,111,103,69,110,97,98,108,101,100))
-_0x924A(_0xF10A,string.char(71,114,111,117,110,100,32,70,111,103,32,68,101,110,115,105,116,121),string.char(103,114,111,117,110,100,70,111,103,68,101,110,115,105,116,121), 0, 1, 0.02)
-_0x924A(_0xF10A,string.char(71,114,111,117,110,100,32,70,111,103,32,72,101,105,103,104,116),string.char(103,114,111,117,110,100,70,111,103,72,101,105,103,104,116), 1, 30, 1,string.char(32,115,116))
-_0xF10A:colorpicker({ _0x26C2 =string.char(70,111,103,32,67,111,108,111,114), flag =string.char(102,111,103,67,111,108,111,114), _0x89DC = _0x2280, callback = function(_0x7D41) _0x2280 = _0x7D41 _0x2F72.FogColor = _0x7D41 _0xCD67() end })
-_0xF10A:colorpicker({ _0x26C2 =string.char(65,109,98,105,101,110,116,32,67,111,108,111,114), flag =string.char(97,109,98,67,111,108,111,114), _0x89DC = _0x751B, callback = function(_0x7D41) _0x751B = _0x7D41 _0x2F72.Ambient = _0x7D41 _0x61F0() _0xCD67() end })
-_0x68DA(_0xF10A,string.char(67,97,109,101,114,97,32,70,79,86),string.char(99,97,109,70,111,118,69,110,97,98,108,101,100))
-_0x924A(_0xF10A,string.char(67,97,109,101,114,97,32,70,79,86,32,86,97,108,117,101),string.char(99,97,109,70,111,118), 40, 120, 1,string.char(194,176))
-_0x924A(_0xF10A,string.char(77,97,120,32,67,97,109,101,114,97,32,90,111,111,109),string.char(109,97,120,90,111,111,109), 20, 1000, 10,string.char(32,115,116), 128)
-end_0x0240:seperator({ _0x26C2 =string.char(83,101,116,116,105,110,103,115)})
-local _0x346F, _0x5AD0 = _0x0240:tab({ _0x26C2 =string.char(83,101,116,116,105,110,103,115), tabs = {string.char(67,111,110,102,105,103),string.char(80,101,114,102,111,114,109,97,110,99,101)} })
-do
-local _0x3CF6, _0xF10A = _0xCBA3(_0x5AD0,string.char(70,80,83,32,38,32,79,112,116,105,109,105,122,101,114),string.char(83,101,114,118,101,114))
-_0xFA80(_0x3CF6,string.char(82,101,109,111,118,101,32,84,101,120,116,117,114,101,115,32,38,32,68,101,99,97,108,115),string.char(111,112,116,82,101,109,111,118,101,84,101,120,116,117,114,101,115))
-_0xFA80(_0x3CF6,string.char(68,105,115,97,98,108,101,32,80,97,114,116,105,99,108,101,115,32,38,32,84,114,97,105,108,115),string.char(111,112,116,82,101,109,111,118,101,80,97,114,116,105,99,108,101,115))
-_0xFA80(_0x3CF6,string.char(68,105,115,97,98,108,101,32,83,104,97,100,111,119,115,32,38,32,82,101,102,108,101,99,116,105,111,110,115),string.char(111,112,116,82,101,109,111,118,101,83,104,97,100,111,119,115))
-_0x68DA(_0x3CF6,string.char(76,111,119,32,81,117,97,108,105,116,121,32,77,111,100,101),string.char(111,112,116,76,111,119,81,117,97,108,105,116,121))
-_0x68DA(_0x3CF6,string.char(70,80,83,32,67,97,112),string.char(111,112,116,70,112,115,67,97,112,69,110,97,98,108,101,100))
-_0x924A(_0x3CF6,string.char(84,97,114,103,101,116,32,70,80,83),string.char(111,112,116,70,112,115,84,97,114,103,101,116), 15, 360, 5,string.char(32,102,112,115))
-_0x68DA(_0x3CF6,string.char(68,105,115,97,98,108,101,32,51,68,32,82,101,110,100,101,114,32,85,110,102,111,99,117,115,101,100),string.char(114,101,110,100,101,114,79,102,102,70,111,99,117,115))
-_0xFA80(_0xF10A,string.char(82,101,106,111,105,110,32,83,101,114,118,101,114),string.char(114,101,106,111,105,110))
-_0xFA80(_0xF10A,string.char(83,101,114,118,101,114,32,72,111,112),string.char(115,101,114,118,101,114,72,111,112))
-_0xFA80(_0xF10A,string.char(74,111,105,110,32,83,109,97,108,108,32,83,101,114,118,101,114),string.char(106,111,105,110,83,109,97,108,108,83,101,114,118,101,114))
-_0xFA80(_0xF10A,string.char(67,111,112,121,32,74,111,98,32,73,68),string.char(99,111,112,121,74,111,98,73,100))
-_0x68DA(_0xF10A,string.char(65,110,116,105,32,83,99,97,109,32,40,65,117,116,111,45,68,101,99,108,105,110,101,32,84,114,97,100,101,115,41),string.char(97,110,116,105,83,99,97,109))
+
+local function clearMapVoteBanner()
+	if mapVoteHideTask then task.cancel(mapVoteHideTask) mapVoteHideTask = nil end
+	if mapVoteNotifGui then
+		pcall(function() mapVoteNotifGui:Destroy() end)
+		mapVoteNotifGui = nil
+		mapVoteNotifLabel = nil
+	end
+	Ux.voteCards = nil
+	Ux.voteSig = nil
+	Ux.voteCardNames = nil
 end
-do
-local _0x07FD = _0x346F:column({})
-local _0x4731 = _0x07FD:section({ _0x26C2 =string.char(80,114,111,102,105,108,101,115), _0xA86F = true })
-local _0xDD65 =""local _0x8A44 = nil
-local function _0xD9B1()
-local _0x733D = {}
-if isfolder and listfiles then
-pcall(function()
-for _0xB7B4, file in ipairs(listfiles(string.char(117,100,97,47,99,111,110,102,105,103,115))) do
-local _0x26C2 = file:match(string.char(40,91,94,47,92,93,43,41,37,46,99,102,103,36))
-if _0x26C2 then table.insert(_0x733D, _0x26C2) end
+
+local function buildMapVoteGui()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "_UdaMapVoteNotif"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 120
+	gui.Parent = getSafeGuiParent()
+
+	local frame = Instance.new("Frame")
+	frame.Name = "Banner"
+	frame.Size = UDim2.fromOffset(318, 64)
+	frame.Position = UDim2.new(0.5, 0, 0, 38)
+	frame.AnchorPoint = Vector2.new(0.5, 0)
+	frame.BackgroundColor3 = Color3.fromHex("0E0E12")
+	frame.BackgroundTransparency = 0.1
+	frame.BorderSizePixel = 0
+	frame.Parent = gui
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+	local bStroke = Instance.new("UIStroke")
+	bStroke.Color = Color3.fromHex("2E2E38")
+	bStroke.Thickness = 1
+	bStroke.Parent = frame
+
+	local head = Instance.new("TextLabel")
+	head.BackgroundTransparency = 1
+	head.Size = UDim2.new(1, -12, 0, 14)
+	head.Position = UDim2.fromOffset(6, 3)
+	head.Font = Enum.Font.GothamBold
+	head.TextSize = 10
+	head.TextColor3 = Color3.fromHex("B1E4FA")
+	head.TextXAlignment = Enum.TextXAlignment.Center
+	head.Text = "MAP VOTE (TAP TO AUTO-VOTE)"
+	head.Parent = frame
+	mapVoteNotifLabel = head
+
+	local cards = {}
+	for i = 1, 3 do
+		local btn = Instance.new("TextButton")
+		btn.Name = "Pad" .. i
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.Size = UDim2.fromOffset(98, 40)
+		btn.Position = UDim2.fromOffset(6 + (i - 1) * 104, 19)
+		btn.BackgroundColor3 = Color3.fromHex("16161B")
+		btn.BorderSizePixel = 0
+		btn.Parent = frame
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromHex("2A2A32")
+		stroke.Thickness = 1
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = btn
+
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.fromOffset(32, 32)
+		img.Position = UDim2.fromOffset(4, 4)
+		img.BackgroundColor3 = Color3.fromHex("202028")
+		img.BorderSizePixel = 0
+		img.ScaleType = Enum.ScaleType.Crop
+		img.Image = ""
+		img.Parent = btn
+		Instance.new("UICorner", img).CornerRadius = UDim.new(0, 5)
+
+		local fallbackBadge = Instance.new("TextLabel")
+		fallbackBadge.BackgroundTransparency = 1
+		fallbackBadge.Size = UDim2.fromScale(1, 1)
+		fallbackBadge.Font = Enum.Font.GothamBold
+		fallbackBadge.TextSize = 11
+		fallbackBadge.TextColor3 = Color3.fromHex("9B96DB")
+		fallbackBadge.Text = "#" .. i
+		fallbackBadge.Parent = img
+
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Size = UDim2.new(1, -40, 0, 20)
+		nameLbl.Position = UDim2.fromOffset(38, 3)
+		nameLbl.Font = Enum.Font.GothamBold
+		nameLbl.TextSize = 10
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		nameLbl.TextColor3 = Color3.fromHex("EDEDF3")
+		nameLbl.Text = "Map " .. i
+		nameLbl.Parent = btn
+
+		local voteLbl = Instance.new("TextLabel")
+		voteLbl.BackgroundTransparency = 1
+		voteLbl.Size = UDim2.new(1, -40, 0, 14)
+		voteLbl.Position = UDim2.fromOffset(38, 22)
+		voteLbl.Font = Enum.Font.GothamMedium
+		voteLbl.TextSize = 9
+		voteLbl.TextXAlignment = Enum.TextXAlignment.Left
+		voteLbl.TextColor3 = Color3.fromHex("9B96DB")
+		voteLbl.Text = "0 votes"
+		voteLbl.Parent = btn
+
+		btn.Activated:Connect(function() Ux.selectVoteCard(i) end)
+		cards[i] = { btn = btn, stroke = stroke, img = img, fallbackBadge = fallbackBadge, nameLbl = nameLbl, voteLbl = voteLbl }
+	end
+	mapVoteNotifGui = gui
+	Ux.voteCards = cards
+	if Ux.voteTarget then Ux.selectVoteCard(Ux.voteTarget) end
 end
-end)
+
+local function checkMapVoteState()
+	local now = os.clock()
+	local activeMap = TargetModel("Map")
+	if (Murderer and Murderer ~= "") or (Sheriff and Sheriff ~= "") or activeMap ~= nil then
+		if Ux.votePadsVisible or mapVoteNotifGui or (Ux.padArmedUntil or 0) > 0 then
+			Ux.votePadsVisible = false
+			Ux.voteTarget = nil
+			Ux.voteVotedForSig = nil
+			Ux.padArmedUntil = 0
+			Ux.cachedVotingContainer = nil
+			clearMapVoteBanner()
+		end
+		return
+	end
+
+	if not Ux.votePadsVisible and now - (Ux.votePadScanAt or 0) < 0.8 then return end
+	Ux.votePadScanAt = now
+
+	local infos, hasLiveGui = Ux.collectVoteInfo()
+
+	if not hasLiveGui then
+		if infos then
+			local names = {}
+			for i = 1, 3 do names[i] = infos[i] and infos[i].name or "" end
+			local padSig = table.concat(names, "|")
+			if Ux.padBaseline == nil then
+				Ux.padBaseline = padSig
+			elseif padSig ~= Ux.padBaseline then
+				Ux.padBaseline = padSig
+				Ux.padArmedUntil = now + (tonumber(config.voteWindow) or 16)
+			end
+			if now > (Ux.padArmedUntil or 0) then infos = nil end
+		else
+			Ux.padBaseline = ""
+		end
+	end
+
+	if not infos then
+		if Ux.votePadsVisible then
+			Ux.votePadsVisible = false
+			Ux.voteTarget = nil
+			Ux.voteVotedForSig = nil
+		end
+		clearMapVoteBanner()
+		return
+	end
+	Ux.votePadsVisible = true
+	if not mapVoteNotifGui or not mapVoteNotifGui.Parent or not Ux.voteCards then
+		clearMapVoteBanner()
+		buildMapVoteGui()
+	end
+
+	local names = {}
+	for i = 1, 3 do names[i] = infos[i] and infos[i].name or "" end
+	local sig = table.concat(names, "|")
+	if sig ~= Ux.voteSig then
+		Ux.voteSig = sig
+		Ux.voteTarget = nil
+		Ux.voteVotedForSig = nil
+		for _, c in ipairs(Ux.voteCards) do
+			c.lastImg, c.lastName = nil, nil
+			pcall(function()
+				c.stroke.Color = Color3.fromHex("2A2A32")
+				c.stroke.Thickness = 1
+			end)
+		end
+	end
+	Ux.voteCardNames = names
+
+	for i = 1, 3 do
+		local card, info = Ux.voteCards[i], infos[i]
+		card.btn.Visible = info ~= nil
+		if info then
+			local nm = info.name or ("Map " .. i)
+			if card.lastName ~= nm then
+				card.lastName = nm
+				card.nameLbl.Text = nm
+			end
+			local vt = info.votes and (tostring(info.votes) .. ((info.votes == 1) and " vote" or " votes")) or "0 votes"
+			if card.lastVotes ~= vt then
+				card.lastVotes = vt
+				card.voteLbl.Text = vt
+			end
+			local im = info.image or ""
+			if card.lastImg ~= im then
+				card.lastImg = im
+				card.img.Image = im
+				card.img.Visible = true
+				card.fallbackBadge.Visible = (im == "")
+			end
+		end
+	end
 end
-return (#_0x733D > 0) and _0x733D or {string.char(100,101,102,97,117,108,116)}
+
+-- Auto Vote Map: stands smoothly on the pad once (no 2ms teleport stutter) and resets once
+function Ux.autoVoteLoop(token)
+	while isCurrentRun() and state.autoVotePad and Ux.autoVoteToken == token do
+		if not state.mapVoteNotif then pcall(checkMapVoteState) end
+		local idx = Ux.voteTarget
+		local currentVoteKey = tostring(Ux.voteSig or "") .. ":" .. tostring(idx or "")
+
+		if not idx or not Ux.votePadsVisible then
+			task.wait(0.4)
+		elseif Ux.voteVotedForSig == currentVoteKey then
+			-- Already stood on pad and reset for this vote round; wait cleanly until vote closes or target changes
+			task.wait(0.5)
+		else
+			local pad = Ux.resolveVotePad(idx)
+			local part = Ux.getVotePadPart(pad)
+			local hrp, hum = safeHRP(), safeHum()
+			if part and hrp and hum and hum.Health > 0 then
+				Ux.voteVotedForSig = currentVoteKey
+				local standPos = part.Position + Vector3.new(0, part.Size.Y * 0.5 + 3.0, 0)
+
+				-- Stand on the vote pad once cleanly and register touch
+				pcall(function()
+					hrp.AssemblyLinearVelocity = Vector3.zero
+					hrp.AssemblyAngularVelocity = Vector3.zero
+					hrp.CFrame = CFrame.new(standPos)
+					if fire_touch then
+						fire_touch(part, hrp, 0)
+						fire_touch(part, hrp, 1)
+					end
+				end)
+
+				-- Hold position briefly (no rapid 0.15s teleport loop) so server registers the pad step cleanly
+				task.wait(0.55)
+
+				if state.autoVotePad and Ux.votePadsVisible and Ux.voteTarget == idx then
+					local oldChar = LocalPlayer.Character
+					pcall(function() hum.Health = 0 end)
+					local t0 = os.clock()
+					repeat
+						task.wait(0.15)
+						local h2 = safeHum()
+					until not state.autoVotePad or (LocalPlayer.Character ~= oldChar and safeHRP() and h2 and h2.Health > 0) or (os.clock() - t0) > 8
+				end
+			else
+				task.wait(0.4)
+			end
+		end
+	end
 end
-_0x4731:textbox({ _0x26C2 =string.char(67,111,110,102,105,103,32,78,97,109,101), flag =string.char(99,102,103,95,110,97,109,101), placeholder =string.char(101,110,116,101,114,32,110,97,109,101,46,46,46), callback = function(_0x15D0) _0xDD65 = _0x15D0 end })
-_0x8A44 = _0x2F51(_0x4731,string.char(83,97,118,101,100,32,67,111,110,102,105,103,115),string.char(99,102,103,95,108,105,115,116), _0xD9B1(), nil,string.char(99,102,103,76,105,115,116))
-_0x666E.cfgList = function(_0x15D0) _0xDD65 = _0x15D0 end
-_0x666E.cfgLoad = function()
-if _0xDD65 ==""or not readfile then return end
-local _0x0DC1 =string.char(117,100,97,47,99,111,110,102,105,103,115,47).. _0xDD65 ..string.char(46,99,102,103)if isfile and not isfile(_0x0DC1) then _0x378E(string.char(67,111,110,102,105,103),string.char(78,111,116,32,102,111,117,110,100,58,32).. _0xDD65) return end
-local _0xCF9E, _0x7C96 = pcall(readfile, _0x0DC1)
-if _0xCF9E and _0x7C96 then
-_0x8C6F = true
-pcall(function() _0xF573:load_config(_0x7C96) end)
-_0x8C6F = false
-_0x378E(string.char(67,111,110,102,105,103),string.char(76,111,97,100,101,100,58,32).. _0xDD65)
+
+-- Optimizer Tools
+local function runOptimizerRemoveTextures()
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("Decal") or obj:IsA("Texture") then
+				obj:Destroy()
+			elseif obj:IsA("BasePart") then
+				obj.Material = Enum.Material.SmoothPlastic
+			end
+		end
+	end)
 end
+
+local function runOptimizerRemoveParticles()
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+				obj.Enabled = false
+			end
+		end
+	end)
 end
-_0x666E.cfgSave = function()
-if _0xDD65 ==""or not writefile then return end
-pcall(function()
-if makefolder then
-makefolder(string.char(117,100,97))
-makefolder(string.char(117,100,97,47,99,111,110,102,105,103,115))
+
+local function runOptimizerShadowsReflections()
+	pcall(function()
+		Lighting.GlobalShadows = false
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("BasePart") then
+				obj.CastShadow = false
+				obj.Reflectance = 0
+			end
+		end
+	end)
 end
-writefile(string.char(117,100,97,47,99,111,110,102,105,103,115,47).. _0xDD65 ..string.char(46,99,102,103), _0xF573:get_config())
-if _0x8A44 then _0x8A44.refresh_options(_0xD9B1()) end
-_0x378E(string.char(67,111,110,102,105,103),string.char(83,97,118,101,100,58,32).. _0xDD65)
-end)
+
+local function applyLowQualityMode(enable)
+	if not enable then return end
+	runOptimizerRemoveTextures()
+	runOptimizerRemoveParticles()
+	runOptimizerShadowsReflections()
+	pcall(function()
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+	end)
 end
-_0x666E.cfgDelete = function()
-if _0xDD65 ==""or not delfile then return end
-local _0x0DC1 =string.char(117,100,97,47,99,111,110,102,105,103,115,47).. _0xDD65 ..string.char(46,99,102,103)if isfile and isfile(_0x0DC1) then
-pcall(delfile, _0x0DC1)
-if _0x8A44 then _0x8A44.refresh_options(_0xD9B1()) end
-_0x378E(string.char(67,111,110,102,105,103),string.char(68,101,108,101,116,101,100,58,32).. _0xDD65)
+
+local function setFpsCap(fpsVal)
+	local target = math.clamp(tonumber(fpsVal) or 9999, 15, 9999)
+	pcall(function()
+		if type(setfpscap) == "function" then
+			setfpscap(target)
+		elseif type(set_fps_cap) == "function" then
+			set_fps_cap(target)
+		end
+	end)
 end
-end
-_0x666E.cfgRefresh = function()
-if _0x8A44 then _0x8A44.refresh_options(_0xD9B1()) end
-end
-_0xFA80(_0x4731,string.char(76,111,97,100),string.char(99,102,103,76,111,97,100))
-_0xFA80(_0x4731,string.char(83,97,118,101),string.char(99,102,103,83,97,118,101))
-_0xFA80(_0x4731,string.char(68,101,108,101,116,101),string.char(99,102,103,68,101,108,101,116,101))
-_0xFA80(_0x4731,string.char(82,101,102,114,101,115,104,32,76,105,115,116),string.char(99,102,103,82,101,102,114,101,115,104))
-_0x68DA(_0x4731,string.char(65,117,116,111,32,83,97,118,101,32,83,101,116,116,105,110,103,115),string.char(97,117,116,111,83,97,118,101))
-local _0xD460 = _0x346F:column({})
-local _0x76FB = _0xD460:section({ _0x26C2 =string.char(77,101,110,117), _0xA86F = true })
-_0x76FB:keybind({ _0x26C2 =string.char(77,101,110,117,32,75,101,121,98,105,110,100,32,40,80,67,41), flag =string.char(109,101,110,117,95,107,101,121), _0xD2A2 = Enum.KeyCode.RightShift, callback = function() end })
-_0xFA80(_0x76FB,string.char(85,110,108,111,97,100,32,117,100,97),string.char(117,110,108,111,97,100,85,100,97))
-end
-_0xACD6 = false
-_0xA69C = function()
-local _0xF2C9 = {}
-for _0x2B60, _0x15D0 in pairs(_0xF573.flags) do _0xF2C9[_0x2B60] = _0x15D0 end
-return _0xF2C9
-end
-if _0x798D then
-_0x8C6F = true
-for flag, val in pairs(_0x798D) do
-if flag ~=string.char(110,111,99,108,105,112)and flag ~=string.char(98,116,110,95,117,110,108,111,97,100,85,100,97)and flag ~=string.char(98,116,110,95,114,101,115,101,116,67,104,97,114)and flag ~=string.char(98,116,110,95,114,101,106,111,105,110)and flag ~=string.char(98,116,110,95,115,101,114,118,101,114,72,111,112)and flag ~=string.char(98,116,110,95,106,111,105,110,83,109,97,108,108,83,101,114,118,101,114)then
-local _0xA6F9 = _0xF573.config_flags[flag]
-if _0xA6F9 then pcall(_0xA6F9, val) end
-end
-end
-_0x8C6F = false
-end
-for _0xB7B4, _0xAEBD in ipairs(_0x6FA7) do pcall(_0xAEBD) end
-local function _0x144A()
-if not _0xEDC6 or type(_0xEDC6.refresh_options) ~=string.char(102,117,110,99,116,105,111,110)then return end
-local _0x318A = {string.char(78,111,110,101)}
-for _0xB7B4, _0xF69A in ipairs(_0x41E6:GetPlayers()) do
-if _0xF69A ~= _0x14F3 then table.insert(_0x318A, _0xF69A.Name) end
-end
-_0xEDC6.refresh_options(_0x318A)
-if not _0xFEFF or _0xFEFF ==string.char(78,111,110,101)or not _0x41E6:FindFirstChild(_0xFEFF) then
-_0xFEFF = _0x318A[2] orstring.char(78,111,110,101)pcall(function() _0xEDC6.set(_0xFEFF) end)
-end
-end
-_0x44B5.track(_0x41E6.PlayerAdded:Connect(function(_0x8F16)
-if not _0x26CB() then return end
-pcall(_0x144A)
-if _0x8F16 ~= _0x14F3 then
-pcall(_0xB010, _0x8F16)
-_0x8F16.CharacterAdded:Connect(function()
-if not _0x26CB() then return end
-_0x44B5.requestSkeletonFor(_0x8F16, 0.5)
-end)
-end
-end))
-_0x44B5.track(_0x41E6.PlayerRemoving:Connect(function(_0x8F16)
-if not _0x26CB() then return end
-pcall(_0x144A)
-pcall(_0xEEAC, _0x8F16)
-pcall(_0x44B5.skelDestroyPlayer, _0x8F16)
-end))
-for _0xB7B4, _0x8F16 in ipairs(_0x41E6:GetPlayers()) do
-if _0x8F16 ~= _0x14F3 then
-pcall(_0xB010, _0x8F16)
-_0x8F16.CharacterAdded:Connect(function()
-if not _0x26CB() then return end
-_0x44B5.requestSkeletonFor(_0x8F16, 0.5)
-end)
-end
-end
-if _0x14F3 then
-local function _0x869F(_0xA41B)
-if not _0x26CB() then return end
-_0x1645 = os.clock() + 1.5
-_0x44B5.wasForced = false
-_0xCB13 = nil
-local _0xDCDD = _0xA41B:FindFirstChildOfClass(string.char(72,117,109,97,110,111,105,100)) or _0xA41B:WaitForChild(string.char(72,117,109,97,110,111,105,100), 4)
-if _0xDCDD then
-_0xF7F1(_0xDCDD)
-_0xDCDD.Seated:Connect(function(active)
-if active and _0x26CB() and not _0xC217.rcActive and os.clock() < _0x1645 then
-_0xF7F1(_0xDCDD)
-end
-end)
-end
-if _0xC217.knifeTp then
-_0x2B39(_0xA41B)
-end
-task.delay(0.15, function()
-if not _0x26CB() or not _0xA41B.Parent then return end
-if not _0xC217.noclip then _0x0BD7(_0xA41B) end
-if _0xC217.fakeKorblox then _0x584E(true) end
-if _0xC217.fakeHeadless then _0x0339(true) end
-if _0x5B41.trailEnabled then _0x0507() end
-end)
-end
-if _0x14F3.Character then _0x869F(_0x14F3.Character) end
-_0x44B5.track(_0x14F3.CharacterAdded:Connect(_0x869F))
-endlocal _0xA0D8 = nil
-pcall(function()
-local _0x9B87 = _0xCC33:FindFirstChild(string.char(82,101,109,111,116,101,115))
-local _0x9EF5 = _0x9B87 and _0x9B87:FindFirstChild(string.char(71,97,109,101,112,108,97,121))
-_0xA0D8 = (_0x9EF5 and _0x9EF5:FindFirstChild(string.char(71,101,116,80,108,97,121,101,114,68,97,116,97))) or _0xCC33:FindFirstChild(string.char(71,101,116,80,108,97,121,101,114,68,97,116,97), true)
-end)
-task.spawn(function()
-local _0x7934 = false
-while _0x26CB() do
-pcall(function()
-if _0xA0D8 and _0xA0D8:IsA(string.char(82,101,109,111,116,101,70,117,110,99,116,105,111,110)) then
-local _0x3836, _0x07FC = pcall(function() return _0xA0D8:InvokeServer() end)
-if _0x3836 and type(_0x07FC) ==string.char(116,97,98,108,101)then
-_0x8FDE = _0x07FC
-local _0x9CE9, _0xF642 = nil, nil
-for _0x26C2, _0xD89A in pairs(_0x07FC) do
-if type(_0xD89A) ==string.char(116,97,98,108,101)and not _0xD89A.Dead and not _0xD89A.Killed then
-if _0xD89A.Role ==string.char(77,117,114,100,101,114,101,114)then _0x9CE9 = _0x26C2
-elseif _0xD89A.Role ==string.char(83,104,101,114,105,102,102)then _0xF642 = _0x26C2 end
-end
-end
-_0xFA98 = _0x9CE9 or _0x50C4(string.char(75,110,105,102,101))
-_0x732B = _0xF642 or _0x50C4(string.char(71,117,110))
-end
-else
-_0xFA98 = _0x50C4(string.char(75,110,105,102,101))
-_0x732B = _0x50C4(string.char(71,117,110))
-endif _0x14F3 then
-local _0x2F40 = _0x2DF7(_0x14F3)
-if _0x2F40 then
-if _0xC217.roleNotif and _0xBE2D ~= _0x2F40 then
-_0xBE2D = _0x2F40
-_0x61EF(_0x2F40)
-end
-elseif not _0xFA98 and not _0x732B and _0x9CE6(string.char(77,97,112)) == nil then
-_0xBE2D = nil
-end
-end
-local _0xAD24 = (_0xFA98 ~= nil or _0x732B ~= nil or _0x9CE6(string.char(77,97,112)) ~= nil)
-if _0xAD24 and not _0x7934 then
-_0x7934 = true
-if _0xC217.autoEndRound then
-task.delay(1.8, function()
-if _0x26CB() and _0xC217.autoEndRound then
-_0xB54E(_0xDECB())
-end
-end)
-end
-elseif not _0xAD24 and _0x7934 then
-_0x7934 = false
-end
-end)
-task.wait(0.75)
-end
-end)
-pcall(_0x46BB.welcome)
-_0x378E(string.char(117,100,97,32,50,46,49,46,48),string.char(76,111,97,100,101,100))
+
+-- ===== uda 2.0 UI =====
+-- Raw GitHub link of uda_lib.lua. You can also set getgenv().UDA_LIB_URL before running this script.
+local LIB_URL = env.UDA_LIB_URL or "https://raw.githubusercontent.com/BranIsComp/ui-lib/refs/heads/main/lib"
+local targetDropdown = nil
+
+local ok, result = xpcall(function()
+	local StarterGui = game:GetService("StarterGui")
+
+	local function notify(title, text)
+		pcall(function()
+			StarterGui:SetCore("SendNotification", { Title = tostring(title), Text = tostring(text), Duration = 3 })
+		end)
+	end
+
+	pcall(function()
+		local old = env.library
+		if type(old) == "table" and old.items and type(old.unload_menu) == "function" then
+			old:unload_menu()
+		end
+	end)
+
+	for _, n in ipairs({ "_UdaBlur", "_UdaDepthOfField", "_UdaBloom", "_UdaSunRays", "_UdaColorCorrection", "_UdaAtmosphere" }) do
+		pcall(function()
+			local o = Lighting:FindFirstChild(n)
+			if o then o:Destroy() end
+		end)
+	end
+	pcall(function()
+		local g = workspace:FindFirstChild("_UdaGroundFog")
+		if g then g:Destroy() end
+	end)
+
+	pcall(function()
+		local cam0 = workspace.CurrentCamera
+		Ux.snap = {
+			fov = cam0 and cam0.FieldOfView, zoom = LocalPlayer.CameraMaxZoomDistance,
+			brightness = Lighting.Brightness, exposure = Lighting.ExposureCompensation,
+			clock = Lighting.ClockTime, fogEnd = Lighting.FogEnd, fogColor = Lighting.FogColor,
+			ambient = Lighting.Ambient,
+		}
+	end)
+	local blurSnap = {}
+	local function eachBlur(fn)
+		for _, parent in ipairs({ Lighting, workspace.CurrentCamera }) do
+			if parent then
+				for _, e in ipairs(parent:GetChildren()) do
+					if e:IsA("BlurEffect") then fn(e) end
+				end
+			end
+		end
+	end
+	eachBlur(function(e) blurSnap[e] = true end)
+
+	local function clearMenuBlur()
+		eachBlur(function(e)
+			local n = string.lower(e.Name)
+			if (not blurSnap[e]) or n:find("blur") and (n:find("modal") or n:find("menu") or n:find("ui") or n:find("lib") or n:find("uda")) then
+				pcall(function()
+					e.Enabled = false
+					e.Size = 0
+				end)
+			end
+		end)
+	end
+
+	-- Snapshot existing ScreenGuis BEFORE loading library so Delta iOS's floating executor button is NEVER touched
+	local preLoadGuis = {}
+	for _, container in ipairs(collectGuiContainers()) do
+		for _, child in ipairs(container:GetChildren()) do
+			if child:IsA("ScreenGui") then
+				preLoadGuis[child] = true
+			end
+		end
+	end
+
+	assert(not LIB_URL:find("YOUR_USER", 1, true), "Set LIB_URL (or getgenv().UDA_LIB_URL) to the raw GitHub link of uda_lib.lua")
+	local src = safeHttpGet(LIB_URL .. "?t=" .. tostring(os.time()))
+	assert(type(src) == "string" and #src > 100, "could not download the UI library")
+	local library = loadstring(src)()
+	assert(library and library.version == "uda-mobile-4",
+		"Old or wrong library loaded (version=" .. tostring(library and library.version) .. "). Check the lib file on GitHub.")
+
+	local initialPlayerOptions = { "None" }
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer then table.insert(initialPlayerOptions, p.Name) end
+	end
+	selectedTarget = initialPlayerOptions[2] or "None"
+
+	local function toBool(val, currentState)
+		if type(val) == "boolean" then
+			return val
+		elseif type(val) == "number" then
+			return val ~= 0
+		elseif type(val) == "table" then
+			if type(val.Value) == "boolean" then return val.Value end
+			if type(val.Enabled) == "boolean" then return val.Enabled end
+			if type(val.State) == "boolean" then return val.State end
+		elseif type(val) == "nil" then
+			return not (currentState and true or false)
+		end
+		return val and true or false
+	end
+
+	local actions = {
+		farmMode = function(val) config.farmMode = val autoSave() end,
+		stealthAutoFarm = function(val)
+			local enabled = toBool(val, config.stealthAutoFarm)
+			config.stealthAutoFarm = enabled
+			autoSave()
+			if enabled then ensureAutoFarmRunner()
+			elseif not state.autoFarm then cancelActiveTween() ghostChar(false) unfreezeChar() clearBodyVelocity() restoreNormalCharacterCollision() end
+		end,
+		autoFarm = function(val)
+			local enabled = toBool(val, state.autoFarm)
+			state.autoFarm = enabled
+			autoSave()
+			if enabled then ensureAutoFarmRunner()
+			elseif not config.stealthAutoFarm then cancelActiveTween() ghostChar(false) unfreezeChar() clearBodyVelocity() restoreNormalCharacterCollision() end
+		end,
+		farmSpeed = function(val) config.farmSpeed = tonumber(val) or 26 autoSave() end,
+		murdererSafeRadius = function(val) config.murdererSafeRadius = tonumber(val) or 35 autoSave() end,
+		autoGrabGun = function(val)
+			local enabled = toBool(val, state.autoGrabGun)
+			state.autoGrabGun = enabled
+			autoSave()
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.autoGrabGun do
+						pcall(function()
+							local hrp = safeHRP()
+							local gunDrop = Ux.getGunDrop()
+							if hrp and gunDrop then gunDrop.CFrame = hrp.CFrame end
+						end)
+						task.wait(0.12)
+					end
+				end)
+			end
+		end,
+		dodgeKnife = function(val)
+			local enabled = toBool(val, state.dodgeKnife)
+			state.dodgeKnife = enabled
+			autoSave()
+			if enabled then
+				task.spawn(function()
+					local lastDodge = 0
+					while isCurrentRun() and state.dodgeKnife do
+						pcall(function()
+							local hrp = safeHRP()
+							local now = os.clock()
+							if not hrp then return end
+							for _, child in ipairs(workspace:GetChildren()) do
+								if child.Name == "ThrowingKnife" then
+									local blade = child:FindFirstChild("BladePosition")
+									if blade and (blade.Position - hrp.Position).Magnitude <= 15 and (now - lastDodge) > 0.45 then
+										lastDodge = now
+										local orig = hrp.CFrame
+										hrp.CFrame = orig * CFrame.new(0, 60, 0)
+										task.wait(0.18)
+										if safeHRP() then safeHRP().CFrame = orig end
+									end
+								end
+							end
+						end)
+						task.wait(0.04)
+					end
+				end)
+			end
+		end,
+		autoEndRound = function(val)
+			local enabled = toBool(val, state.autoEndRound)
+			state.autoEndRound = enabled
+			autoSave()
+		end,
+		tpLobby = function()
+			local dest = resolveLobbyDestination()
+			if dest then directTeleport(dest) end
+		end,
+		tpMap = function()
+			local dest = resolveMapDestination()
+			if dest then directTeleport(dest) end
+		end,
+		auraDistance = function(val) config.auraDistance = tonumber(val) or 20 autoSave() end,
+		killAura = function(val)
+			local enabled = toBool(val, state.killAura)
+			state.killAura = enabled
+			if enabled then
+				Ux.auraGen = (Ux.auraGen or 0) + 1
+				local myGen = Ux.auraGen
+				task.spawn(function()
+					local lastSwing = 0
+					local hadTargets = false
+					while isCurrentRun() and state.killAura and myGen == Ux.auraGen do
+						pcall(function()
+							local char = safeChar()
+							local hrp = safeHRP()
+							local hum = safeHum()
+							if not char or not hrp or not hum or hum.Health <= 0 then return end
+
+							local range = math.max(2, tonumber(config.auraDistance) or 20)
+							local inRange = {}
+							for _, plr in ipairs(Players:GetPlayers()) do
+								if plr ~= LocalPlayer and plr.Character and IsAlive(plr, roles) then
+									local tHRP = plr.Character:FindFirstChild("HumanoidRootPart")
+									local tHum = plr.Character:FindFirstChildOfClass("Humanoid")
+									if tHRP and tHum and tHum.Health > 0 and (tHRP.Position - hrp.Position).Magnitude <= range then
+										table.insert(inRange, tHRP)
+									end
+								end
+							end
+							if #inRange == 0 then
+								if hadTargets then
+									hadTargets = false
+									Ux.settleAfterKill()
+								end
+								return
+							end
+							hadTargets = true
+
+							local knife = char:FindFirstChild("Knife")
+							if not knife then
+								knife = Equip("Knife")
+								if not knife then return end
+								task.wait(0.05)
+								knife = char:FindFirstChild("Knife") or knife
+							end
+
+							local now = os.clock()
+							if now - lastSwing >= 0.25 then
+								lastSwing = now
+								pcall(function() knife:Activate() end)
+							end
+
+							local events = knife:FindFirstChild("Events")
+							local touchRemote = events and events:FindFirstChild("HandleTouched")
+							local handle = knife:FindFirstChild("Handle")
+							for _, tHRP in ipairs(inRange) do
+								if touchRemote and touchRemote:IsA("RemoteEvent") then
+									pcall(function() touchRemote:FireServer(tHRP) end)
+								end
+								if fire_touch and handle then
+									pcall(function()
+										fire_touch(tHRP, handle, 0)
+										fire_touch(tHRP, handle, 1)
+									end)
+								end
+							end
+						end)
+						task.wait(0.05)
+					end
+				end)
+			end
+		end,
+		killAuraCircle = function(val)
+			local enabled = toBool(val, state.killAuraCircle)
+			state.killAuraCircle = enabled
+			if enabled then ensureAuraCircle() else clearAuraCircle() end
+		end,
+		autoKillAll = function(val)
+			local enabled = toBool(val, state.autoKillAll)
+			state.autoKillAll = enabled
+			autoSave()
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.autoKillAll do
+						pcall(function()
+							local char = safeChar()
+							local hrp = safeHRP()
+							if not char or not hrp then return end
+							local knife = char:FindFirstChild("Knife") or Equip("Knife")
+							if not knife then return end
+							pcall(function() knife:Activate() end)
+							for _, plr in ipairs(Players:GetPlayers()) do
+								if not state.autoKillAll then break end
+								if plr ~= LocalPlayer and plr.Character and IsAlive(plr, roles) then
+									local tHRP = plr.Character:FindFirstChild("HumanoidRootPart")
+									if tHRP and fire_touch and knife:FindFirstChild("Handle") then
+										pcall(function()
+											fire_touch(tHRP, knife.Handle, 0)
+											fire_touch(tHRP, knife.Handle, 1)
+										end)
+									end
+								end
+							end
+						end)
+						task.wait(0.15)
+					end
+				end)
+			end
+		end,
+		knifeAimbot = function(val)
+			state.knifeAimbot = toBool(val, state.knifeAimbot)
+			if state.knifeAimbot and not Ux.installAimHook() then
+				safeWarn("[uda] aim hook unavailable: Knife Throw Aimbot only works through Mobile Tap Auto-Throw")
+			end
+		end,
+		knifeTp = function(val)
+			state.knifeTp = toBool(val, state.knifeTp)
+			if state.knifeTp then
+				Ux.installAimHook()
+				local char = safeChar()
+				if char then attachKnifeTpListener(char) end
+			end
+		end,
+		knifeWallCheck = function(val)
+			config.knifeWallCheck = toBool(val, config.knifeWallCheck)
+			autoSave()
+		end,
+		voteWindow = function(val) config.voteWindow = math.clamp(math.floor(tonumber(val) or 16), 5, 90) end,
+		espRoleStep = function(val) config.espRoleStep = math.clamp(math.floor(tonumber(val) or 6), 3, 12) end,
+		knifeMobileAuto = function(val)
+			config.knifeMobileAuto = toBool(val, config.knifeMobileAuto)
+			autoSave()
+		end,
+		knifeLead = function(val)
+			config.knifeLead = tonumber(val) or 0.04
+			autoSave()
+		end,
+		silentAimFovOnly = function(val)
+			config.silentAimFovOnly = toBool(val, config.silentAimFovOnly)
+			autoSave()
+		end,
+		silentAimLead = function(val)
+			config.silentAimLead = math.clamp(tonumber(val) or 0.14, 0, 0.5)
+			autoSave()
+		end,
+		silentAimPingComp = function(val)
+			config.silentAimPingComp = toBool(val, config.silentAimPingComp)
+			autoSave()
+		end,
+		silentAimWallbang = function(val)
+			config.silentAimWallbang = toBool(val, config.silentAimWallbang)
+			autoSave()
+		end,
+		silentAimHitChance = function(val)
+			config.silentAimHitChance = math.clamp(math.floor(tonumber(val) or 100), 1, 100)
+			autoSave()
+		end,
+		silentAimWallCheck = function(val)
+			config.silentAimWallCheck = toBool(val, config.silentAimWallCheck)
+			autoSave()
+		end,
+		silentAimBlockOthers = function(val)
+			config.silentAimBlockOthers = toBool(val, config.silentAimBlockOthers)
+			autoSave()
+		end,
+		silentAimSweep = function(val)
+			config.silentAimSweep = toBool(val, config.silentAimSweep)
+			autoSave()
+		end,
+		silentAimSweepDist = function(val)
+			config.silentAimSweepDist = math.clamp(tonumber(val) or 15, 5, 300)
+			autoSave()
+		end,
+		fovEnabled = function(val)
+			config.fovEnabled = toBool(val, config.fovEnabled)
+			fovContainer.Visible = config.fovEnabled
+			autoSave()
+		end,
+		fovCenterLock = function(val)
+			config.fovCenterLock = toBool(val, config.fovCenterLock)
+			autoSave()
+		end,
+		fovRadius = function(val)
+			config.fovRadius = tonumber(val) or 150
+			autoSave()
+		end,
+		fovStyle = function(val)
+			config.fovStyle = tostring(val or "Pulse Ring")
+			autoSave()
+		end,
+		fovMaterial = function(val)
+			config.fovMaterial = tostring(val or "Solid")
+			autoSave()
+		end,
+		fovThickness = function(val)
+			config.fovThickness = math.clamp(tonumber(val) or 1.8, 0.5, 6)
+			autoSave()
+		end,
+		fovSpinSpeed = function(val)
+			config.fovSpinSpeed = tonumber(val) or 2.6
+			autoSave()
+		end,
+		cursorEnabled = function(val)
+			config.cursorEnabled = toBool(val, config.cursorEnabled)
+			cursorContainer.Visible = config.cursorEnabled
+			autoSave()
+		end,
+		cursorStyle = function(val)
+			config.cursorStyle = tostring(val or "Israel Star")
+			autoSave()
+		end,
+		cursorSpinSpeed = function(val)
+			config.cursorSpinSpeed = tonumber(val) or 3.4
+			autoSave()
+		end,
+		cursorSize = function(val)
+			config.cursorSize = tonumber(val) or 38
+			autoSave()
+		end,
+		silentAim = function(val)
+			local enabled = toBool(val, state.silentAim)
+			state.silentAim = enabled
+			if enabled and not Ux.installAimHook() then
+				safeWarn("[uda] aim hook unavailable: Silent Aim only works through Tap To Shoot")
+			end
+		end,
+		bulletTp = function(val)
+			local enabled = toBool(val, state.bulletTp)
+			state.bulletTp = enabled
+			if enabled then
+				config.silentAimWallbang = true
+				config.silentAimHitChance = 100
+				Ux.installAimHook()
+			end
+		end,
+		silentAimTapShoot = function(val)
+			config.silentAimTapShoot = toBool(val, config.silentAimTapShoot)
+		end,
+		silentAimMode = function(val) config.silentAimMode = tostring(val or "Guaranteed") autoSave() end,
+		autoShootMode = function(val) config.autoShootMode = tostring(val or "Guaranteed") autoSave() end,
+		autoShootWallCheck = function(val) config.autoShootWallCheck = toBool(val, config.autoShootWallCheck) autoSave() end,
+		silentAimBehind = function(val) config.silentAimBehind = toBool(val, config.silentAimBehind) autoSave() end,
+		killMurderer = function(val)
+			local enabled = toBool(val, state.killMurderer)
+			state.killMurderer = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.killMurderer do
+						pcall(Ux.blatantShootMurderer)
+						task.wait()
+					end
+				end)
+			end
+		end,
+		autoShootMurd = function(val)
+			local enabled = toBool(val, state.autoShootMurd)
+			state.autoShootMurd = enabled
+			if enabled then
+				task.spawn(function()
+					local lastShot = 0
+					while isCurrentRun() and state.autoShootMurd do
+						if not state.killMurderer and os.clock() - lastShot > 0.45 and IsAlive(LocalPlayer, roles) then
+							local useTp = state.bulletTp or config.autoShootMode ~= "Gun Origin"
+							local okT, tPlr, predPos = pcall(Ux.getMurdererAimTarget, config.autoShootWallCheck == true,
+								config.silentAimLead, config.silentAimFovOnly == true, false, false, true)
+							if okT and tPlr and predPos then
+								local okF, fired = pcall(fireAtTarget, tPlr, predPos, false, useTp)
+								if okF and fired then lastShot = os.clock() end
+							end
+						end
+						task.wait()
+					end
+				end)
+			end
+		end,
+		faceThreat = function(val) state.faceThreat = toBool(val, state.faceThreat) end,
+		resolverEnabled = function(val) state.resolverEnabled = toBool(val, state.resolverEnabled) end,
+
+		-- ESP & Visuals
+		espBox = function(val) config.espBox = toBool(val, config.espBox) autoSave() end,
+		espSkeleton = function(val)
+			config.espSkeleton = toBool(val, config.espSkeleton)
+			autoSave()
+			Ux.skelToken = Ux.skelToken + 1
+			if config.espSkeleton then rebuildSkeletons() else clearAllSkeletons() end
+		end,
+		espSkeletonThickness = function(val)
+			config.espSkeletonThickness = math.clamp(tonumber(val) or 4.0, 0.5, 14)
+			autoSave()
+		end,
+		espSkeletonCurve = function(val)
+			local newSegs = math.clamp(math.floor(tonumber(val) or 4), 2, 10)
+			if newSegs == config.espSkeletonCurve then return end
+			config.espSkeletonCurve = newSegs
+			autoSave()
+			if config.espSkeleton then Ux.requestSkeletonRebuild(0.35) end
+		end,
+		espSkeletonTransp = function(val)
+			config.espSkeletonTransp = math.clamp(tonumber(val) or 0.0, 0, 0.95)
+			autoSave()
+		end,
+		espTracers = function(val) config.espTracers = toBool(val, config.espTracers) autoSave() end,
+		espTracerOrigin = function(val)
+			config.espTracerOrigin = tostring(val or "From On Top")
+			autoSave()
+		end,
+		espGun = function(val) config.espGun = toBool(val, config.espGun) autoSave() end,
+		espXray = function(val)
+			config.espXray = toBool(val, config.espXray)
+			autoSave()
+			applyXray(config.espXray)
+		end,
+		espName     = function(val) config.espName     = toBool(val, config.espName)     autoSave() end,
+		espDistance = function(val) config.espDistance = toBool(val, config.espDistance) autoSave() end,
+		espRole     = function(val) config.espRole     = toBool(val, config.espRole)     autoSave() end,
+		playerChams = function(val)
+			local enabled = toBool(val, state.playerChams)
+			state.playerChams = enabled
+			if enabled then
+				ManageHighlights()
+				task.spawn(function()
+					while isCurrentRun() and state.playerChams do
+						pcall(ManageHighlights)
+						task.wait(0.4)
+					end
+					DestroyHighlights()
+				end)
+			else
+				DestroyHighlights()
+			end
+		end,
+		coinESP = function(val)
+			local enabled = toBool(val, state.coinESP)
+			state.coinESP = enabled
+			Ux.coinGen = (Ux.coinGen or 0) + 1
+			local myGen = Ux.coinGen
+			if Ux.coinAddConn then
+				pcall(function() Ux.coinAddConn:Disconnect() end)
+				Ux.coinAddConn = nil
+			end
+			if enabled then
+				-- New coins or a new map mark the ESP dirty so it redraws within a frame or two.
+				Ux.coinDirty = true
+				_lastMapCacheCheck = 0
+				Ux.coinAddConn = Ux.track(workspace.DescendantAdded:Connect(function(inst)
+					if not state.coinESP then return end
+					local n = string.lower(inst.Name)
+					if n:find("coin", 1, true) or n:find("gem", 1, true) or n:find("candy", 1, true) or n:find("token", 1, true) then
+						Ux.coinDirty = true
+						_lastMapCacheCheck = 0
+					end
+				end))
+				do
+					local okS, errS = pcall(syncCoinESP)
+					if not okS then Ux.warnOnce("coinEspErr", "[uda] Coin ESP error: " .. tostring(errS)) end
+				end
+				task.spawn(function()
+					while isCurrentRun() and state.coinESP and Ux.coinGen == myGen do
+						local okS, errS = pcall(syncCoinESP)
+						if not okS then Ux.warnOnce("coinEspErr", "[uda] Coin ESP error: " .. tostring(errS)) end
+						task.wait(Ux.coinDirty and 0.03 or 0.25)
+					end
+					if Ux.coinGen == myGen then clearCoinESP() end
+				end)
+			else
+				clearCoinESP()
+			end
+		end,
+		autoVotePad = function(val)
+			local enabled = toBool(val, state.autoVotePad)
+			state.autoVotePad = enabled
+			if enabled then
+				Ux.voteVotedForSig = nil
+				Ux.autoVoteToken = (Ux.autoVoteToken or 0) + 1
+				local myToken = Ux.autoVoteToken
+				task.spawn(function() pcall(Ux.autoVoteLoop, myToken) end)
+			else
+				Ux.autoVoteToken = (Ux.autoVoteToken or 0) + 1
+				if not state.mapVoteNotif then clearMapVoteBanner() end
+			end
+		end,
+		coinEspClosest = function(val) config.coinEspClosest = toBool(val, config.coinEspClosest) end,
+		coinEspVisible = function(val) config.coinEspVisible = toBool(val, config.coinEspVisible) end,
+		coinEspDistance = function(val) config.coinEspDistance = math.clamp(tonumber(val) or 150, 20, 500) end,
+		coinEspCount = function(val) config.coinEspCount = math.clamp(math.floor(tonumber(val) or 8), 1, 24) end,
+		trailEnabled = function(val)
+			config.trailEnabled = toBool(val, config.trailEnabled)
+			autoSave()
+			updateWalkTrail()
+		end,
+
+		-- Target, Fling, Orbit & Troll Tools
+		selectTarget = function(val) selectedTarget = val end,
+		flingPower = function(val) config.flingPower = tonumber(val) or 950 autoSave() end,
+		spectateTarget = function(val)
+			local enabled = toBool(val, state.spectateTarget)
+			state.spectateTarget = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.spectateTarget do
+						pcall(function()
+							local t = getSelectedPlayer()
+							local hum = t and t.Character and t.Character:FindFirstChildOfClass("Humanoid")
+							if hum and workspace.CurrentCamera then
+								workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+								workspace.CurrentCamera.CameraSubject = hum
+							end
+						end)
+						task.wait(0.05)
+					end
+					local myHum = safeHum()
+					if myHum and workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject = myHum end
+				end)
+			else
+				local myHum = safeHum()
+				if myHum and workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject = myHum end
+			end
+		end,
+		loopGoToTarget = function(val)
+			local enabled = toBool(val, state.loopGoToTarget)
+			state.loopGoToTarget = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.loopGoToTarget do
+						pcall(function()
+							local hrp = safeHRP()
+							local t = getSelectedPlayer()
+							local tHRP = t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")
+							if hrp and tHRP then hrp.CFrame = tHRP.CFrame end
+						end)
+						task.wait(0.04)
+					end
+				end)
+			end
+		end,
+		flingTarget = function(val)
+			local enabled = toBool(val, state.flingTarget)
+			state.flingTarget = enabled
+			if enabled then
+				startWalkFling()
+				task.spawn(function()
+					while isCurrentRun() and state.flingTarget do
+						pcall(function()
+							local hrp = safeHRP()
+							local t = getSelectedPlayer()
+							local tHRP = t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")
+							if hrp and tHRP then
+								local pwr = tonumber(config.flingPower) or 950
+								hrp.CFrame = tHRP.CFrame * CFrame.new(0, 0, -1.2)
+								hrp.AssemblyAngularVelocity = Vector3.new(0, 99999, 0)
+								hrp.AssemblyLinearVelocity = Vector3.new(pwr, pwr * 0.75, pwr)
+							end
+						end)
+						task.wait(0.03)
+					end
+					if not state.touchFling then
+						stopWalkFling()
+					end
+				end)
+			elseif not state.touchFling then
+				stopWalkFling()
+			end
+		end,
+		touchFling = function(val)
+			local enabled = toBool(val, state.touchFling)
+			state.touchFling = enabled
+			if enabled then
+				startWalkFling()
+			elseif not state.flingTarget then
+				stopWalkFling()
+			end
+		end,
+		clickFling = function(val)
+			local enabled = toBool(val, state.clickFling)
+			state.clickFling = enabled
+			if clickFlingConn then clickFlingConn:Disconnect() clickFlingConn = nil end
+			if enabled then
+				clickFlingConn = UserInputService.InputBegan:Connect(function(input, gp)
+					if gp or not state.clickFling then return end
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						local cam = workspace.CurrentCamera
+						local hrp = safeHRP()
+						if cam and hrp then
+							local ray = cam:ViewportPointToRay(input.Position.X, input.Position.Y)
+							local hit = workspace:Raycast(ray.Origin, ray.Direction * 500)
+							if hit and hit.Instance then
+								local model = hit.Instance:FindFirstAncestorOfClass("Model")
+								local plr = model and Players:GetPlayerFromCharacter(model)
+								local tHRP = plr and plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+								if tHRP then
+									local pwr = tonumber(config.flingPower) or 950
+									hrp.CFrame = tHRP.CFrame
+									hrp.AssemblyAngularVelocity = Vector3.new(0, 99999, 0)
+									hrp.AssemblyLinearVelocity = Vector3.new(pwr, pwr * 0.75, pwr)
+								end
+							end
+						end
+					end
+				end)
+			end
+		end,
+		orbitTarget = function(val)
+			local enabled = toBool(val, state.orbitTarget)
+			state.orbitTarget = enabled
+			if enabled then
+				task.spawn(function()
+					local angle = 0
+					while isCurrentRun() and state.orbitTarget do
+						pcall(function()
+							local hrp = safeHRP()
+							local t = getSelectedPlayer()
+							local tHRP = t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")
+							if hrp and tHRP then
+								angle = angle + 0.08 * (tonumber(config.orbitSpeed) or 4.5)
+								local r = tonumber(config.orbitRadius) or 10
+								local pos = tHRP.Position + Vector3.new(math.cos(angle) * r, 0, math.sin(angle) * r)
+								hrp.CFrame = CFrame.lookAt(pos, tHRP.Position)
+							end
+						end)
+						task.wait(0.02)
+					end
+				end)
+			end
+		end,
+		bombTarget = function(val)
+			local enabled = toBool(val, state.bombTarget)
+			state.bombTarget = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.bombTarget do
+						pcall(function()
+							local target = getSelectedPlayer()
+							local tHRP = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+							local bomb = findDroppedBomb()
+							if tHRP and bomb then
+								bomb.CFrame = tHRP.CFrame
+								bomb.AssemblyLinearVelocity = Vector3.new(650, 850, 650)
+							end
+						end)
+						task.wait(0.06)
+					end
+				end)
+			end
+		end,
+		tpTarget = function()
+			local hrp = safeHRP()
+			local t = getSelectedPlayer()
+			local tHRP = t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and tHRP then directTeleport(tHRP.CFrame) end
+		end,
+		selectedEmote = function(val) config.selectedEmote = tostring(val or "dab") autoSave() end,
+		playEmoteOnce = function() fireEmote(config.selectedEmote) end,
+		autoEmote = function(val)
+			local enabled = toBool(val, state.autoEmote)
+			state.autoEmote = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.autoEmote do
+						pcall(fireEmote, config.selectedEmote or "dab")
+						task.wait(1.5)
+					end
+				end)
+			end
+		end,
+		selectedToy = function(val) config.selectedToy = tostring(val or "PrankBomb") autoSave() end,
+		useToyOnce = function() triggerToy(config.selectedToy) end,
+		autoToy = function(val)
+			local enabled = toBool(val, state.autoToy)
+			state.autoToy = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.autoToy do
+						triggerToy(config.selectedToy)
+						task.wait(1.2)
+					end
+				end)
+			end
+		end,
+		fakeKorblox = function(val)
+			local enabled = toBool(val, state.fakeKorblox)
+			state.fakeKorblox = enabled
+			setFakeKorblox(enabled)
+		end,
+		fakeHeadless = function(val)
+			local enabled = toBool(val, state.fakeHeadless)
+			state.fakeHeadless = enabled
+			setFakeHeadless(enabled)
+		end,
+		walkSpeedVal = function(val) config.walkSpeedVal = tonumber(val) or 16 autoSave() end,
+		walkSpeed = function(val)
+			local enabled = toBool(val, state.walkSpeed)
+			state.walkSpeed = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.walkSpeed do
+						setCharacterAttributes(config.walkSpeedVal, nil)
+						task.wait(0.05)
+					end
+					setCharacterAttributes(16, nil)
+				end)
+			else
+				setCharacterAttributes(16, nil)
+			end
+		end,
+		jumpPowerVal = function(val) config.jumpPowerVal = tonumber(val) or 50 autoSave() end,
+		jumpPower = function(val)
+			local enabled = toBool(val, state.jumpPower)
+			state.jumpPower = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.jumpPower do
+						setCharacterAttributes(nil, config.jumpPowerVal)
+						task.wait(0.05)
+					end
+					setCharacterAttributes(nil, 50)
+				end)
+			else
+				setCharacterAttributes(nil, 50)
+			end
+		end,
+		infiniteJump = function(val)
+			local enabled = toBool(val, state.infiniteJump)
+			state.infiniteJump = enabled
+			if ijConnection then ijConnection:Disconnect() ijConnection = nil end
+			if enabled then
+				ijConnection = UserInputService.JumpRequest:Connect(function()
+					local hum = safeHum()
+					if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+				end)
+			end
+		end,
+		noclip = function(val)
+			if applyingConfig and val ~= true then
+				state.noclip = false
+				restoreNormalCharacterCollision()
+				return
+			end
+			local enabled = toBool(val, state.noclip)
+			state.noclip = enabled
+			ensurePhysicsCoordinator()
+			if not enabled then
+				Ux.wasForced = false
+				restoreNormalCharacterCollision()
+			end
+		end,
+		invisibleFe = function(val)
+			local enabled = toBool(val, invis_on)
+			invis_on = enabled
+			if enabled then
+				pcall(function()
+					local hrp = safeHRP()
+					local char = safeChar()
+					if not hrp or not char then return end
+					local savedpos = hrp.CFrame
+					char:MoveTo(Vector3.new(-25, 6000, 100))
+					task.wait(0.35)
+					local seat = Instance.new("Seat")
+					seat.Anchored = false
+					seat.CanCollide = false
+					seat.Name = "invischair"
+					seat.Transparency = 1
+					seat.Position = Vector3.new(-25.95, 84, 3537.55)
+					seat.Parent = workspace
+					local weld = Instance.new("Weld")
+					weld.Part0 = seat
+					weld.Part1 = hrp
+					weld.Parent = seat
+					task.wait()
+					seat.CFrame = savedpos
+				end)
+			else
+				local invisChair = workspace:FindFirstChild("invischair")
+				if invisChair then pcall(function() invisChair:Destroy() end) end
+			end
+		end,
+		antiFling = function(val)
+			state.antiFling = toBool(val, state.antiFling)
+			Ux.setAntiFling(state.antiFling)
+		end,
+		rideRcCar = function(val)
+			local enabled = toBool(val, state.rcActive)
+			state.rcActive = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.rcActive do
+						if findRCCar() then MountRCCar() end
+						task.wait(0.25)
+					end
+					DismountRCCar()
+				end)
+			else
+				DismountRCCar()
+			end
+		end,
+		roleNotif = function(val)
+			local enabled = toBool(val, state.roleNotif)
+			state.roleNotif = enabled
+			lastNotifiedRole = nil
+			if enabled and LocalPlayer then
+				local r = resolveLiveOrPreRoundRole(LocalPlayer)
+				if r then
+					lastNotifiedRole = r
+					showRoleBanner(r)
+				end
+			end
+		end,
+		renderOffFocus = function(val)
+			local enabled = toBool(val, state.renderOffFocus)
+			state.renderOffFocus = enabled
+			if focusLostConn then focusLostConn:Disconnect() focusLostConn = nil end
+			if focusGainedConn then focusGainedConn:Disconnect() focusGainedConn = nil end
+			if enabled then
+				focusLostConn = UserInputService.WindowFocusReleased:Connect(function()
+					if state.renderOffFocus then pcall(function() RunService:Set3dRenderingEnabled(false) end) end
+				end)
+				focusGainedConn = UserInputService.WindowFocused:Connect(function()
+					pcall(function() RunService:Set3dRenderingEnabled(true) end)
+				end)
+			else
+				pcall(function() RunService:Set3dRenderingEnabled(true) end)
+			end
+		end,
+		mapVoteNotif = function(val)
+			local enabled = toBool(val, state.mapVoteNotif)
+			state.mapVoteNotif = enabled
+			if enabled then
+				task.spawn(function()
+					while isCurrentRun() and state.mapVoteNotif do
+						pcall(checkMapVoteState)
+						task.wait(0.9)
+					end
+					clearMapVoteBanner()
+				end)
+			else
+				clearMapVoteBanner()
+			end
+		end,
+
+		-- Optimizer & Server Tools
+		optRemoveTextures = function()
+			runOptimizerRemoveTextures()
+			notify("Optimizer", "Removed textures & decals")
+		end,
+		optRemoveParticles = function()
+			runOptimizerRemoveParticles()
+			notify("Optimizer", "Disabled particle effects")
+		end,
+		optRemoveShadows = function()
+			runOptimizerShadowsReflections()
+			notify("Optimizer", "Disabled shadows & reflections")
+		end,
+		optLowQuality = function(val)
+			config.optLowQuality = toBool(val, config.optLowQuality)
+			autoSave()
+			if config.optLowQuality then applyLowQualityMode(true) end
+		end,
+		optFpsTarget = function(val)
+			config.optFpsTarget = tonumber(val) or 9999
+			autoSave()
+			if config.optFpsCapEnabled then setFpsCap(config.optFpsTarget) end
+		end,
+		optFpsCapEnabled = function(val)
+			config.optFpsCapEnabled = toBool(val, config.optFpsCapEnabled)
+			autoSave()
+			if config.optFpsCapEnabled then
+				setFpsCap(config.optFpsTarget)
+			else
+				setFpsCap(9999)
+			end
+		end,
+		antiAfk = function(val)
+			local enabled = toBool(val, state.antiAfk)
+			state.antiAfk = enabled
+			if antiAfkIdledConn then antiAfkIdledConn:Disconnect() antiAfkIdledConn = nil end
+			if enabled and LocalPlayer then
+				antiAfkIdledConn = LocalPlayer.Idled:Connect(function()
+					if not state.antiAfk then return end
+					pcall(function()
+						VirtualUser:CaptureController()
+						VirtualUser:ClickButton2(Vector2.new(0, 0), workspace.CurrentCamera and workspace.CurrentCamera.CFrame or CFrame.new())
+					end)
+				end)
+			end
+		end,
+		antiScam = function(val)
+			local enabled = toBool(val, state.antiScam)
+			state.antiScam = enabled
+			if Ux.antiScamConn then
+				pcall(function() Ux.antiScamConn:Disconnect() end)
+				Ux.antiScamConn = nil
+			end
+			if not enabled then return end
+			local tradeFolder = ReplicatedStorage:FindFirstChild("Trade")
+			local decline = tradeFolder and tradeFolder:FindFirstChild("DeclineTrade")
+			local update = tradeFolder and tradeFolder:FindFirstChild("UpdateTrade")
+			if not (decline and decline:IsA("RemoteEvent") and update and update:IsA("RemoteEvent")) then
+				state.antiScam = false
+				safeWarn("[uda] Anti Scam: trade remotes not found in ReplicatedStorage.Trade")
+				notify("Anti Scam", "Trade remotes not found")
+				return
+			end
+			pcall(function() decline:FireServer() end)
+			Ux.antiScamConn = Ux.track(update.OnClientEvent:Connect(function()
+				if not state.antiScam then return end
+				pcall(function() decline:FireServer() end)
+				if os.clock() - (Ux.antiScamNotifyAt or 0) > 5 then
+					Ux.antiScamNotifyAt = os.clock()
+					notify("Anti Scam", "Declined a trade update")
+				end
+			end))
+		end,
+		rejoin = function()
+			pcall(function()
+				if LocalPlayer then TeleportService:Teleport(game.PlaceId, LocalPlayer) end
+			end)
+		end,
+		serverHop = function()
+			pcall(function()
+				local raw = safeHttpGet(string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100", game.PlaceId))
+				if raw and LocalPlayer then
+					local decoded = HttpService:JSONDecode(raw)
+					if decoded and type(decoded.data) == "table" then
+						for _, srv in ipairs(decoded.data) do
+							if srv.id ~= game.JobId and (srv.playing or 0) < (srv.maxPlayers or 0) then
+								TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, LocalPlayer)
+								return
+							end
+						end
+					end
+				end
+				if LocalPlayer then TeleportService:Teleport(game.PlaceId, LocalPlayer) end
+			end)
+		end,
+		joinSmallServer = function()
+			pcall(function()
+				local raw = safeHttpGet(string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100", game.PlaceId))
+				if raw and LocalPlayer then
+					local decoded = HttpService:JSONDecode(raw)
+					if decoded and type(decoded.data) == "table" then
+						local bestSrv = nil
+						for _, srv in ipairs(decoded.data) do
+							local playing = tonumber(srv.playing) or 0
+							local maxP = tonumber(srv.maxPlayers) or 0
+							if srv.id ~= game.JobId and playing > 0 and playing < maxP then
+								if not bestSrv or playing < (tonumber(bestSrv.playing) or 999999) then
+									bestSrv = srv
+								end
+							end
+						end
+						if bestSrv then
+							TeleportService:TeleportToPlaceInstance(game.PlaceId, bestSrv.id, LocalPlayer)
+							return
+						end
+					end
+				end
+				notify("Server Tools", "No smaller public server found")
+			end)
+		end,
+		copyJobId = function()
+			local jid = tostring(game.JobId or "")
+			if set_clipboard and jid ~= "" then
+				pcall(set_clipboard, jid)
+			end
+			notify("Job ID", jid ~= "" and jid or "Studio / Local")
+		end,
+
+		-- Config & Menu
+		autoSave = function(val)
+			config.autoSaveEnabled = toBool(val, config.autoSaveEnabled)
+			saveSettings()
+		end,
+	}
+
+	-- ===== NEW FEATURES =====
+	local extra = {
+		conns = {},
+		fly = false, flySpeed = 60,
+		spin = false, spinSpeed = 20,
+		clickTp = false,
+		camFov = false, camFovVal = 90,
+	}
+	local function addConn(c) table.insert(extra.conns, c) return c end
+
+	local function stopFly()
+		local hrp = safeHRP()
+		if hrp then
+			for _, n in ipairs({ "_UdaFlyBV", "_UdaFlyBG", "_UdaFly" }) do
+				local o = hrp:FindFirstChild(n)
+				if o then o:Destroy() end
+			end
+		end
+		if Ux.flyPlatformStood then
+			Ux.flyPlatformStood = false
+			local hum = safeHum()
+			if hum then hum.PlatformStand = false end
+		end
+	end
+
+	local function stopSpin()
+		local hrp = safeHRP()
+		local o = hrp and hrp:FindFirstChild("_UdaSpin")
+		if o then o:Destroy() end
+	end
+
+	function Ux.getMoveVector(hum, cam)
+		local cm = Ux.controlModule
+		if cm == nil or (cm == false and os.clock() - (Ux.cmTried or 0) > 5) then
+			Ux.cmTried = os.clock()
+			Ux.controlModule = false
+			pcall(function()
+				local ps = LocalPlayer:FindFirstChild("PlayerScripts")
+				local pm = ps and ps:FindFirstChild("PlayerModule")
+				local cmod = pm and pm:FindFirstChild("ControlModule")
+				if cmod then Ux.controlModule = require(cmod) end
+			end)
+			cm = Ux.controlModule
+		end
+		if cm then
+			local ok, v = pcall(function() return cm:GetMoveVector() end)
+			if ok and typeof(v) == "Vector3" then return v end
+		end
+		local md = hum.MoveDirection
+		if md.Magnitude < 0.05 then return Vector3.zero end
+		local look, right = cam.CFrame.LookVector, cam.CFrame.RightVector
+		local fl, fr = Vector3.new(look.X, 0, look.Z), Vector3.new(right.X, 0, right.Z)
+		local fwd = (fl.Magnitude > 0.001) and md:Dot(fl.Unit) or 0
+		local side = (fr.Magnitude > 0.001) and md:Dot(fr.Unit) or 0
+		return Vector3.new(side, 0, -fwd)
+	end
+
+	addConn(RunService.Heartbeat:Connect(function()
+		if not isCurrentRun() then return end
+		if not extra.camFov and not extra.fly and not extra.spin then return end
+		local cam = workspace.CurrentCamera
+
+		if extra.camFov and cam then
+			cam.FieldOfView = extra.camFovVal
+		end
+
+		if extra.fly then
+			local hrp, hum = safeHRP(), safeHum()
+			if hrp and hum and hum.Health > 0 and cam then
+				local bv = hrp:FindFirstChild("_UdaFlyBV")
+				if not bv then
+					bv = Instance.new("BodyVelocity")
+					bv.Name = "_UdaFlyBV"
+					bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+					bv.Velocity = Vector3.zero
+					bv.Parent = hrp
+				end
+				local bg = hrp:FindFirstChild("_UdaFlyBG")
+				if not bg then
+					bg = Instance.new("BodyGyro")
+					bg.Name = "_UdaFlyBG"
+					bg.P = 9e4
+					bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+					bg.CFrame = hrp.CFrame
+					bg.Parent = hrp
+				end
+				if not hum.PlatformStand then hum.PlatformStand = true end
+				Ux.flyPlatformStood = true
+				local mv = Ux.getMoveVector(hum, cam)
+				local fb, lr = -mv.Z, mv.X
+				local qe = 0
+				if UserInputService:IsKeyDown(Enum.KeyCode.E) then qe = qe + 1 end
+				if UserInputService:IsKeyDown(Enum.KeyCode.Q) then qe = qe - 1 end
+				if math.abs(fb) > 0.01 or math.abs(lr) > 0.01 or qe ~= 0 then
+					local cf = cam.CFrame
+					bv.Velocity = (cf.LookVector * fb + ((cf * CFrame.new(lr, (fb + qe) * 0.2, 0)).Position - cf.Position)) * extra.flySpeed
+				else
+					bv.Velocity = Vector3.zero
+				end
+				bg.CFrame = cam.CFrame
+			end
+		end
+
+		if extra.spin then
+			local hrp = safeHRP()
+			if hrp then
+				local bav = hrp:FindFirstChild("_UdaSpin")
+				if not bav then
+					bav = Instance.new("BodyAngularVelocity")
+					bav.Name = "_UdaSpin"
+					bav.MaxTorque = Vector3.new(0, math.huge, 0)
+					bav.P = 1e5
+					bav.Parent = hrp
+				end
+				local want = Vector3.new(0, extra.spinSpeed, 0)
+				if bav.AngularVelocity ~= want then bav.AngularVelocity = want end
+			end
+		end
+	end))
+
+	local tapStart = {}
+	addConn(UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or not extra.clickTp then return end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			tapStart[input] = { pos = input.Position, t = os.clock() }
+		end
+	end))
+	addConn(UserInputService.InputEnded:Connect(function(input)
+		local s = tapStart[input]
+		tapStart[input] = nil
+		if not s or not extra.clickTp or not isCurrentRun() then return end
+		if (input.Position - s.pos).Magnitude > 12 or (os.clock() - s.t) > 0.3 then return end
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local ray = cam:ScreenPointToRay(input.Position.X, input.Position.Y)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local ch = safeChar()
+		if ch then params.FilterDescendantsInstances = { ch } end
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
+		if hit then directTeleport(CFrame.new(hit.Position)) end
+	end))
+
+	local function tpToHolder(itemName, label)
+		local name = Fetch(itemName)
+		local plr = name and Players:FindFirstChild(name)
+		local hrp = plr and plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			directTeleport(hrp.CFrame)
+		else
+			notify("uda", label .. " not found")
+		end
+	end
+
+	actions.orbitRadius = function(val) config.orbitRadius = tonumber(val) or 10 autoSave() end
+	actions.orbitSpeed = function(val) config.orbitSpeed = tonumber(val) or 4.5 autoSave() end
+
+	actions.flyEnabled = function(val)
+		extra.fly = (val == true)
+		Ux.flyOn = extra.fly
+		if not extra.fly then stopFly() end
+	end
+	actions.flySpeed = function(val) extra.flySpeed = tonumber(val) or 60 end
+	actions.spinEnabled = function(val)
+		extra.spin = (val == true)
+		Ux.spinOn = extra.spin
+		if not extra.spin then stopSpin() end
+	end
+	actions.spinSpeed = function(val) extra.spinSpeed = math.clamp(tonumber(val) or 20, 1, 100) end
+	actions.clickTp = function(val) extra.clickTp = (val == true) end
+	actions.camFovEnabled = function(val) extra.camFov = (val == true) end
+	actions.camFov = function(val) extra.camFovVal = tonumber(val) or 90 end
+	actions.maxZoom = function(val)
+		pcall(function() LocalPlayer.CameraMaxZoomDistance = tonumber(val) or 128 end)
+	end
+	actions.tpMurderer = function() tpToHolder("Knife", "Murderer") end
+	actions.tpSheriff = function() tpToHolder("Gun", "Sheriff") end
+	actions.equipKnife = function()
+		if not Equip("Knife") then notify("uda", "No knife to equip") end
+	end
+	actions.equipGun = function()
+		if not Equip("Gun") then notify("uda", "No gun to equip") end
+	end
+	actions.resetChar = function()
+		local hum = safeHum()
+		if hum then hum.Health = 0 end
+	end
+	actions.unloadUda = function()
+		env._UDA_RUN_TOKEN = {}
+		for k in pairs(state) do state[k] = false end
+		config.espBox, config.espSkeleton, config.espTracers, config.espGun, config.espXray = false, false, false, false, false
+		config.trailEnabled, config.fovEnabled, config.cursorEnabled = false, false, false
+		extra.fly, extra.clickTp, extra.camFov, extra.spin = false, false, false, false
+		invis_on = false
+
+		local function try(fn, ...) pcall(fn, ...) end
+		try(stopFly)
+		try(stopSpin)
+		try(stopWalkFling)
+		try(DismountRCCar)
+		try(clearCoinESP)
+		try(DestroyHighlights)
+		try(clearAllSkeletons)
+		try(clearAuraCircle)
+		try(clearMapVoteBanner)
+		try(applyXray, false)
+		try(updateWalkTrail)
+		try(setFakeKorblox, false)
+		try(setFakeHeadless, false)
+		try(setCharacterAttributes, 16, 50)
+		try(restoreNormalCharacterCollision)
+		try(unfreezeChar)
+		try(clearBodyVelocity)
+		try(ghostChar, false)
+		try(cleanupStaleExtras)
+		try(function() RunService:Set3dRenderingEnabled(true) end)
+		try(function() if espGunBillboard then espGunBillboard:Destroy() espGunBillboard = nil end end)
+		try(function()
+			local hum = safeHum()
+			if hum and workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject = hum end
+		end)
+		try(function()
+			local chair = workspace:FindFirstChild("invischair")
+			if chair then chair:Destroy() end
+		end)
+		try(function()
+			for _, n in ipairs({ "_UdaAuraCircleFolder", "_UdaStealthFloor", "_UdaGroundFog" }) do
+				local o = workspace:FindFirstChild(n)
+				if o then o:Destroy() end
+			end
+		end)
+		try(function()
+			for _, n in ipairs({ "_UdaBlur", "_UdaDepthOfField", "_UdaBloom", "_UdaSunRays", "_UdaColorCorrection", "_UdaAtmosphere" }) do
+				local o = Lighting:FindFirstChild(n)
+				if o then o:Destroy() end
+			end
+		end)
+		try(function()
+			local sn = Ux.snap
+			if not sn then return end
+			Lighting.Brightness, Lighting.ExposureCompensation = sn.brightness, sn.exposure
+			Lighting.ClockTime, Lighting.FogEnd = sn.clock, sn.fogEnd
+			Lighting.FogColor, Lighting.Ambient = sn.fogColor, sn.ambient
+			if sn.fov and workspace.CurrentCamera then workspace.CurrentCamera.FieldOfView = sn.fov end
+			if sn.zoom then LocalPlayer.CameraMaxZoomDistance = sn.zoom end
+		end)
+
+		for _, c in ipairs(extra.conns) do try(function() c:Disconnect() end) end
+		for _, c in ipairs(udaConns) do try(function() c:Disconnect() end) end
+		for _, c in ipairs({ ijConnection, focusLostConn, focusGainedConn, antiAfkIdledConn, clickFlingConn, rcRideConnection, physStepConn }) do
+			try(function() c:Disconnect() end)
+		end
+		try(function() espGui:Destroy() end)
+		try(function() aimOverlayGui:Destroy() end)
+		try(function() if Ux.dropdownGui then Ux.dropdownGui:Destroy() end end)
+		try(function() library:unload_menu() end)
+		env.library = nil
+		-- Every loop above has seen the new run token; allow a fresh execution.
+		env._UDA_INSTANCE = nil
+	end
+
+	-- ===== MENU =====
+	local MOBILE = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
+		or workspace.CurrentCamera.ViewportSize.X < 900
+		or workspace.CurrentCamera.ViewportSize.Y < 600
+
+	local window = library:window({ name = "uda", suffix = "" })
+
+	-- Ensure main window never blocks or destroys dropdowns when closed
+	local windowOpen = true
+	do
+		local origToggle = window.toggle_menu
+		if type(origToggle) == "function" then
+			window.toggle_menu = function(bool)
+				windowOpen = (bool == true)
+				origToggle(bool)
+				clearMenuBlur()
+				task.delay(0.1, clearMenuBlur)
+				task.delay(0.5, clearMenuBlur)
+			end
+		end
+		clearMenuBlur()
+	end
+
+	local building = true
+	local deferredOn = {}
+
+	local function runAction(id, val)
+		local fn = actions[id]
+		if not fn then return end
+		local okA, errA = pcall(fn, val)
+		if not okA then safeWarn("[uda] Action error (" .. tostring(id) .. "): " .. tostring(errA)) end
+		autoSave()
+	end
+
+	local function bind(id, isToggle)
+		return function(val)
+			if building then
+				if isToggle and val == true then
+					table.insert(deferredOn, function() runAction(id, true) end)
+				end
+				return
+			end
+			runAction(id, val)
+		end
+	end
+
+	local function default(id)
+		if id == "autoSave" then return config.autoSaveEnabled end
+		local v = state[id]
+		if v == nil then v = config[id] end
+		return v
+	end
+
+	local function T(sec, title, id)
+		local on = default(id) == true
+		local t = sec:toggle({ name = title, flag = id, default = on, enabled = on, type = "toggle", seperator = true, callback = bind(id, true) })
+		library.config_flags[id] = function(v)
+			v = (v == true)
+			if (t.enabled == true) == v then
+				if state[id] ~= nil then state[id] = v end
+				return
+			end
+			t.enabled = v
+			t.set(v)
+		end
+		return t
+	end
+
+	local ACCENT = Color3.fromRGB(155, 150, 219)
+	local function fmt(v)
+		local str = string.format("%.4f", v)
+		str = str:gsub("0+$", ""):gsub("%.$", "")
+		return str
+	end
+
+	local activeDrag = nil
+	addConn(UserInputService.InputChanged:Connect(function(input)
+		local d = activeDrag
+		if not d then return end
+		if input == d.input or (input.UserInputType == Enum.UserInputType.MouseMovement and d.input.UserInputType == Enum.UserInputType.MouseButton1) then
+			d.move(input.Position.X)
+		end
+	end))
+	addConn(UserInputService.InputEnded:Connect(function(input)
+		local d = activeDrag
+		if d and input == d.input then
+			activeDrag = nil
+			pcall(function() d.scroller.ScrollingEnabled = true end)
+		end
+	end))
+
+	local function S(sec, title, id, mn, mx, step, suffix, def)
+		suffix = suffix or ""
+		step = step or 1
+		local cb = bind(id, false)
+		local value = tonumber(def) or tonumber(default(id)) or mn
+
+		local function snap(v)
+			v = math.clamp(v, mn, mx)
+			v = math.floor((v - mn) / step + 0.5) * step + mn
+			return math.clamp(tonumber(fmt(v)) or mn, mn, mx)
+		end
+		value = snap(value)
+
+		local row = Instance.new("Frame")
+		row.Name = "\0"
+		row.BackgroundTransparency = 1
+		row.BorderSizePixel = 0
+		row.Size = UDim2.new(1, 0, 0, 42)
+		row.Parent = sec.items["elements"]
+
+		local label = Instance.new("TextLabel")
+		label.Name = "\0"
+		label.BackgroundTransparency = 1
+		label.Position = UDim2.new(0, 5, 0, 0)
+		label.Size = UDim2.new(1, -75, 0, 20)
+		label.Font = Enum.Font.GothamMedium
+		label.TextSize = MOBILE and 13 or 15
+		label.TextColor3 = Color3.fromRGB(245, 245, 245)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextTruncate = Enum.TextTruncate.AtEnd
+		label.Text = title
+		label.Parent = row
+
+		local box = Instance.new("TextBox")
+		box.Name = "\0"
+		box.AnchorPoint = Vector2.new(1, 0)
+		box.Position = UDim2.new(1, 0, 0, 0)
+		box.Size = UDim2.new(0, 68, 0, 20)
+		box.BackgroundColor3 = Color3.fromRGB(33, 33, 35)
+		box.BorderSizePixel = 0
+		box.Font = Enum.Font.GothamMedium
+		box.TextSize = MOBILE and 12 or 14
+		box.TextColor3 = Color3.fromRGB(215, 215, 220)
+		box.ClearTextOnFocus = true
+		box.TextTruncate = Enum.TextTruncate.AtEnd
+		box.Parent = row
+		Instance.new("UICorner", box).CornerRadius = UDim.new(0, 4)
+
+		local track = Instance.new("TextButton")
+		track.Name = "\0"
+		track.Text = ""
+		track.AutoButtonColor = false
+		track.BackgroundTransparency = 1
+		track.BorderSizePixel = 0
+		track.Position = UDim2.new(0, 5, 0, 22)
+		track.Size = UDim2.new(1, -12, 0, 20)
+		track.Parent = row
+
+		local bar = Instance.new("Frame")
+		bar.Name = "\0"
+		bar.AnchorPoint = Vector2.new(0, 0.5)
+		bar.Position = UDim2.new(0, 0, 0.5, 0)
+		bar.Size = UDim2.new(1, 0, 0, 4)
+		bar.BackgroundColor3 = Color3.fromRGB(33, 33, 35)
+		bar.BorderSizePixel = 0
+		bar.Parent = track
+		Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 999)
+
+		local fill = Instance.new("Frame")
+		fill.Name = "\0"
+		fill.Size = UDim2.new(0, 0, 1, 0)
+		fill.BackgroundColor3 = ACCENT
+		fill.BorderSizePixel = 0
+		fill.Parent = bar
+		Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 999)
+
+		local knob = Instance.new("Frame")
+		knob.Name = "\0"
+		knob.AnchorPoint = Vector2.new(0.5, 0.5)
+		knob.Position = UDim2.new(1, 0, 0.5, 0)
+		knob.Size = UDim2.fromOffset(14, 14)
+		knob.BackgroundColor3 = Color3.fromRGB(244, 244, 244)
+		knob.BorderSizePixel = 0
+		knob.Parent = fill
+		Instance.new("UICorner", knob).CornerRadius = UDim.new(0, 999)
+
+		local line = Instance.new("Frame")
+		line.Name = "\0"
+		line.BackgroundColor3 = Color3.fromRGB(36, 36, 37)
+		line.BorderSizePixel = 0
+		line.Size = UDim2.new(1, 0, 0, 1)
+		line.Parent = sec.items["elements"]
+
+		local function render()
+			local a = (mx > mn) and ((value - mn) / (mx - mn)) or 0
+			fill.Size = UDim2.new(a, 0, 1, 0)
+			box.Text = fmt(value) .. suffix
+		end
+
+		local function set(v, silent)
+			v = tonumber(v)
+			if not v then render() return end
+			value = snap(v)
+			render()
+			library.flags[id] = value
+			if not silent then cb(value) end
+		end
+
+		track.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				local scroller = sec.items["scrolling"]
+				pcall(function() scroller.ScrollingEnabled = false end)
+				local function move(x)
+					local w = track.AbsoluteSize.X
+					if w <= 0 then return end
+					set(mn + (mx - mn) * math.clamp((x - track.AbsolutePosition.X) / w, 0, 1))
+				end
+				activeDrag = { input = input, move = move, scroller = scroller }
+				move(input.Position.X)
+			end
+		end)
+
+		box.FocusLost:Connect(function()
+			local n = tonumber(string.match(box.Text, "%-?%d*%.?%d+"))
+			if n then set(n) else render() end
+		end)
+
+		render()
+		library.flags[id] = value
+		library.config_flags[id] = function(v) set(v) end
+	end
+
+	-- Dropdowns are the library's own (tap-vs-scroll safe, opens below/above the header inside the screen)
+	local function D(sec, title, id, items, def, actionId)
+		local cb = bind(actionId or id, false)
+		return sec:dropdown({
+			name = title,
+			flag = id,
+			items = items,
+			default = def or default(id) or items[1],
+			multi = false,
+			callback = function(v)
+				if v ~= nil then cb(v) end
+			end,
+		})
+	end
+
+	local function B(sec, title, id)
+		local t
+		t = sec:toggle({
+			name = title, flag = "btn_" .. id, default = false, type = "toggle", seperator = true,
+			callback = function(val)
+				if val == true and not building then
+					runAction(id, true)
+					task.defer(function()
+						pcall(function()
+							t.enabled = false
+							t.set(false)
+						end)
+					end)
+				end
+			end,
+		})
+		return t
+	end
+
+	local function P(page, leftName, rightName)
+		local c1 = page:column({})
+		local c2 = page:column({})
+		return c1:section({ name = leftName, default = true }), c2:section({ name = rightName, default = true })
+	end
+
+	-- ---------- Gameplay ----------
+	-- ---------- Home (opens first, every time the menu opens) ----------
+	local home = window:home({ discord = "@ud8a" })
+
+	window:seperator({ name = "Gameplay" })
+
+	local aimPage, weaponsPage, farmPage = window:tab({ name = "Combat", tabs = { "Aim", "Weapons", "Farm" } })
+
+	do
+		local left, right = P(farmPage, "Auto Farm", "Quick Actions")
+		D(left, "Farm Mode", "farmMode", { "Nearest + XP Farm", "Nearest", "Randomize" })
+		T(left, "Stealth Auto Farm", "stealthAutoFarm")
+		T(left, "Auto Farm", "autoFarm")
+		S(left, "Farm Speed", "farmSpeed", 10, 80, 1, " s/s")
+		S(left, "Murderer Safe Radius", "murdererSafeRadius", 15, 100, 5, " st")
+		T(left, "Auto End Round", "autoEndRound")
+
+		B(right, "TP Lobby", "tpLobby")
+		B(right, "TP Map", "tpMap")
+		B(right, "TP To Murderer", "tpMurderer")
+		B(right, "TP To Sheriff", "tpSheriff")
+		B(right, "Equip Knife", "equipKnife")
+		B(right, "Equip Gun", "equipGun")
+		B(right, "Reset Character", "resetChar")
+	end
+
+	do
+		local left, right = P(weaponsPage, "Kill & Gun", "Knife")
+		S(left, "Aura Distance", "auraDistance", 5, 60, 1, " st")
+		T(left, "Kill Aura", "killAura")
+		T(left, "Kill Aura Circle (Red)", "killAuraCircle")
+		T(left, "Auto Kill All", "autoKillAll")
+		T(left, "Auto Grab Gun", "autoGrabGun")
+
+		T(right, "Knife TP (FOV Stab & Throw)", "knifeTp")
+		T(right, "Knife Throw Aimbot", "knifeAimbot")
+		T(right, "Knife Wall Check", "knifeWallCheck")
+		T(right, "Mobile Tap Auto-Throw", "knifeMobileAuto")
+		S(right, "Knife Prediction Lead", "knifeLead", 0, 0.6, 0.02, "s")
+		T(right, "Dodge Thrown Knife", "dodgeKnife")
+	end
+
+	do
+		local left, right = P(aimPage, "Silent Aim & Shooting", "FOV & Crosshair")
+		T(left, "Sheriff Silent Aim (Gun)", "silentAim")
+		D(left, "Silent Aim Mode", "silentAimMode", { "Guaranteed", "Hybrid", "Gun Origin" })
+		T(left, "Bullet TP (Click, In FOV)", "bulletTp")
+		T(left, "Auto Shoot Murderer", "autoShootMurd")
+		D(left, "Auto Shoot Mode", "autoShootMode", { "Guaranteed", "Gun Origin" })
+		T(left, "Auto Shoot Needs Line Of Sight", "autoShootWallCheck")
+		T(left, "Kill Murderer (Blatant)", "killMurderer")
+		T(left, "Silent Aim Tap To Shoot", "silentAimTapShoot")
+		T(left, "Silent Aim Respect FOV", "silentAimFovOnly")
+		T(left, "Aim At Murderer Behind Me (Close)", "silentAimBehind")
+		T(left, "Silent Aim Wall Check", "silentAimWallCheck")
+		S(left, "Silent Aim Lead", "silentAimLead", 0, 0.5, 0.02, "s")
+		T(left, "Ping Compensation (High Ping)", "silentAimPingComp")
+		S(left, "Silent Aim Hit Chance", "silentAimHitChance", 1, 100, 1, "%", 100)
+		T(left, "Sweep Assist (Gun Origin / Hybrid)", "silentAimSweep")
+		S(left, "Sweep Assist Range", "silentAimSweepDist", 5, 300, 5, " st", 15)
+
+		T(right, "Show FOV Circle", "fovEnabled")
+		S(right, "FOV Radius", "fovRadius", 30, 400, 5, " px")
+		T(right, "Lock FOV Center (Mobile)", "fovCenterLock")
+		S(right, "FOV Stroke Thickness", "fovThickness", 0.5, 6, 0.2, " px")
+		D(right, "FOV Circle Style", "fovStyle", { "Pulse Ring", "Dashed Ring", "Diamond", "Bracket Box", "Dot Scan", "Hex Radar", "Crosshair Vortex" })
+		D(right, "FOV Material", "fovMaterial", { "Solid", "Neon", "Glass", "Chrome", "Plasma", "Ghost" })
+		S(right, "FOV Spin Speed", "fovSpinSpeed", 0, 10, 0.2)
+		T(right, "Crosshair", "cursorEnabled")
+		D(right, "Crosshair Style", "cursorStyle", { "Spin Cross", "Israel Star", "Nvidia Emblem" })
+		S(right, "Crosshair Size", "cursorSize", 16, 90, 2, " px")
+		S(right, "Crosshair Spin Speed", "cursorSpinSpeed", 0, 10, 0.2)
+	end
+
+	-- ---------- Player ----------
+	local movePage, targetPage, trollPage = window:tab({ name = "Player", tabs = { "Movement", "Target", "Troll" } })
+
+	do
+		local left, right = P(movePage, "Speed & Jump", "Physics")
+		T(left, "Custom WalkSpeed", "walkSpeed")
+		S(left, "WalkSpeed", "walkSpeedVal", 16, 150, 1)
+		T(left, "Custom JumpPower", "jumpPower")
+		S(left, "JumpPower", "jumpPowerVal", 50, 250, 5)
+		T(left, "Infinite Jump", "infiniteJump")
+		T(left, "Fly", "flyEnabled")
+		S(left, "Fly Speed", "flySpeed", 10, 250, 5)
+
+		T(right, "Noclip", "noclip")
+		T(right, "Tap / Click Teleport", "clickTp")
+		T(right, "Spinbot", "spinEnabled")
+		S(right, "Spin Speed", "spinSpeed", 1, 100, 1)
+		T(right, "Face Threat", "faceThreat")
+		T(right, "Motion Resolver", "resolverEnabled")
+		T(right, "Anti AFK", "antiAfk")
+	end
+
+	do
+		local left, right = P(targetPage, "Target Selection", "Target Actions")
+		targetDropdown = D(left, "Target Player", "selectTarget", initialPlayerOptions, selectedTarget)
+		T(left, "Spectate Target", "spectateTarget")
+		T(left, "Loop GoTo Target", "loopGoToTarget")
+		B(left, "Teleport To Target", "tpTarget")
+
+		T(right, "Fling Target", "flingTarget")
+		S(right, "Fling Power", "flingPower", 100, 3000, 50)
+		T(right, "Orbit Target", "orbitTarget")
+		S(right, "Orbit Radius", "orbitRadius", 3, 40, 1, " st")
+		S(right, "Orbit Speed", "orbitSpeed", 1, 15, 0.5)
+		T(right, "Bomb Target", "bombTarget")
+	end
+
+	do
+		local left, right = P(trollPage, "Fling & Appearance", "Emotes & Toys")
+		T(left, "Touch Fling", "touchFling")
+		T(left, "Anti Fling", "antiFling")
+		T(left, "Tap / Click Fling", "clickFling")
+		T(left, "Invisible (FE)", "invisibleFe")
+		T(left, "Fake Korblox", "fakeKorblox")
+		T(left, "Fake Headless", "fakeHeadless")
+		T(left, "Ride RC Car", "rideRcCar")
+
+		D(right, "Emote", "selectedEmote", { "dab", "floss", "zombie", "zen", "ninja", "sit", "headless", "wave", "cheer", "laugh" })
+		B(right, "Play Emote Once", "playEmoteOnce")
+		T(right, "Loop Emote", "autoEmote")
+		D(right, "Toy", "selectedToy", { "PrankBomb", "Snowball", "SprayPaint", "GGSign", "Pizza", "IceCream", "TeddyBear" })
+		B(right, "Use Toy Once", "useToyOnce")
+		T(right, "Loop Toy", "autoToy")
+	end
+
+	-- ---------- Visuals ----------
+	window:seperator({ name = "Visuals" })
+
+	local espPage, worldPage = window:tab({ name = "Visuals", tabs = { "ESP", "World" } })
+
+	do
+		local left, right = P(espPage, "Player ESP", "World & Camera")
+		T(left, "ESP Box", "espBox")
+		T(left, "Curved Skeleton ESP", "espSkeleton")
+		S(left, "Skeleton Thickness", "espSkeletonThickness", 0.5, 14, 0.5, " px")
+		S(left, "Skeleton Curve Smoothness", "espSkeletonCurve", 2, 10, 1)
+		S(left, "Skeleton Transparency", "espSkeletonTransp", 0, 0.9, 0.05)
+		T(left, "ESP Tracers", "espTracers")
+		D(left, "Tracer Origin", "espTracerOrigin", { "From On Top", "From All Ways" })
+		T(left, "ESP Name", "espName")
+		T(left, "ESP Distance", "espDistance")
+		T(left, "ESP Role", "espRole")
+		T(left, "Player Chams", "playerChams")
+
+		T(right, "Gun Drop ESP", "espGun")
+		T(right, "Coin ESP", "coinESP")
+		T(right, "Coin ESP: Closest", "coinEspClosest")
+		T(right, "Coin ESP: Visible", "coinEspVisible")
+		S(right, "Closest Coin Count", "coinEspCount", 1, 24, 1)
+		S(right, "Coin ESP Distance", "coinEspDistance", 20, 500, 10, " st")
+		T(right, "Wall X-Ray", "espXray")
+		T(right, "Walk Trails", "trailEnabled")
+		T(right, "Role Notification Banner", "roleNotif")
+		T(right, "Map Vote Notification", "mapVoteNotif")
+		T(right, "Auto Vote Map", "autoVotePad")
+	end
+
+	do
+		local left, right = P(worldPage, "Post Processing", "Atmosphere & Camera")
+		local fogColor = Color3.fromRGB(165, 180, 210)
+		local ambColor = Color3.fromRGB(120, 130, 150)
+
+		local function ensureEffect(cls, name)
+			local e = Lighting:FindFirstChild(name)
+			if not e then
+				e = Instance.new(cls)
+				e.Name = name
+				e.Parent = Lighting
+			end
+			return e
+		end
+
+		local function syncAtmo()
+			local on = config.atmoEnabled or config.groundFogEnabled
+			if not on then
+				local a = Lighting:FindFirstChild("_UdaAtmosphere")
+				if a then a:Destroy() end
+				return
+			end
+			local a = ensureEffect("Atmosphere", "_UdaAtmosphere")
+			a.Density = config.groundFogEnabled and config.groundFogDensity or config.atmoDensity
+			a.Offset = config.groundFogEnabled and (config.groundFogHeight / 30) or config.atmoOffset
+			a.Color = fogColor
+			a.Decay = ambColor
+		end
+
+		local function syncBloom()
+			local b = ensureEffect("BloomEffect", "_UdaBloom")
+			b.Enabled = config.bloomEnabled == true
+			b.Intensity = config.bloomIntensity
+			b.Size = config.bloomSize
+			b.Threshold = config.bloomThreshold
+		end
+
+		local function syncSunRays()
+			local sr = ensureEffect("SunRaysEffect", "_UdaSunRays")
+			sr.Enabled = config.sunRaysEnabled == true
+			sr.Intensity = config.sunRaysIntensity
+			sr.Spread = config.sunRaysSpread
+		end
+
+		local function syncBlur()
+			local bl = ensureEffect("BlurEffect", "_UdaBlur")
+			bl.Enabled = config.blurEnabled == true
+			bl.Size = config.blurSize
+		end
+
+		local function syncDof()
+			local d = ensureEffect("DepthOfFieldEffect", "_UdaDepthOfField")
+			d.Enabled = config.dofEnabled == true
+			d.FocusDistance = config.dofFocusDistance
+			d.InFocusRadius = config.dofInFocusRadius
+			d.FarIntensity = config.dofFarIntensity
+		end
+
+		local function syncColor()
+			local cc = ensureEffect("ColorCorrectionEffect", "_UdaColorCorrection")
+			cc.Saturation = config.lightSaturation
+			cc.Contrast = config.lightContrast
+			cc.TintColor = ambColor
+		end
+
+		local presets = {
+			["Clear Atmosphere"]   = { clock = 14, bright = 2.2, exp = 0.1,  fogEnd = 1200, sat = 0.05, con = 0.05, atmo = 0.25 },
+			["Golden Sunset"]      = { clock = 18.2, bright = 2.6, exp = 0.25, fogEnd = 900, sat = 0.25, con = 0.12, atmo = 0.38 },
+			["Midnight Neon"]      = { clock = 1.5, bright = 1.1, exp = -0.1, fogEnd = 700, sat = 0.35, con = 0.2, atmo = 0.45 },
+			["Overcast Fog"]       = { clock = 11, bright = 1.5, exp = 0,    fogEnd = 350, sat = -0.2, con = -0.05, atmo = 0.65 },
+			["High Contrast Pro"]  = { clock = 13, bright = 2.8, exp = 0.2,  fogEnd = 2500, sat = 0.15, con = 0.25, atmo = 0.1 },
+		}
+
+		actions.bloomEnabled      = function(v) config.bloomEnabled = v == true syncBloom() end
+		actions.bloomIntensity    = function(v) config.bloomIntensity = v syncBloom() end
+		actions.bloomSize         = function(v) config.bloomSize = v syncBloom() end
+		actions.bloomThreshold    = function(v) config.bloomThreshold = v syncBloom() end
+		actions.sunRaysEnabled    = function(v) config.sunRaysEnabled = v == true syncSunRays() end
+		actions.sunRaysIntensity  = function(v) config.sunRaysIntensity = v syncSunRays() end
+		actions.sunRaysSpread     = function(v) config.sunRaysSpread = v syncSunRays() end
+		actions.blurEnabled       = function(v) config.blurEnabled = v == true syncBlur() end
+		actions.blurSize          = function(v) config.blurSize = v syncBlur() end
+		actions.dofEnabled        = function(v) config.dofEnabled = v == true syncDof() end
+		actions.dofFocusDistance  = function(v) config.dofFocusDistance = v syncDof() end
+		actions.dofInFocusRadius  = function(v) config.dofInFocusRadius = v syncDof() end
+		actions.dofFarIntensity   = function(v) config.dofFarIntensity = v syncDof() end
+		actions.atmoEnabled       = function(v) config.atmoEnabled = v == true syncAtmo() end
+		actions.atmoDensity       = function(v) config.atmoDensity = v syncAtmo() end
+		actions.atmoOffset        = function(v) config.atmoOffset = v syncAtmo() end
+		actions.groundFogEnabled  = function(v) config.groundFogEnabled = v == true syncAtmo() end
+		actions.groundFogDensity  = function(v) config.groundFogDensity = v syncAtmo() end
+		actions.groundFogHeight   = function(v) config.groundFogHeight = v syncAtmo() end
+		actions.lightBrightness   = function(v) config.lightBrightness = v Lighting.Brightness = v end
+		actions.lightExposure     = function(v) config.lightExposure = v Lighting.ExposureCompensation = v end
+		actions.lightClockTime    = function(v) config.lightClockTime = v Lighting.ClockTime = v end
+		actions.lightFogEnd       = function(v) config.lightFogEnd = v Lighting.FogEnd = v end
+		actions.lightSaturation   = function(v) config.lightSaturation = v syncColor() end
+		actions.lightContrast     = function(v) config.lightContrast = v syncColor() end
+		actions.lightingPreset    = function(name)
+			config.lightingPreset = name
+			local p = presets[name]
+			if not p then return end
+			config.lightClockTime = p.clock
+			config.lightBrightness = p.bright
+			config.lightExposure = p.exp
+			config.lightFogEnd = p.fogEnd
+			config.lightSaturation = p.sat
+			config.lightContrast = p.con
+			config.atmoDensity = p.atmo
+			Lighting.ClockTime = p.clock
+			Lighting.Brightness = p.bright
+			Lighting.ExposureCompensation = p.exp
+			Lighting.FogEnd = p.fogEnd
+			syncColor()
+			syncAtmo()
+		end
+
+		T(left, "Bloom", "bloomEnabled")
+		S(left, "Bloom Intensity", "bloomIntensity", 0, 4, 0.05)
+		S(left, "Bloom Size", "bloomSize", 4, 56, 1)
+		S(left, "Bloom Threshold", "bloomThreshold", 0.1, 2, 0.05)
+		T(left, "Sun Rays", "sunRaysEnabled")
+		S(left, "Sun Rays Intensity", "sunRaysIntensity", 0, 1, 0.02)
+		S(left, "Sun Rays Spread", "sunRaysSpread", 0, 1, 0.05)
+		T(left, "Blur", "blurEnabled")
+		S(left, "Blur Size", "blurSize", 1, 40, 1)
+		T(left, "Depth of Field", "dofEnabled")
+		S(left, "DOF Focus Distance", "dofFocusDistance", 5, 200, 1, " st")
+		S(left, "DOF In-Focus Radius", "dofInFocusRadius", 1, 80, 1, " st")
+		S(left, "DOF Far Intensity", "dofFarIntensity", 0, 1, 0.05)
+
+		D(right, "Lighting Preset", "lightingPreset", { "Clear Atmosphere", "Golden Sunset", "Midnight Neon", "Overcast Fog", "High Contrast Pro" })
+		S(right, "Brightness", "lightBrightness", 0, 6, 0.1)
+		S(right, "Exposure", "lightExposure", -2, 2, 0.05)
+		S(right, "Clock Time", "lightClockTime", 0, 24, 0.25, " h")
+		S(right, "Fog End", "lightFogEnd", 50, 3000, 25, " st")
+		S(right, "Saturation", "lightSaturation", -1, 1, 0.05)
+		S(right, "Contrast", "lightContrast", -1, 1, 0.05)
+		T(right, "Atmosphere", "atmoEnabled")
+		S(right, "Atmosphere Density", "atmoDensity", 0, 1, 0.02)
+		S(right, "Atmosphere Offset", "atmoOffset", 0, 1, 0.02)
+		T(right, "Ground Fog", "groundFogEnabled")
+		S(right, "Ground Fog Density", "groundFogDensity", 0, 1, 0.02)
+		S(right, "Ground Fog Height", "groundFogHeight", 1, 30, 1, " st")
+		right:colorpicker({ name = "Fog Color", flag = "fogColor", color = fogColor, callback = function(c) fogColor = c Lighting.FogColor = c syncAtmo() end })
+		right:colorpicker({ name = "Ambient Color", flag = "ambColor", color = ambColor, callback = function(c) ambColor = c Lighting.Ambient = c syncColor() syncAtmo() end })
+		T(right, "Camera FOV", "camFovEnabled")
+		S(right, "Camera FOV Value", "camFov", 40, 120, 1, "°")
+		S(right, "Max Camera Zoom", "maxZoom", 20, 1000, 10, " st", 128)
+	end
+
+	-- ---------- Settings ----------
+	window:seperator({ name = "Settings" })
+
+	local configPage, perfPage = window:tab({ name = "Settings", tabs = { "Config", "Performance" } })
+
+	do
+		local left, right = P(perfPage, "FPS & Optimizer", "Server")
+		B(left, "Remove Textures & Decals", "optRemoveTextures")
+		B(left, "Disable Particles & Trails", "optRemoveParticles")
+		B(left, "Disable Shadows & Reflections", "optRemoveShadows")
+		T(left, "Low Quality Mode", "optLowQuality")
+		T(left, "FPS Cap", "optFpsCapEnabled")
+		S(left, "Target FPS", "optFpsTarget", 15, 360, 5, " fps")
+		T(left, "Disable 3D Render Unfocused", "renderOffFocus")
+
+		B(right, "Rejoin Server", "rejoin")
+		B(right, "Server Hop", "serverHop")
+		B(right, "Join Small Server", "joinSmallServer")
+		B(right, "Copy Job ID", "copyJobId")
+		T(right, "Anti Scam (Auto-Decline Trades)", "antiScam")
+	end
+
+	do
+		local cfgCol = configPage:column({})
+		local cfg = cfgCol:section({ name = "Profiles", default = true })
+
+		local currentCfg = ""
+		local cfgList = nil
+
+		local function listConfigs()
+			local names = {}
+			if isfolder and listfiles then
+				pcall(function()
+					for _, file in ipairs(listfiles("uda/configs")) do
+						local name = file:match("([^/\\]+)%.cfg$")
+						if name then table.insert(names, name) end
+					end
+				end)
+			end
+			return (#names > 0) and names or { "default" }
+		end
+
+		cfg:textbox({ name = "Config Name", flag = "cfg_name", placeholder = "enter name...", callback = function(v) currentCfg = v end })
+		cfgList = D(cfg, "Saved Configs", "cfg_list", listConfigs(), nil, "cfgList")
+		actions.cfgList = function(v) currentCfg = v end
+
+		actions.cfgLoad = function()
+			if currentCfg == "" or not readfile then return end
+			local path = "uda/configs/" .. currentCfg .. ".cfg"
+			if isfile and not isfile(path) then notify("Config", "Not found: " .. currentCfg) return end
+			local okL, raw = pcall(readfile, path)
+			if okL and raw then
+				applyingConfig = true
+				pcall(function() library:load_config(raw) end)
+				applyingConfig = false
+				notify("Config", "Loaded: " .. currentCfg)
+			end
+		end
+		actions.cfgSave = function()
+			if currentCfg == "" or not writefile then return end
+			pcall(function()
+				if makefolder then
+					makefolder("uda")
+					makefolder("uda/configs")
+				end
+				writefile("uda/configs/" .. currentCfg .. ".cfg", library:get_config())
+				if cfgList then cfgList.refresh_options(listConfigs()) end
+				notify("Config", "Saved: " .. currentCfg)
+			end)
+		end
+		actions.cfgDelete = function()
+			if currentCfg == "" or not delfile then return end
+			local path = "uda/configs/" .. currentCfg .. ".cfg"
+			if isfile and isfile(path) then
+				pcall(delfile, path)
+				if cfgList then cfgList.refresh_options(listConfigs()) end
+				notify("Config", "Deleted: " .. currentCfg)
+			end
+		end
+		actions.cfgRefresh = function()
+			if cfgList then cfgList.refresh_options(listConfigs()) end
+		end
+
+		B(cfg, "Load", "cfgLoad")
+		B(cfg, "Save", "cfgSave")
+		B(cfg, "Delete", "cfgDelete")
+		B(cfg, "Refresh List", "cfgRefresh")
+		T(cfg, "Auto Save Settings", "autoSave")
+
+		local menuCol = configPage:column({})
+		local menu = menuCol:section({ name = "Menu", default = true })
+		menu:keybind({ name = "Menu Keybind (PC)", flag = "menu_key", key = Enum.KeyCode.RightShift, callback = function() end })
+		B(menu, "Unload uda", "unloadUda")
+	end
+
+	building = false
+
+	settingsSnapshotProvider = function()
+		local snap = {}
+		for k, v in pairs(library.flags) do snap[k] = v end
+		return snap
+	end
+
+	if startupFlags then
+		applyingConfig = true
+		for flag, val in pairs(startupFlags) do
+			if flag ~= "noclip" and flag ~= "btn_unloadUda" and flag ~= "btn_resetChar" and flag ~= "btn_rejoin" and flag ~= "btn_serverHop" and flag ~= "btn_joinSmallServer" then
+				local setter = library.config_flags[flag]
+				if setter then pcall(setter, val) end
+			end
+		end
+		applyingConfig = false
+	end
+
+	for _, fn in ipairs(deferredOn) do pcall(fn) end
+
+	local function refreshPlayerDropdown()
+		if not targetDropdown or type(targetDropdown.refresh_options) ~= "function" then return end
+		local list = { "None" }
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= LocalPlayer then table.insert(list, p.Name) end
+		end
+		targetDropdown.refresh_options(list)
+		if not selectedTarget or selectedTarget == "None" or not Players:FindFirstChild(selectedTarget) then
+			selectedTarget = list[2] or "None"
+			pcall(function() targetDropdown.set(selectedTarget) end)
+		end
+	end
+
+	Ux.track(Players.PlayerAdded:Connect(function(plr)
+		if not isCurrentRun() then return end
+		pcall(refreshPlayerDropdown)
+		if plr ~= LocalPlayer then
+			pcall(getOrCreateEspEntry, plr)
+			plr.CharacterAdded:Connect(function()
+				if not isCurrentRun() then return end
+				Ux.requestSkeletonFor(plr, 0.5)
+			end)
+		end
+	end))
+	Ux.track(Players.PlayerRemoving:Connect(function(plr)
+		if not isCurrentRun() then return end
+		pcall(refreshPlayerDropdown)
+		pcall(removeEspEntry, plr)
+		pcall(Ux.skelDestroyPlayer, plr)
+	end))
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			pcall(getOrCreateEspEntry, plr)
+			plr.CharacterAdded:Connect(function()
+				if not isCurrentRun() then return end
+				Ux.requestSkeletonFor(plr, 0.5)
+			end)
+		end
+	end
+
+	if LocalPlayer then
+		local function onLocalCharAdded(char)
+			if not isCurrentRun() then return end
+			respawnSitGuardUntil = os.clock() + 1.5
+			Ux.wasForced = false
+			lastPhysChar = nil
+			local hum = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 4)
+			if hum then
+				clearRespawnSitState(hum)
+				hum.Seated:Connect(function(active)
+					if active and isCurrentRun() and not state.rcActive and os.clock() < respawnSitGuardUntil then
+						clearRespawnSitState(hum)
+					end
+				end)
+			end
+			if state.knifeTp then
+				attachKnifeTpListener(char)
+			end
+			task.delay(0.15, function()
+				if not isCurrentRun() or not char.Parent then return end
+				if not state.noclip then restoreNormalCharacterCollision(char) end
+				if state.fakeKorblox then setFakeKorblox(true) end
+				if state.fakeHeadless then setFakeHeadless(true) end
+				if config.trailEnabled then updateWalkTrail() end
+			end)
+		end
+		if LocalPlayer.Character then onLocalCharAdded(LocalPlayer.Character) end
+		Ux.track(LocalPlayer.CharacterAdded:Connect(onLocalCharAdded))
+	end
+
+	-- Background Role Polling & Round Lifecycle Loop (supports Pre-Round Role Detection!)
+	local getPlayerDataRemote = nil
+	pcall(function()
+		local rem = ReplicatedStorage:FindFirstChild("Remotes")
+		local gp = rem and rem:FindFirstChild("Gameplay")
+		getPlayerDataRemote = (gp and gp:FindFirstChild("GetPlayerData")) or ReplicatedStorage:FindFirstChild("GetPlayerData", true)
+	end)
+
+	task.spawn(function()
+		local wasInRound = false
+		while isCurrentRun() do
+			pcall(function()
+				if getPlayerDataRemote and getPlayerDataRemote:IsA("RemoteFunction") then
+					local okData, data = pcall(function() return getPlayerDataRemote:InvokeServer() end)
+					if okData and type(data) == "table" then
+						roles = data
+						local foundM, foundS = nil, nil
+						for name, info in pairs(data) do
+							if type(info) == "table" and not info.Dead and not info.Killed then
+								if info.Role == "Murderer" then foundM = name
+								elseif info.Role == "Sheriff" then foundS = name end
+							end
+						end
+						Murderer = foundM or Fetch("Knife")
+						Sheriff = foundS or Fetch("Gun")
+					end
+				else
+					Murderer = Fetch("Knife")
+					Sheriff = Fetch("Gun")
+				end
+
+				-- Check local player's role (works BOTH pre-round before weapons spawn AND during round)
+				if LocalPlayer then
+					local myRole = resolveLiveOrPreRoundRole(LocalPlayer)
+					if myRole then
+						if state.roleNotif and lastNotifiedRole ~= myRole then
+							lastNotifiedRole = myRole
+							showRoleBanner(myRole)
+						end
+					elseif not Murderer and not Sheriff and TargetModel("Map") == nil then
+						lastNotifiedRole = nil
+					end
+				end
+
+				local inRound = (Murderer ~= nil or Sheriff ~= nil or TargetModel("Map") ~= nil)
+				if inRound and not wasInRound then
+					wasInRound = true
+					if state.autoEndRound then
+						task.delay(1.8, function()
+							if isCurrentRun() and state.autoEndRound then
+								directTeleport(resolveLobbyDestination())
+							end
+						end)
+					end
+				elseif not inRound and wasInRound then
+					wasInRound = false
+				end
+			end)
+			task.wait(0.75)
+		end
+	end)
+
+	pcall(home.welcome)
+	notify("uda 2.1.0", "Loaded")
 end, debug.traceback)
-if not _0x4B80 then
-_0xDD01(string.char(91,117,100,97,93,32,82,117,110,116,105,109,101,32,101,114,114,111,114,58,32).. tostring(_0x79A1))if _0x9F02._UDA_RUN_TOKEN == _0x95BB then _0x9F02._UDA_INSTANCE = nil end
+
+if not ok then
+	safeWarn("[uda] Runtime error: " .. tostring(result))
+	-- A failed load leaves nothing to unload, so allow another execution.
+	if env._UDA_RUN_TOKEN == RUN_TOKEN then env._UDA_INSTANCE = nil end
 end
